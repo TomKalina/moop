@@ -1,0 +1,443 @@
+// The state of the app and everything it does with the band. One band at a time; the data lives on the device only (AsyncStorage).
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import { AppState, Platform } from 'react-native';
+
+import * as ble from '../ble/ble';
+import type { Found } from '../ble/types.ts';
+import { Band, type LogLine } from '../crp/band.ts';
+import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
+import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/probe.ts';
+import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
+import { SimBand } from '../crp/sim.ts';
+import { syncBand, type SyncMode } from '../crp/sync.ts';
+import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
+
+export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
+export type TrainingNow = { type: number; state: 'running' | 'paused'; startedAt: number; pausedMs: number; pausedAt?: number; hr: number[]; startSteps: number };
+
+export type State = {
+  ready: boolean;
+  data: Data;
+  conn: 'off' | 'connecting' | 'on';
+  demo: boolean;
+  sync: { done: number; total: number; label: string } | null;
+  error: string | null;
+  log: LogLine[];
+  measure: Measure | null;
+  finding: boolean;
+  liveHr: number | null;
+  training: TrainingNow | null;
+  /** Counts the presses of the band's shutter gesture, for the camera screen. */
+  shutter: number;
+  notice: string | null;
+  /** The survey of the band's functions: its results so far and whether it runs. */
+  probe: { running: boolean; results: ProbeResult[] };
+};
+
+let state: State = {
+  ready: false, data: emptyData(), conn: 'off', demo: false, sync: null, error: null, log: [], measure: null, finding: false, liveHr: null,
+  training: null, shutter: 0, notice: null, probe: { running: false, results: [] },
+};
+const listeners = new Set<() => void>();
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+  if (patch.data) scheduleSave();
+}
+export const getState = () => state;
+export function useApp<T>(select: (s: State) => T): T {
+  return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => select(state));
+}
+const update = (change: (d: Data) => Data) => { const next = change(state.data); if (next !== state.data) set({ data: next }); };
+
+// ── Storage ──
+
+let saved: Data = state.data;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleSave() {
+  if (!state.ready || state.demo || saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; void save(); }, 800);
+}
+const PREFIX = 'moop.';
+async function save() {
+  const d = state.data;
+  const puts: [string, string][] = [];
+  const deletes: string[] = [];
+  for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
+  for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
+  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  saved = d;
+  try {
+    if (puts.length) await AsyncStorage.multiSet(puts);
+    if (deletes.length) await AsyncStorage.multiRemove(deletes);
+  } catch (e) {
+    console.warn('save failed', e);
+  }
+}
+
+let initialized = false;
+export async function init() {
+  if (initialized) return;
+  initialized = true;
+  const demo = Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+  let data = emptyData();
+  if (!demo) {
+    try {
+      const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
+      const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
+      for (const [k, v] of all) {
+        if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
+        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema') (data as Record<string, unknown>)[k] = v ?? undefined;
+      }
+      data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
+      if (all.size && !all.has('schema')) data.schema = 1;
+      data = migrate(prune(data, Date.now()));
+    } catch (e) {
+      console.warn('load failed', e);
+    }
+  }
+  saved = data;
+  set({ data, ready: true, demo });
+  if (demo) await connectDemo();
+  else {
+    void autoConnect();
+    // the vendor's app reconnects when it comes to the foreground; so does this one
+    AppState.addEventListener('change', (st) => { if (st === 'active') void autoConnect(); });
+  }
+}
+
+// ── The band ──
+
+let band: Band | null = null;
+let device: Found | null = null;
+let wanted = false;
+let retry = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let stopSync = false;
+let stopProbe = false;
+/** The owner tapped Odpojit: no automatic reconnect in this page until a tap connects again. */
+let userOff = false;
+
+const log = (l: LogLine) => { state = { ...state, log: [...state.log.slice(-399), l] }; };
+const note = (text: string) => log({ at: Date.now(), dir: 'note', text });
+
+function onEvents(events: BandEvent[]) {
+  const now = Date.now();
+  update((d) => fold(d, events, now));
+  for (const e of events) {
+    if ((e.type === 'spot' || e.type === 'spot2') && state.measure && e.kind === state.measure.kind) {
+      set({ measure: { ...state.measure, value: e.value, value2: 'value2' in e ? e.value2 : undefined } });
+      void band?.tell(cmd.measure(e.kind, false)).catch(() => {});
+    } else if (e.type === 'rejected' && state.measure && !state.measure.value) {
+      set({ measure: { ...state.measure, failed: true } });
+    } else if (e.type === 'findStopped') set({ finding: false });
+    else if (e.type === 'realtimeHr') {
+      const t = state.training;
+      set({ liveHr: e.bpm, ...(t?.state === 'running' ? { training: { ...t, hr: [...t.hr, e.bpm] } } : {}) });
+    } else if (e.type === 'shutter') set({ shutter: state.shutter + 1 });
+    else if (e.type === 'goalReached') {
+      set({ notice: 'You reached a goal of the day.' });
+      void band?.tell(cmd.goalDone(e.goal)).catch(() => {});
+    } else if (e.type === 'sedentary') set({ notice: 'The band reminds you: time to move.' });
+    else if (e.type === 'worn' && !e.worn && state.measure && !state.measure.value) set({ measure: { ...state.measure, failed: true } });
+    else if (e.type === 'trainingState') {
+      // 0 idle, 1 running, 2 paused: a workout started or ended on the band itself
+      if (e.state === 0 && state.training) set({ training: null });
+    }
+  }
+}
+
+/** `quiet`: a failure is not shown (an automatic reconnect that may simply find the band out of range). */
+async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, quiet = false) {
+  set({ conn: 'connecting', ...(quiet ? {} : { error: null }) });
+  const b = new Band();
+  b.log = log;
+  b.subscribe(onEvents);
+  b.onClosed = () => {
+    if (band !== b) return;
+    band = null;
+    set({ conn: 'off', sync: null, measure: null, finding: false, liveHr: null });
+    note('disconnected');
+    if (wanted && device && retry < 3) {
+      // Da Halo's rule: 5, 10 and 20 seconds, then it waits for the app to be opened again
+      const wait = 5_000 * 2 ** retry++;
+      retryTimer = setTimeout(() => { retryTimer = null; if (wanted && device) void connectDevice(device, true); }, wait);
+    }
+  };
+  try {
+    const info = await make(b);
+    band = b;
+    retry = 0;
+    update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
+    set({ conn: 'on' });
+    void sync('full');
+  } catch (e) {
+    b.onClosed = () => {};
+    b.disconnect();
+    const message = e instanceof Error ? e.message : String(e);
+    // closing the browser's chooser is not an error
+    if (quiet) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
+    else set({ conn: 'off', error: /cancel|chooser/i.test(message) ? null : message });
+  }
+}
+
+async function connectDevice(d: Found, quiet = false) {
+  device = d;
+  wanted = true;
+  if (!quiet) userOff = false;
+  await attach(async (b) => {
+    const t = await ble.open(d, b.handlers);
+    b.transport = t;
+    return { id: t.id, name: t.name || d.name };
+  }, quiet);
+  if (quiet && state.conn === 'off' && retry >= 3) set({ error: 'The band could not be reconnected. Tap Connect.' });
+}
+
+/** Connects to a band the owner picked: from the browser's chooser, or from the scan list on the phone. */
+export const connectTo = (d: Found) => connectDevice(d);
+
+/**
+ * The browser: opens its chooser (must be called from a tap; `all` lists every device nearby). The phone has no chooser: the
+ * caller shows the scan screen when this gives 'scan'.
+ */
+export async function connect(all = false): Promise<'ok' | 'scan'> {
+  if (ble.BLE === 'native') {
+    if (!(await ble.askPermission())) { set({ error: 'Allow "Nearby devices" for the app, otherwise it cannot reach the band.' }); return 'ok'; }
+    if (!(await ble.available())) { set({ error: 'Turn Bluetooth on.' }); return 'ok'; }
+    return 'scan';
+  }
+  try {
+    await connectDevice(await ble.choose(all));
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    if (!/cancel|chooser/i.test(message)) set({ error: message === 'no-bluetooth' ? 'This browser has no Web Bluetooth. Use Chrome or Edge.' : message });
+  }
+  return 'ok';
+}
+
+/** Reconnects to the remembered band where the platform allows it without asking. False when it does not. */
+export async function connectKnown(): Promise<boolean> {
+  const id = state.data.band.id;
+  if (!id || id === 'sim') return false;
+  if (ble.BLE === 'native' && (!(await ble.askPermission()) || !(await ble.available()))) return false;
+  const d = await ble.known(id);
+  if (!d) return false;
+  await connectDevice({ ...d, name: d.name || state.data.band.name || '' });
+  return true;
+}
+
+/**
+ * After a start or when the app comes back to the screen: connects to the remembered band without a tap. Silent when it cannot.
+ */
+export async function autoConnect() {
+  if (state.demo || userOff || state.conn !== 'off' || !state.data.band.id || state.data.band.id === 'sim' || retryTimer) return;
+  if (ble.BLE === 'native' && !(await ble.available().catch(() => false))) return;
+  const d = await ble.known(state.data.band.id);
+  if (!d || state.conn !== 'off') return;
+  note('reconnecting the remembered band');
+  retry = 0;
+  await connectDevice({ ...d, name: d.name || state.data.band.name || '' }, true);
+}
+
+/** The remembered band where it can be reached without asking, else the chooser or the scan. Call it from a tap. */
+export async function connectAny(): Promise<'ok' | 'scan'> {
+  return (await connectKnown()) ? 'ok' : connect();
+}
+
+export const scanBands = ble.scan;
+export const canRemember = ble.canRemember;
+export const BLE_KIND = ble.BLE;
+
+export async function connectDemo() {
+  wanted = false;
+  set({ demo: true });
+  await attach(async (b) => {
+    const t = new SimBand(b.handlers);
+    b.transport = t;
+    b.gapMs = 5;
+    return { id: t.id, name: t.name };
+  });
+}
+
+export function disconnect() {
+  wanted = false;
+  userOff = true;
+  if (retryTimer) clearTimeout(retryTimer);
+  stopSync = true;
+  band?.disconnect();
+}
+
+export async function sync(mode: SyncMode = 'full') {
+  const b = band;
+  if (!b || state.sync || state.probe.running) return;
+  stopSync = false;
+  set({ sync: { done: 0, total: 1, label: 'Starting' }, error: null });
+  try {
+    await syncBand(b, {
+      data: () => state.data,
+      put: update,
+      progress: (done, total, label) => set({ sync: { done, total, label } }),
+      stopped: () => stopSync,
+      optionalMs: state.demo ? 300 : undefined,
+    }, mode);
+  } catch (e) {
+    set({ error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    set({ sync: null });
+  }
+}
+
+/** A full sync that also asks again what the band left unanswered before. */
+export async function resync() {
+  update((d) => ({ ...d, band: { ...d.band, silent: {} } }));
+  await sync('full');
+}
+
+/**
+ * Asks the band every question of crp/probe.ts once, one at a time, and keeps what it answered. Only questions: nothing is set.
+ */
+export async function runProbe() {
+  const b = band;
+  if (!b || state.sync || state.probe.running) return;
+  stopProbe = false;
+  set({ probe: { running: true, results: [] } });
+  try {
+    const info = await b.transport?.readDeviceInfo?.().catch(() => ({})) ?? {};
+    set({ probe: { running: true, results: identityResults(info) } });
+    for (const p of PROBES) {
+      if (stopProbe || !b.connected) break;
+      const r = await b.ask(p.frame, { match: p.match, timeoutMs: state.demo ? 300 : 2_000, tries: 1 });
+      set({ probe: { running: true, results: [...state.probe.results, probeResult(p, r?.frame ?? null)] } });
+    }
+  } finally {
+    set({ probe: { running: false, results: state.probe.results } });
+  }
+}
+export const cancelProbe = () => { stopProbe = true; };
+
+const need = () => { if (!band) throw new Error('The band is not connected.'); return band; };
+/** Runs a command and shows its failure instead of throwing into the screen. */
+async function act(run: (b: Band) => Promise<void>) {
+  try { await run(need()); } catch (e) { set({ error: e instanceof Error ? e.message : String(e) }); }
+}
+
+// ── Measuring ──
+
+export async function measure(kind: SpotKind) {
+  await act(async (b) => {
+    set({ measure: { kind, startedAt: Date.now() } });
+    await b.tell(cmd.measure(kind, true));
+  });
+}
+export async function stopMeasure() {
+  const m = state.measure;
+  set({ measure: null });
+  if (m && !m.value && band) await act((b) => b.tell(cmd.measure(m.kind, false)));
+}
+
+// ── Settings of the band ──
+
+const TIMING_SET: Record<TimingKind, number> = { hr: CRP.TIMING_HR, hrv: CRP.TIMING_HRV, spo2: CRP.TIMING_SPO2, stress: CRP.TIMING_STRESS };
+const TIMING_STATE: Record<TimingKind, number> = { hr: CRP.STATE_HR, hrv: CRP.STATE_HRV, spo2: CRP.STATE_SPO2, stress: CRP.STATE_STRESS };
+
+/** All-day measuring: `n` is the interval in units of 5 minutes (6 = every 30 minutes), 0 turns it off. */
+export const setTiming = (kind: TimingKind, n: number) =>
+  act(async (b) => {
+    await b.tell(timing(TIMING_SET[kind] as Parameters<typeof timing>[0], n));
+    const r = await b.ask(queryTimingState(TIMING_STATE[kind] as Parameters<typeof queryTimingState>[0]), { tries: 1 });
+    if (!r) update((d) => ({ ...d, band: { ...d.band, timing: { ...d.band.timing, [kind]: n } } }));
+  });
+
+const setAndRead = (write: Uint8Array, read: Uint8Array, optimistic: (d: Data) => Data) =>
+  act(async (b) => {
+    await b.tell(write);
+    if (!(await b.ask(read, { tries: 1 }))) update(optimistic);
+  });
+const patchBand = (patch: Partial<Data['band']>) => (d: Data): Data => ({ ...d, band: { ...d.band, ...patch } });
+
+export const setHrAlert = (on: boolean, bpm: number) => setAndRead(cmd.setHrAlert(on, bpm), cmd.hrAlert(), patchBand({ hrAlert: { on, bpm } }));
+export const setReminder = (r: Reminder) => setAndRead(cmd.setReminder(r), cmd.reminder(), patchBand({ reminder: r }));
+export const setVibration = (level: number) => setAndRead(cmd.setVibration(level), cmd.vibration(), patchBand({ vibration: level }));
+export const setSos = (on: boolean) => setAndRead(cmd.setSos(on), cmd.sos(), patchBand({ sos: on }));
+export const setShutter = (on: boolean) => setAndRead(cmd.setShutter(on), cmd.shutter(), patchBand({ shutter: on }));
+export const setRfPower = (high: boolean) => setAndRead(cmd.setRfPower(high), cmd.rfPower(), patchBand({ rfPower: high ? 4 : 0 }));
+export const setBrightness = (v: number) => setAndRead(cmd.setBrightness(v), cmd.brightness(), patchBand({ brightness: v }));
+export const setAutoLock = (s: number) => setAndRead(cmd.setAutoLock(s), cmd.autoLock(), patchBand({ autoLock: s }));
+export const setDisplay = (features: number[]) => setAndRead(cmd.setDisplay(features), cmd.display(), patchBand({ display: features }));
+
+export const saveAlarm = (a: Alarm) =>
+  setAndRead(cmd.setAlarm(a), cmd.alarms(), (d) => patchBand({ alarms: [...(d.band.alarms ?? []).filter((x) => x.id !== a.id), a].sort((x, y) => x.id - y.id) })(d));
+export const deleteAlarm = (id: number) =>
+  setAndRead(cmd.deleteAlarm(id), cmd.alarms(), (d) => patchBand({ alarms: (d.band.alarms ?? []).filter((x) => x.id !== id) })(d));
+
+/** The goals are kept here and written to the band now and at every sync from now on. */
+export async function saveGoals(goals: Goals) {
+  update((d) => ({ ...d, goals, managed: true }));
+  if (band) await setAndRead(cmd.setGoals(goals), cmd.goals(), patchBand({ goals }));
+}
+export async function saveProfile(profile: Profile) {
+  update((d) => ({ ...d, profile, managed: true }));
+  if (band) {
+    await act((b) => b.tell(setUserInfo({
+      heightCm: profile.heightCm, weightKg: profile.weightKg, age: Math.max(1, new Date().getFullYear() - profile.birthYear), male: profile.male, strideCm: profile.strideCm,
+    })));
+  }
+}
+
+export async function find(on: boolean) {
+  set({ finding: on });
+  await act((b) => b.tell(cmd.find(on)));
+}
+
+export const power = (what: 'restart' | 'shutdown' | 'reset') => act((b) => b.tell(cmd[what]()));
+
+/** One notification type to the band's light or motor (no text): for trying it out, a web page sees no phone notifications. */
+export const sendMessage = (type: number) => act((b) => b.tell(cmd.message(type)));
+
+// ── Workouts ──
+
+export async function startTraining(type: number, goalType = 0xff, goal = 0) {
+  await act(async (b) => {
+    await b.tell(cmd.training(type, goalType, goal));
+    set({ training: { type, state: 'running', startedAt: Date.now(), pausedMs: 0, hr: [], startSteps: state.data.live?.steps ?? 0 } });
+  });
+}
+export async function pauseTraining(pause: boolean) {
+  const t = state.training;
+  if (!t) return;
+  await act(async (b) => {
+    await b.tell(cmd.training(pause ? 0xfe : 0xfd));
+    set({ training: pause ? { ...t, state: 'paused', pausedAt: Date.now() } : { ...t, state: 'running', pausedMs: t.pausedMs + (Date.now() - (t.pausedAt ?? Date.now())), pausedAt: undefined } });
+  });
+}
+export async function endTraining() {
+  await act(async (b) => {
+    await b.tell(cmd.training(0xff));
+    set({ training: null });
+  });
+  // the band files the record; read it
+  setTimeout(() => void sync('full'), 1_500);
+}
+
+// ── Data kept only here ──
+
+export const saveTag = (key: string, tag: DailyTag) => update((d) => ({ ...d, tags: { ...d.tags, [key]: tag } }));
+export const dismiss = () => set({ error: null, notice: null });
+export const today = () => dayKey(Date.now());
+
+/** Everything the app keeps, as JSON text (for the owner's own copy). */
+export function exportData(): string {
+  const { band: b, ...rest } = state.data;
+  return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'moop', band: { ...b, silent: undefined }, ...rest }, null, 1);
+}
+
+export async function deleteAllData() {
+  disconnect();
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
+  await AsyncStorage.multiRemove(keys).catch(() => {});
+  saved = emptyData();
+  set({ data: saved, demo: false });
+}
+
+export const bandLog = () => state.log.map((l) => `${new Date(l.at).toISOString().slice(11, 23)} ${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`).join('\n');

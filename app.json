@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "MOOP",
+    "slug": "moop",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "moop",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "backgroundColor": "#05070D",
+    "android": {
+      "package": "cz.kaln.moop",
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "cz.kaln.moop",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "The app uses Bluetooth only to talk to your own band."
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "MOOP",
+      "shortName": "MOOP",
+      "lang": "en",
+      "themeColor": "#05070D",
+      "backgroundColor": "#05070D",
+      "display": "standalone"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "react-native-ble-manager",
+        {
+          "isBleRequired": true,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "The app uses Bluetooth only to talk to your own band."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

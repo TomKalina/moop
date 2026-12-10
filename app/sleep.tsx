@@ -1,0 +1,69 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { useApp } from '@/src/state/store';
+import { addDays, dayKey } from '@/src/data/model';
+import { CHRONOTYPE, duringSleep, scoreOfDay, sleepGoalHours, sleepOf, stageMinutes } from '@/src/data/scores';
+import { Hypnogram, Rings, Shares, WeekBars } from '@/src/ui/charts';
+import { t } from '@/src/ui/i18n';
+import { Card, clock, DayNav, hm, Screen, Stat } from '@/src/ui/kit';
+import { C, S } from '@/src/ui/theme';
+
+const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 'Average sleep', poor: 'Poor sleep' } as const;
+
+export default function Sleep() {
+  const p = useLocalSearchParams<{ d?: string }>();
+  const data = useApp((s) => s.data);
+  const [day, setDay] = useState(p.d ?? dayKey(Date.now()));
+  const { night, naps } = sleepOf(data, day);
+  const score = scoreOfDay(data, day);
+  const m = night ? stageMinutes(night) : null;
+  const age = new Date().getFullYear() - data.profile.birthYear;
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map((key) => { const n = sleepOf(data, key).night; return { key, value: n ? Math.round(stageMinutes(n).asleep / 6) / 10 : 0 }; });
+  const ch = data.band.chronotype;
+  const val = (v: number | null) => (v === null ? '–' : String(v));
+  return (
+    <Screen title={t('Sleep')} back>
+      <DayNav day={day} onChange={setDay} />
+      {night && m ? (
+        <>
+          <Card>
+            <View style={S.row}>
+              <Rings size={110} items={[{ value: m.asleep / (sleepGoalHours(age) * 60), color: C.violet, label: t('Sleep') }]}>
+                <Text style={[S.big, { fontSize: 24 }]}>{score?.score ?? '–'}</Text>
+              </Rings>
+              <View style={{ flex: 1 }}>
+                <Text style={S.big}>{hm(m.asleep)}</Text>
+                <Text style={S.dim}>{clock(night.start)} – {clock(night.end)} · {t('goal')} {sleepGoalHours(age)} h</Text>
+                {score ? <Text style={S.text}>{t(SCORE_LABEL[score.label])} · {t('efficiency')} {score.efficiency} %</Text> : null}
+              </View>
+            </View>
+            <View style={{ marginTop: 12 }}><Hypnogram start={night.start} stages={night.stages} label={t('Sleep stages during the night')} /></View>
+            <Shares parts={[
+              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
+              { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) }, { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) },
+            ]} />
+          </Card>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Stat label={t('Heart rate in sleep')} value={val(duringSleep(data, night, 'hr'))} />
+            <Stat label={t('HRV in sleep')} value={val(duringSleep(data, night, 'hrv'))} />
+            <Stat label={t('SpO2 in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
+            <Stat label={t('Fell asleep in')} value={`${score?.latency ?? 0} min`} />
+            <Stat label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
+            <Stat label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />
+          </View>
+        </>
+      ) : <Card><Text style={S.dim}>{t('The band has no sleep for this night')}</Text></Card>}
+      {naps.length ? (
+        <Card>
+          <Text style={S.h2}>{t('Naps')}</Text>
+          {naps.map((n) => <View key={n.start} style={S.between}><Text style={S.text}>{clock(n.start)} – {clock(n.end)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{hm(stageMinutes(n).asleep)}</Text></View>)}
+        </Card>
+      ) : null}
+      <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} label={t('Last 7 nights (hours)')} /></Card>
+      {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')}{ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
+      <Text style={S.dim}>{t('The score is computed as the vendor\'s app does: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band\'s own score is shown separately.')}</Text>
+    </Screen>
+  );
+}

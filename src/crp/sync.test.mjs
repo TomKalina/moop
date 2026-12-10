@@ -1,0 +1,122 @@
+// Run: node --test src/crp/sync.test.mjs
+// A whole sync against the pretend band (crp/sim.ts), folded into the data as the app does it.
+process.env.TZ = 'Europe/Prague';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { Band } from './band.ts';
+import { cmd, decodeAll } from './extra.ts';
+import { frame, fromHex, toHex } from './protocol.ts';
+import { SimBand } from './sim.ts';
+import { syncBand } from './sync.ts';
+import { dayKey, emptyData, fold, sleepDay } from '../data/model.ts';
+
+const NOW = new Date('2026-12-10T14:20:00+01:00');
+
+async function connect(opts = {}) {
+  const band = new Band();
+  band.gapMs = 0;
+  const sim = new SimBand(band.handlers, { now: () => NOW, delayMs: 0, ...opts });
+  band.transport = sim;
+  let data = emptyData();
+  band.subscribe((events) => { data = fold(data, events, NOW.getTime()); });
+  const ctx = { data: () => data, put: (fn) => { data = fn(data); }, progress: () => {}, stopped: () => false, now: () => NOW, optionalMs: 150 };
+  return { band, sim, ctx, get data() { return data; } };
+}
+
+test('a full sync reads a week: days, sleep, workouts, settings', async () => {
+  const c = await connect();
+  await syncBand(c.band, c.ctx, 'full');
+  const d = c.data;
+  assert.equal(d.band.firmware, 'MOY-I7W3-1.3.1');
+  assert.equal(d.band.battery, 71);
+  assert.equal(Object.keys(d.days).filter((k) => d.days[k].syncedAt).length, 7);
+  const today = d.days[dayKey(NOW.getTime())];
+  assert.ok(today.hr.filter(Boolean).length > 150, 'heart rate every 5 minutes until now');
+  assert.equal(today.hr.slice(173).filter(Boolean).length, 0, 'nothing after 14:20');
+  assert.ok(today.hrv.some(Boolean) && today.spo2.some(Boolean) && today.stress.some(Boolean) && today.strength.some(Boolean));
+  assert.ok(today.temp.some((v) => v > 33 && v < 36), 'skin temperature, which Da Halo hides for the Vital');
+  assert.ok(today.steps.some(Boolean) && today.kcal.some(Boolean) && today.totals.steps > 0);
+  assert.equal(today.restingHr >= 52, true);
+  const nights = d.sleep.filter((s) => !s.nap);
+  assert.equal(nights.length, 7);
+  assert.equal(sleepDay(nights.at(-1)), dayKey(NOW.getTime()));
+  assert.ok(nights.at(-1).bandScore >= 78);
+  assert.equal(d.sleep.filter((s) => s.nap).length, 1);
+  assert.equal(d.workouts.length, 2);
+  assert.equal(d.workouts.find((w) => !w.detected).hr.length, 270);
+  assert.equal(d.workouts.find((w) => w.detected).hr.length, 20);
+  assert.deepEqual(d.band.timing, { hr: 6, hrv: 6, spo2: 12, stress: 12 });
+  assert.equal(d.band.alarms.length, 1);
+  assert.deepEqual({ ...d.band.alarms[0] }, { id: 0, on: true, mode: 2, hour: 6, minute: 30, days: 62 });
+  assert.equal(d.spots.length, 5);
+  assert.ok(d.band.lastSync > 0);
+  assert.equal(d.live.steps > 0, true);
+});
+
+test('only the clock is written until the owner saves a profile; then user info and goals too', async () => {
+  const c = await connect();
+  await syncBand(c.band, c.ctx, 'full');
+  const writes = (sim) => sim.sent.filter((f) => f[4] === 1 || f[4] === 3 && [0, 1, 14].includes(f[5]) || f[4] === 7 && f[5] === 11).map((f) => `${f[4]}/${f[5]}`);
+  assert.deepEqual(writes(c.sim), ['1/1']);
+  const m = await connect();
+  m.ctx.put((d) => ({ ...d, managed: true }));
+  await syncBand(m.band, m.ctx, 'full');
+  assert.deepEqual(writes(m.sim), ['1/1', '1/0', '1/2']);
+  // a man of 35, 175 cm, 75 kg, stride 75 cm: Da Halo's byte for a man is 0
+  assert.equal(toHex(m.sim.sent.find((f) => f[4] === 1 && f[5] === 0)), 'fdda100b0100af4b23004b');
+});
+
+test('a second sync skips the past days; a silent command is not asked again', async () => {
+  const c = await connect({ silent: ['2/47', '7/14'] });
+  await syncBand(c.band, c.ctx, 'full');
+  assert.ok('2/47' in c.data.band.silent && '7/14' in c.data.band.silent);
+  const first = c.sim.sent.length;
+  // the next day at noon: yesterday (read before its end) is read again, the older days are done
+  const later = new Date('2026-12-11T12:00:00+01:00');
+  c.ctx.now = () => later;
+  c.sim.now = () => later;
+  await syncBand(c.band, c.ctx, 'full');
+  const second = c.sim.sent.slice(first);
+  const hrDays = second.filter((f) => f[4] === 2 && f[5] === 15 && f[7] === 0).map((f) => f[6]);
+  assert.deepEqual(hrDays, [0, 1]);
+  assert.equal(second.some((f) => f[4] === 2 && f[5] === 47), false);
+  assert.ok(second.length < first / 2);
+});
+
+test('a band without sleep sessions is asked for the nightly records', async () => {
+  const c = await connect({ silent: ['7/0', '7/4', '7/10', '7/7'] });
+  await syncBand(c.band, c.ctx, 'full');
+  assert.ok(c.sim.sent.some((f) => f[4] === 2 && f[5] === 14));
+});
+
+test('settings frames', () => {
+  assert.equal(toHex(cmd.setAlarm({ id: 1, on: true, mode: 2, hour: 7, minute: 5, days: 0b0111110 })), 'fdda100f09010001010207050000be');
+  assert.equal(toHex(cmd.setAlarm({ id: 2, on: true, mode: 0, hour: 7, minute: 5, days: 0, date: { year: 2026, month: 12, day: 24 } })), 'fdda100f0901000201000705bc1880');
+  assert.equal(toHex(cmd.measure('hr', true)), 'fdda1007010901');
+  assert.equal(toHex(cmd.training(0xff)), 'fdda100c010cffff00000000');
+  assert.equal(toHex(cmd.find(true)), 'fdda1007090201');
+  assert.deepEqual(decodeAll(frame(3, 6, [71, 0x6e, 0x0f])), [{ type: 'battery', percent: 71, mv: 3950 }]);
+  // the Vital's own reply (survey of 10. 12. 2026): kcal × 10 000, distance in centimetres
+  assert.deepEqual(decodeAll(fromHex('fdda1017020d00940d0000e0fd1c0000000000bc8d0300')), [{ type: 'dayTotals', day: 0, steps: 3476, kcal: 190, seconds: 0, distance: 2329 }]);
+});
+
+test('the clock is set once a day, not at every connect; an open night is closed only in the morning', async () => {
+  const c = await connect({ asleep: true });
+  await syncBand(c.band, c.ctx, 'full');
+  const sent = () => c.sim.sent.map((f) => `${f[4]}/${f[5]}`);
+  assert.equal(sent().filter((x) => x === '1/1').length, 1);
+  assert.equal(sent().filter((x) => x === '7/11').length, 0, '14:20 is not the morning');
+  // two hours later: no clock; the next morning at 7: the clock again and the night closed
+  const later = new Date(NOW.getTime() + 2 * 3_600_000);
+  c.ctx.now = () => later; c.sim.now = () => later;
+  await syncBand(c.band, c.ctx, 'light');
+  assert.equal(sent().filter((x) => x === '1/1').length, 1);
+  // the clock was set more than a day before the next morning
+  c.ctx.put((d) => ({ ...d, band: { ...d.band, clockSetAt: NOW.getTime() - 12 * 3_600_000 } }));
+  const morning = new Date('2026-12-11T07:00:00+01:00');
+  c.ctx.now = () => morning; c.sim.now = () => morning;
+  await syncBand(c.band, c.ctx, 'full');
+  assert.equal(sent().filter((x) => x === '1/1').length, 2);
+  assert.equal(sent().filter((x) => x === '7/11').length, 1);
+});

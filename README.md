@@ -1,0 +1,96 @@
+# MOOP
+
+**Your band. Your data. Your device.** An offline companion app for screenless MoYoung fitness bands: the WOWME Vital sold by
+Alza and its sister models sold under a hundred other names. No account, no cloud, no subscription.
+
+MOOP talks to the band directly over Bluetooth, keeps everything on your own device and computes recovery, sleep score and heart
+rate zones locally. It replaces the vendor's app (Da Halo), which sends a summary of your sleep, heart rate and profile to the
+vendor's servers.
+
+One code base in **React Native + Expo**: Android, iOS and the web (Chrome and Edge, over Web Bluetooth).
+
+> **Not affiliated with MoYoung, Alza or any seller of these bands.** MOOP is an independent, unofficial interoperability
+> project. Brand names only identify the hardware it talks to. Use it with a band you own. **MOOP is not a medical device**:
+> every number is an approximation, not clinical data. See [DISCLAIMER.md](DISCLAIMER.md).
+
+The name is a nod to [NOOP](https://github.com/ryanbr/noop), which does the same for WHOOP straps and inspired the shape of this
+project. No code is shared with it.
+
+## Status
+
+Early. The protocol and the app were developed against one **WOWME Vital** (firmware `MOY-I7W3-1.3.1`):
+
+| Part | State |
+|---|---|
+| Protocol, sync, scores | 37 unit tests, including frames captured from a real Vital |
+| Web (Chrome, Edge) | works with a real Vital |
+| Android, iOS | written, **not yet run on a device** |
+| Other bands of the family | untested: see [docs/DEVICES.md](docs/DEVICES.md) |
+
+## Why
+
+- **Own your data.** Heart rate, HRV, blood oxygen, skin temperature, steps, sleep stages and workouts are read straight off the
+  band and stored on your device. Nothing is uploaded anywhere.
+- **Account-free.** MOOP never talks to a vendor server. It bypasses no login, paywall or DRM: the band asks for none.
+- **See what the vendor hides.** The Vital measures skin temperature every night; the vendor's app does not show it. MOOP does,
+  and its *Survey of functions* asks your band 84 read-only questions to find out what else it knows.
+- **Transparent math.** The sleep score follows the vendor's own formula; recovery and heart rate zones are simple, documented
+  estimates ([docs/ANALYTICS.md](docs/ANALYTICS.md)).
+
+## Features
+
+| Screen | What it does |
+|---|---|
+| **Today** | Rings of recovery, sleep and activity; cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. |
+| **A value in detail** | The day's chart, lowest/average/highest, a week, heart rate zones, a measurement on request, the all-day measuring interval. |
+| **Sleep** | Hypnogram, stages, score, efficiency, naps, heart rate/HRV/SpO2 in sleep, chronotype, the band's own score. |
+| **Activity** | Steps, energy, active minutes against your goals, per half-hour. |
+| **Workouts** | Start, pause and end a workout on the band, follow it live; records with heart rate and zones; activities the band recognised by itself. |
+| **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. |
+| **Survey of functions** | 84 read-only questions that show what your band's firmware answers. The way to add support for a new model. |
+| **Communication log** | Every command and reply, for debugging. |
+| **Me** | Profile and goals (written to the band), export of all data as JSON, delete everything. |
+
+English and Czech. A demo mode with a simulated band needs no hardware.
+
+## How your data flows
+
+```
+band ──Bluetooth──▶ src/ble (phone: react-native-ble-manager · browser: Web Bluetooth)
+                        │
+                        ▼
+                 src/crp  (frames, commands, decoders, one-question-at-a-time queue, sync)
+                        │
+                        ▼
+                 src/data (days, sleep, workouts; scores)  ──▶  AsyncStorage on this device
+                        │
+                        ▼
+                 app/ + src/ui (Expo Router screens, react-native-svg charts)
+```
+
+Every arrow stays on your device. MOOP has no server and makes no network request.
+
+## Quickstart
+
+```
+pnpm install
+pnpm test            # protocol, sync against the simulated band, scores
+pnpm web             # http://localhost:8081  ·  add ?demo for the simulated band
+pnpm android         # needs a development build (Bluetooth is a native module; Expo Go will not do)
+```
+
+Before connecting, **force-stop the vendor's app**: it holds the band and nothing else can reach it.
+Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.
+
+## Docs
+
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): the Bluetooth protocol
+- [docs/DEVICES.md](docs/DEVICES.md): the 143 devices of the family and which are tested
+- [docs/ANALYTICS.md](docs/ANALYTICS.md): how each number is computed
+- [docs/PRIVACY_SECURITY.md](docs/PRIVACY_SECURITY.md): what stays where, and what you should know about the band
+- [docs/ROADMAP.md](docs/ROADMAP.md): what is next
+- [ATTRIBUTION.md](ATTRIBUTION.md), [DISCLAIMER.md](DISCLAIMER.md), [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## License
+
+[MIT](LICENSE). Protocol facts (frame layouts, command numbers, byte offsets) are not copyrightable and are free to reuse.

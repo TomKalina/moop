@@ -1,0 +1,242 @@
+// What the app keeps of the band (in the browser only, data/store.ts): one entry per calendar day, the sleep sessions, the single
+// measurements, the workouts, and what is known of the band and its settings. Pure, so the tests run it under node.
+import type { Alarm, BandEvent, DetectedActivity, Goals, Reminder, TimingKind, Training } from '../crp/extra.ts';
+import type { SleepStage } from '../crp/protocol.ts';
+
+export type DayTotals = { steps: number; kcal: number; seconds: number; distance: number };
+
+/** 288 five-minute slots of each value (0 no reading) and 48 half-hours of steps, energy and active minutes. */
+export type Day = {
+  date: string;
+  hr: number[];
+  hrv: number[];
+  spo2: number[];
+  stress: number[];
+  temp: number[];
+  strength: number[];
+  steps: number[];
+  kcal: number[];
+  active: number[];
+  totals?: DayTotals;
+  restingHr?: number;
+  /** When the day was read from the band last; a past day read after its end is complete. */
+  syncedAt?: number;
+};
+
+/** One stage a minute from `start`: a awake, l light, d deep, r REM. */
+export type Sleep = { start: number; end: number; stages: string; nap: boolean; bandScore?: number | null; bandEfficiency?: number | null };
+
+export type Spot = { kind: 'hr' | 'hrv' | 'spo2' | 'stress' | 'temp' | 'bp'; at: number; value: number; value2?: number };
+
+export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; zones?: number[]; avgHr?: number | null };
+
+export type Profile = { heightCm: number; weightKg: number; birthYear: number; male: boolean; strideCm: number };
+
+export type DailyTag = { mood: number; tags: string[]; note: string };
+
+export type BandInfo = {
+  id?: string;
+  name?: string;
+  firmware?: string;
+  battery?: number;
+  batteryMv?: number | null;
+  batteryAt?: number;
+  worn?: boolean;
+  lastSync?: number;
+  /** When this app set the band's clock last, and the zone offset (minutes) it used. */
+  clockSetAt?: number;
+  clockZone?: number;
+  /** What the band says of itself and its settings; a missing key means "not asked or no answer". */
+  timing: Partial<Record<TimingKind, number>>;
+  spo2Mode?: 0 | 1 | 2;
+  tempMode?: number;
+  restingHr?: boolean;
+  gomore?: boolean;
+  gomoreKey?: boolean;
+  chronotype?: { state: number; chronotype: number; confident: boolean; bedtime: number };
+  hrAlert?: { on: boolean; bpm: number };
+  reminder?: Reminder;
+  goals?: Goals;
+  alarms?: Alarm[];
+  vibration?: number;
+  sos?: boolean;
+  shutter?: boolean;
+  rfPower?: number;
+  autoLock?: number;
+  brightness?: number;
+  display?: number[];
+  displaySupport?: number[];
+  messageTypes?: number[];
+  trainingTypes?: number[];
+  /** Questions the band left unanswered ("group/command"), with the time: they are not asked again for a week. */
+  silent: Record<string, number>;
+};
+
+export type Live = { steps: number; distanceM: number; kcal: number; at: number };
+
+export type Data = {
+  days: Record<string, Day>;
+  sleep: Sleep[];
+  spots: Spot[];
+  workouts: Workout[];
+  tags: Record<string, DailyTag>;
+  band: BandInfo;
+  profile: Profile;
+  goals: Goals;
+  live?: Live;
+  /**
+   * True once the owner saved a profile or goals here: from then on every sync writes them to the band, as Da Halo does at each
+   * connect. Until then a sync only sets the band's clock.
+   */
+  managed?: boolean;
+  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026). */
+  schema?: number;
+};
+
+export const KEEP_DAYS = 400;
+
+export const defaultProfile = (): Profile => ({ heightCm: 175, weightKg: 75, birthYear: new Date().getFullYear() - 35, male: true, strideCm: 75 });
+export const defaultGoals = (): Goals => ({ steps: 8000, kcal: 400, minutes: 30, distanceM: 6000 });
+export const SCHEMA = 2;
+export const emptyData = (): Data => ({ days: {}, sleep: [], spots: [], workouts: [], tags: {}, band: { timing: {}, silent: {} }, profile: defaultProfile(), goals: defaultGoals(), schema: SCHEMA });
+
+/** Data stored by an older version brought to the current layout. */
+export function migrate(data: Data): Data {
+  if ((data.schema ?? 1) >= SCHEMA) return data;
+  // schema 1 kept the day totals unscaled (kcal × 10 000, centimetres): drop them and read the days again
+  const days = Object.fromEntries(Object.entries(data.days).map(([k, d]) => { const { totals: _t, syncedAt: _s, ...rest } = d; return [k, rest]; }));
+  return { ...data, days, schema: SCHEMA };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** `2026-12-08`, the calendar day of an instant here. */
+export const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export const dayStart = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+export const addDays = (key: string, n: number) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n, 12).getTime()); };
+/** The key of the day `daysAgo` before `now` (the band's day index). */
+export const dayAgo = (now: Date, daysAgo: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, 12).getTime());
+const minuteOfDay = (ms: number) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+
+export const emptyDay = (date: string): Day => ({
+  date, hr: new Array(288).fill(0), hrv: new Array(288).fill(0), spo2: new Array(288).fill(0), stress: new Array(288).fill(0),
+  temp: new Array(288).fill(0), strength: new Array(288).fill(0), steps: new Array(48).fill(0), kcal: new Array(48).fill(0), active: new Array(48).fill(0),
+});
+
+const STAGE_CHAR: Record<SleepStage, string> = { awake: 'a', light: 'l', deep: 'd', rem: 'r' };
+
+/** A sleep session is filed under the day it ends, and under the next day when it ends at 20:00 or later (as Da Halo files it). */
+export const sleepDay = (s: Pick<Sleep, 'end'>) => (new Date(s.end).getHours() >= 20 ? addDays(dayKey(s.end), 1) : dayKey(s.end));
+
+function putSpot(spots: Spot[], s: Spot): Spot[] {
+  // the band's list and the live result of one measurement may differ by seconds
+  if (spots.some((x) => x.kind === s.kind && Math.abs(x.at - s.at) < 60_000)) return spots;
+  return [...spots, s].sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The events of a sync or of a live notification folded into `data` (a new reading of a slot replaces the old one). `now` dates
+ * what the band sends without a time.
+ */
+export function fold(data: Data, events: readonly BandEvent[], now: number): Data {
+  if (events.length === 0) return data;
+  const days = { ...data.days };
+  const touched = new Set<string>();
+  const day = (key: string) => {
+    if (!touched.has(key)) {
+      const d = days[key] ?? emptyDay(key);
+      days[key] = { ...d, hr: [...d.hr], hrv: [...d.hrv], spo2: [...d.spo2], stress: [...d.stress], temp: [...d.temp], strength: [...d.strength], steps: [...d.steps], kcal: [...d.kcal], active: [...d.active] };
+      touched.add(key);
+    }
+    return days[key];
+  };
+  const today = new Date(now);
+  let { sleep, spots, workouts, live } = data;
+  const band: BandInfo = { ...data.band, timing: { ...data.band.timing } };
+
+  for (const e of events) {
+    switch (e.type) {
+      case 'sample': {
+        const d = day(dayKey(e.at));
+        const m = minuteOfDay(e.at);
+        if (e.kind === 'steps' || e.kind === 'kcal' || e.kind === 'active') d[e.kind][Math.floor(m / 30)] = e.value;
+        else d[e.kind][Math.floor(m / 5)] = e.value;
+        break;
+      }
+      case 'dayTotals': day(dayAgo(today, e.day)).totals = { steps: e.steps, kcal: e.kcal, seconds: e.seconds, distance: e.distance }; break;
+      case 'restingHr': day(dayAgo(today, e.day)).restingHr = e.bpm; break;
+      case 'activity': live = { steps: e.steps, distanceM: e.distanceM, kcal: e.kcal, at: now }; break;
+      case 'sleep': {
+        const end = e.start + e.stages.length * 60_000;
+        const old = sleep.find((s) => s.start === e.start);
+        const s: Sleep = { nap: false, ...old, start: e.start, end, stages: e.stages.map((x) => STAGE_CHAR[x]).join('') };
+        sleep = [...sleep.filter((x) => x.start !== e.start), s].sort((a, b) => a.start - b.start);
+        break;
+      }
+      case 'spot': spots = putSpot(spots, { kind: e.kind, at: now, value: e.value }); break;
+      case 'spot2': spots = putSpot(spots, e.kind === 'bp' ? { kind: 'bp', at: now, value: e.value, value2: e.value2 } : { kind: 'temp', at: now, value: e.value }); break;
+      case 'spots': for (const i of e.items) spots = putSpot(spots, { kind: e.kind, at: i.at, value: i.value }); break;
+      case 'firmware': band.firmware = e.version; break;
+      case 'battery': band.battery = e.percent; band.batteryMv = e.mv; band.batteryAt = now; break;
+      case 'worn': band.worn = e.worn; break;
+      case 'timing': band.timing[e.kind] = e.n; break;
+      case 'spo2Type': band.spo2Mode = e.mode; break;
+      case 'tempState': band.tempMode = e.state > 0 ? e.mode : 0; break;
+      case 'restingHrSupport': band.restingHr = e.supported; break;
+      case 'gomore': band.gomore = e.supported; break;
+      case 'gomoreKey': band.gomoreKey = e.saved; break;
+      case 'chronotype': band.chronotype = { state: e.state, chronotype: e.chronotype, confident: e.confident, bedtime: e.bedtime }; break;
+      case 'hrAlert': band.hrAlert = { on: e.on, bpm: e.bpm }; break;
+      case 'reminder': band.reminder = e.reminder; break;
+      case 'goals': band.goals = e.goals; break;
+      case 'alarms': band.alarms = e.alarms; break;
+      case 'vibration': band.vibration = e.level; break;
+      case 'sos': band.sos = e.on; break;
+      case 'shutterState': band.shutter = e.on; break;
+      case 'rfPower': band.rfPower = e.power; break;
+      case 'autoLock': band.autoLock = e.seconds; break;
+      case 'brightness': band.brightness = e.value; break;
+      case 'display': band.display = e.features; break;
+      case 'displaySupport': band.displaySupport = e.features; break;
+      case 'messageTypes': band.messageTypes = e.types; break;
+      case 'trainingTypes': band.trainingTypes = e.types; break;
+      default: break;
+    }
+  }
+  return { ...data, days, sleep, spots, workouts, live, band };
+}
+
+/** A workout read from the band (or a detected activity) added once, by its start. */
+export function putWorkout(data: Data, w: Workout): Data {
+  return { ...data, workouts: [...data.workouts.filter((x) => x.start !== w.start), w].sort((a, b) => a.start - b.start) };
+}
+
+export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number[] | undefined): Workout {
+  return {
+    start: a.start, end: a.end, seconds: Math.max(0, Math.round((a.end - a.start) / 1000)), type: a.type === 1 ? 252 : a.type === 2 ? 251 : 255,
+    steps: a.steps, distanceM: 0, kcal: a.kcal, goalType: 0xff, goalValue: 0, hr, detected: true, zones, avgHr: a.hr,
+  };
+}
+
+/** Marks the days a full sync read, so that a past day is not asked for again. */
+export function markSynced(data: Data, keys: readonly string[], at: number): Data {
+  const days = { ...data.days };
+  for (const k of keys) days[k] = { ...(days[k] ?? emptyDay(k)), syncedAt: at };
+  return { ...data, days };
+}
+
+/** A past day that was read after it ended needs no second reading. */
+export const dayComplete = (d: Day | undefined) => !!d?.syncedAt && d.syncedAt >= dayStart(d.date) + 86_400_000 + 3_600_000;
+
+/** Drops the days older than KEEP_DAYS and what belongs to them. */
+export function prune(data: Data, now: number): Data {
+  const oldest = dayKey(now - KEEP_DAYS * 86_400_000);
+  const from = dayStart(oldest);
+  if (!Object.keys(data.days).some((k) => k < oldest)) return data;
+  return {
+    ...data,
+    days: Object.fromEntries(Object.entries(data.days).filter(([k]) => k >= oldest)),
+    sleep: data.sleep.filter((s) => s.end >= from),
+    spots: data.spots.filter((s) => s.at >= from),
+    workouts: data.workouts.filter((w) => w.end >= from),
+  };
+}

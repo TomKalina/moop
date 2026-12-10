@@ -1,0 +1,247 @@
+// One sync with the band in the order of Da Halo 2.0.2 (docs/da-halo-features.md, 2.3–2.5): clock, firmware, today's counters,
+// workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
+// then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
+// remembered and not asked again for a week.
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, putWorkout, type Sleep } from '../data/model.ts';
+import type { Band, Reply } from './band.ts';
+import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
+import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
+
+export type SyncContext = {
+  data(): Data;
+  /** Applies a change to the stored data. The replies themselves are folded by the band's subscriber, not here. */
+  put(change: (d: Data) => Data): void;
+  progress(done: number, total: number, label: string): void;
+  stopped(): boolean;
+  now?: () => Date;
+  /** How long a question the band may not know waits for its reply (2.5 s). */
+  optionalMs?: number;
+};
+
+export type SyncMode = 'full' | 'light';
+
+const SILENT_MS = 7 * 86_400_000;
+const CLOCK_EVERY_MS = 24 * 3_600_000;
+/** The hours when closing an open sleep session is allowed: the morning, when the owner opening the app is surely awake. */
+const SLEEP_END_HOURS = [5, 12] as const;
+const DAYS_BACK = 6;
+const key = (frame: Uint8Array) => `${frame[4]}/${frame[5]}${frame[4] === 9 || (frame[4] === 2 && frame[5] === 20) ? `/${frame[6] ?? ''}` : ''}`;
+const find = <T extends BandEvent['type']>(r: Reply | null, type: T) => r?.events.find((e) => e.type === type) as Extract<BandEvent, { type: T }> | undefined;
+
+export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'full'): Promise<void> {
+  const now = ctx.now?.() ?? new Date();
+  const at = now.getTime();
+  const optionalMs = ctx.optionalMs ?? 2_500;
+  const silent = (k: string) => { const t = ctx.data().band.silent[k]; return !!t && at - t < SILENT_MS; };
+  const setSilent = (k: string, on: boolean) =>
+    ctx.put((d) => {
+      if (!on && !(k in d.band.silent)) return d;
+      const s = { ...d.band.silent };
+      if (on) s[k] = at; else delete s[k];
+      return { ...d, band: { ...d.band, silent: s } };
+    });
+  const live = () => band.connected && !ctx.stopped();
+
+  /** A question the band may not know: one try, and a silence is remembered. */
+  const optional = async (frame: Uint8Array, match?: number[]) => {
+    const k = key(frame);
+    if (!live() || silent(k)) return null;
+    const r = await band.ask(frame, { match, timeoutMs: optionalMs, tries: 1 });
+    if (band.connected) setSilent(k, !r);
+    return r;
+  };
+  const must = (frame: Uint8Array, match?: number[]) => (live() ? band.ask(frame, { match }) : Promise.resolve(null));
+
+  const dayKeys = Array.from({ length: DAYS_BACK + 1 }, (_, i) => dayAgo(now, i));
+  /** The band's day indexes to read: today always, a past day until it was read after its end. */
+  const days = mode === 'light' ? [0] : dayKeys.map((_, i) => i).filter((i) => i === 0 || !dayComplete(ctx.data().days[dayKeys[i]]));
+
+  /** A day's values in parts: the next part is asked after the reply names it. */
+  const paged = async (build: (part: number) => Uint8Array, day: number, first: 'must' | 'optional') => {
+    for (let part: number | null = 0, n = 0; part !== null && n < 8; n++) {
+      const frame = build(part);
+      const r: Reply | null = n === 0 && first === 'optional' ? await optional(frame, [day, part]) : await must(frame, [day, part]);
+      if (!r) return n > 0;
+      const end = r.events.find((e) => e.type === 'historyPart' || e.type === 'seriesPart') as { next: number | null } | undefined;
+      part = end ? end.next : null;
+    }
+    return true;
+  };
+  const eachDay = async (one: (day: number) => Promise<boolean | Reply | null>) => {
+    for (const day of days) if (!(await one(day))) break;
+  };
+
+  const phases: [string, () => Promise<void>][] = [];
+  const phase = (label: string, run: () => Promise<void>) => phases.push([label, run]);
+
+  phase('Clock and version', async () => {
+    // The band's own log (10. 12. 2026): every clock set moves it by a few seconds, and a step back makes the GoMore algorithm drop
+    // its samples ("algo update fail=-4, previousDataTime"). The band drifts only seconds a day, so the clock is set once a day or
+    // when the time zone changed (summer time, travel), not at every connect as Da Halo does.
+    const zone = -now.getTimezoneOffset();
+    const b0 = ctx.data().band;
+    if (!b0.clockSetAt || at - b0.clockSetAt > CLOCK_EVERY_MS || b0.clockZone !== zone) {
+      await band.tell(setTime(new Date()));
+      ctx.put((d) => ({ ...d, band: { ...d.band, clockSetAt: Date.now(), clockZone: zone } }));
+    }
+    await must(queryFirmware());
+    await band.readDirect();
+    await optional(cmd.battery());
+    if (ctx.data().managed) {
+      const { profile, goals } = ctx.data();
+      await band.tell(setUserInfo({ heightCm: profile.heightCm, weightKg: profile.weightKg, age: Math.max(1, now.getFullYear() - profile.birthYear), male: profile.male, strideCm: profile.strideCm }));
+      await band.tell(cmd.setGoals(goals));
+    }
+  });
+
+  if (mode === 'full') {
+    phase('Workouts', async () => {
+      await optional(cmd.measuring());
+      await optional(cmd.trainingState());
+      const list = find(await optional(cmd.trainingList(), [1]), 'trainingList');
+      for (const item of list?.items ?? []) {
+        if (!live()) return;
+        if (ctx.data().workouts.some((w) => Math.abs(w.start - item.start) < 60_000)) continue;
+        const t = find(await must(cmd.trainingDetails(item.id), [3, item.id]), 'training')?.training;
+        if (!t) continue;
+        const hr: number[] = [];
+        for (let offset: number | null = 0, n = 0; offset !== null && n < 300; n++) {
+          const part: Extract<BandEvent, { type: 'trainingHr' }> | undefined = find(await must(cmd.trainingHr(item.id, offset), [5, item.id]), 'trainingHr');
+          if (!part) break;
+          hr.push(...part.bpm);
+          offset = part.next;
+        }
+        const { id: _id, ...rest } = t;
+        ctx.put((d) => putWorkout(d, { ...rest, hr }));
+      }
+    });
+  }
+
+  phase('Steps and energy', async () => {
+    await eachDay((day) => optional(cmd.dayTotals(day), [day]));
+    await eachDay((day) => must(querySteps(day), [day]));
+    await eachDay((day) => optional(cmd.kcal(day), [day]));
+    await eachDay((day) => optional(cmd.active(day), [day]));
+  });
+
+  phase('Sleep', async () => {
+    const sessions = async (): Promise<boolean> => {
+      if (silent('7/4')) return false;
+      const state = find(await optional(cmd.sleepState()), 'sleepState');
+      // Da Halo closes a session the band still holds open whenever the app opens. The band's log shows it as a forced end
+      // ("algo sleep force"), so it is done only on a full sync in the morning: at night it could cut a night in two.
+      const hour = now.getHours();
+      if (state?.asleep && mode === 'full' && hour >= SLEEP_END_HOURS[0] && hour < SLEEP_END_HOURS[1]) await optional(cmd.sleepEnd());
+      if (mode === 'full') await optional(cmd.chronotype());
+      const list = find(await optional(querySleepSessions()), 'sleepSessions');
+      if (!list) return false;
+      for (const id of [...list.ids].reverse()) {
+        if (!live()) return true;
+        const r = await must(querySleepDetails(id), [id]);
+        const det = find(r, 'sleepDetails');
+        if (!det || !r) continue;
+        if (det.start < at - (DAYS_BACK + 2) * 86_400_000) continue;
+        const known = ctx.data().sleep.find((s) => s.start === det.start);
+        // a session of the last 48 hours may still grow; an older one that is stored is done
+        if (known && det.end < at - 48 * 3_600_000) continue;
+        const more = sleepDetailsMore(r.frame);
+        const meta = { nap: det.nap, bandScore: det.score, bandEfficiency: more.efficiency };
+        if (det.nap) {
+          const minutes = Math.max(0, Math.round((det.end - det.start) / 60_000));
+          const nap: Sleep = { start: det.start, end: det.end, stages: 'l'.repeat(minutes), ...meta };
+          ctx.put((d) => ({ ...d, sleep: [...d.sleep.filter((s) => s.start !== nap.start), nap].sort((a, b) => a.start - b.start) }));
+          continue;
+        }
+        const stages = find(await must(querySleepStages(id), [id]), 'sleepStages');
+        if (!stages) continue;
+        const nights = sessionSleep(stages.records, det.start);
+        const starts = new Set(nights.map((n) => (n.type === 'sleep' ? n.start : 0)));
+        ctx.put((d) => {
+          const next = fold(d, nights, at);
+          return { ...next, sleep: next.sleep.map((s) => (starts.has(s.start) ? { ...s, ...meta } : s)) };
+        });
+      }
+      return true;
+    };
+    if (mode === 'full' && !silent('7/0')) await optional(cmd.gomore());
+    if (await sessions()) return;
+    // a band without sleep sessions keeps the night as records of 2/14
+    if (nearSleepRollover(now)) return;
+    await eachDay((day) => optional(querySleep(day), [day]));
+  });
+
+  if (mode === 'full') {
+    phase('Detected activities', async () => {
+      const list = find(await optional(cmd.detectedList()), 'detectedList');
+      for (const id of list?.ids ?? []) {
+        if (!live()) return;
+        const a = find(await must(cmd.detected(id), [id]), 'detected')?.activity;
+        if (!a || ctx.data().workouts.some((w) => w.detected && w.start === a.start)) continue;
+        const zones = find(await optional(cmd.detectedZones(id), [id]), 'detectedZones')?.minutes;
+        const hr: number[] = [];
+        for (let offset = 0, n = 0; offset <= 255 && n < 64; n++) {
+          const part: Extract<BandEvent, { type: 'detectedHr' }> | undefined = find(await optional(cmd.detectedHr(id, offset), [id, offset]), 'detectedHr');
+          if (!part || part.bpm.length === 0) break;
+          hr.push(...part.bpm);
+          offset += part.bpm.length;
+        }
+        ctx.put((d) => putWorkout(d, detectedWorkout(a, hr, zones)));
+      }
+    });
+  }
+
+  phase('Heart rate', async () => {
+    if (mode === 'full') await optional(queryTimingState(CRP.STATE_HR));
+    await eachDay((day) => paged((part) => queryHistory('hr', day, part), day, 'must'));
+  });
+  const series = (label: string, kind: HistoryKind, state: Uint8Array | null) =>
+    phase(label, async () => {
+      if (mode === 'full' && state) await optional(state);
+      await eachDay((day) => paged((part) => queryHistory(kind, day, part), day, 'optional'));
+    });
+  series('HRV', 'hrv', queryTimingState(CRP.STATE_HRV));
+  phase('Blood oxygen', async () => {
+    const type = mode === 'full' ? find(await optional(querySpo2Support()), 'spo2Type') : undefined;
+    if (type?.mode === 0 || ctx.data().band.spo2Mode === 0) return;
+    if (mode === 'full') await optional(queryTimingState(CRP.STATE_SPO2));
+    await eachDay((day) => paged((part) => queryHistory('spo2', day, part), day, 'optional'));
+  });
+  series('Stress', 'stress', queryTimingState(CRP.STATE_STRESS));
+  phase('Temperature and body energy', async () => {
+    if (mode === 'full') await optional(cmd.tempState());
+    // Da Halo has the temperature off for the Vital in the vendor's config; the band is asked anyway, it may keep the values
+    await eachDay((day) => paged((part) => cmd.temp(day, part), day, 'optional'));
+    await eachDay((day) => paged((part) => cmd.strength(day, part), day, 'optional'));
+  });
+
+  if (mode === 'full') {
+    phase('Single measurements', async () => {
+      for (const kind of ['stress', 'hr', 'hrv', 'spo2'] as const) await optional(cmd.spots(kind));
+      const support = find(await optional(cmd.restingSupport()), 'restingHrSupport');
+      if (!support?.supported) return;
+      for (let day = 0; day <= 14 && live(); day++) {
+        if (day > 0 && ctx.data().days[dayAgo(now, day)]?.restingHr) continue;
+        await optional(cmd.resting(day), [day]);
+      }
+    });
+    phase('Band settings', async () => {
+      for (const frame of [
+        cmd.hrAlert(), cmd.goals(), cmd.reminder(), cmd.messageTypes(), cmd.sos(), cmd.rfPower(), cmd.shutter(), cmd.vibration(),
+        cmd.autoLock(), cmd.brightness(), cmd.displaySupport(), cmd.display(), cmd.alarms(), cmd.trainingTypes(),
+      ]) await optional(frame);
+    });
+  }
+
+  for (let i = 0; i < phases.length && live(); i++) {
+    ctx.progress(i, phases.length, phases[i][0]);
+    await phases[i][1]();
+  }
+  if (live()) {
+    const done = Date.now();
+    ctx.put((d) => {
+      const m = markSynced(d, mode === 'full' ? days.map((i) => dayKeys[i]) : [], done);
+      return { ...m, band: { ...m.band, lastSync: done } };
+    });
+    ctx.progress(phases.length, phases.length, 'Done');
+  }
+}
