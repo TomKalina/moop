@@ -69,7 +69,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 | **Communication log** | Every command and reply, for debugging. |
 | **Me** | Profile and goals (written to the band), export of all data as JSON, delete everything. |
 
-English and Czech. A demo mode with a simulated band needs no hardware.
+English, Czech and Hindi (machine translations, native review welcome). A demo mode with a simulated band needs no hardware.
 
 ## How your data flows
 
