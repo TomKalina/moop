@@ -19,7 +19,7 @@ One code base in **React Native + Expo**: Android, iOS and the web (Chrome and E
   <img src="docs/assets/heart-rate.png" alt="Heart rate through the day" width="230">
 </p>
 <p align="center">
-  <img src="docs/assets/today-cards.png" alt="Cards for HRV, blood oxygen, stress, body energy and skin temperature" width="230">
+  <img src="docs/assets/workouts.png" alt="Workouts: start one on the band, records with heart rate" width="230">
   &nbsp;
   <img src="docs/assets/band.png" alt="The band: battery, alarms, settings, survey" width="230">
   &nbsp;
