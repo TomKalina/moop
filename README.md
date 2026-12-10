@@ -101,6 +101,9 @@ Deploy (static files on Cloudflare Workers): `pnpm export:web && wrangler deploy
 `pnpm landing && cd landing && wrangler deploy` for the landing page (moop.kaln.cz). Android builds run on EAS
 (`eas build -p android --profile preview`).
 
+The Android build is kept small on purpose (`expo-build-properties` in `app.json`): 64-bit ARM only (every phone since about
+2017), minified code, shrunk resources and compressed native libraries. A build for all four processor types is about 100 MB.
+
 Before connecting, **force-stop the vendor's app**: it holds the band and nothing else can reach it.
 Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.
 
