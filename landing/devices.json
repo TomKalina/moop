@@ -1,0 +1,717 @@
+[
+{
+"code": "I1W",
+"name": "TG29",
+"ring": false
+},
+{
+"code": "I28",
+"name": "TG19",
+"ring": false
+},
+{
+"code": "I3T",
+"name": "Wee'Plug",
+"ring": false
+},
+{
+"code": "I3W",
+"name": "B11",
+"ring": false
+},
+{
+"code": "I44",
+"name": "B11H",
+"ring": false
+},
+{
+"code": "I45",
+"name": "TG29",
+"ring": false
+},
+{
+"code": "I48",
+"name": "MDW01",
+"ring": false
+},
+{
+"code": "I4B",
+"name": "Z212",
+"ring": false
+},
+{
+"code": "I4E",
+"name": "X6",
+"ring": false
+},
+{
+"code": "I4Q",
+"name": "PW-SWFTB30",
+"ring": false
+},
+{
+"code": "I4R",
+"name": "GIZMORE 998",
+"ring": false
+},
+{
+"code": "I4S",
+"name": "Bymuse Active",
+"ring": false
+},
+{
+"code": "I4T",
+"name": "BRAZ/18",
+"ring": false
+},
+{
+"code": "I4U",
+"name": "KR96",
+"ring": false
+},
+{
+"code": "I4V",
+"name": "VF-M4BN",
+"ring": false
+},
+{
+"code": "I4X",
+"name": "UiSW 8163",
+"ring": false
+},
+{
+"code": "I51",
+"name": "KB01",
+"ring": false
+},
+{
+"code": "I52",
+"name": "KB02",
+"ring": false
+},
+{
+"code": "I53",
+"name": "RIVON",
+"ring": false
+},
+{
+"code": "I54",
+"name": "pTron_Smartband",
+"ring": false
+},
+{
+"code": "I55",
+"name": "BP11",
+"ring": false
+},
+{
+"code": "I57",
+"name": "KB01",
+"ring": false
+},
+{
+"code": "I59",
+"name": "KB03",
+"ring": false
+},
+{
+"code": "I5A",
+"name": "KB04",
+"ring": false
+},
+{
+"code": "I5C",
+"name": "Band X",
+"ring": false
+},
+{
+"code": "I5D",
+"name": "SW 211",
+"ring": false
+},
+{
+"code": "I5E",
+"name": "Toreto Fit-go",
+"ring": false
+},
+{
+"code": "I5F",
+"name": "Fit 24",
+"ring": false
+},
+{
+"code": "I5G",
+"name": "KR93",
+"ring": false
+},
+{
+"code": "I5J",
+"name": "A004",
+"ring": false
+},
+{
+"code": "I5K",
+"name": "W1",
+"ring": false
+},
+{
+"code": "I5M",
+"name": "KB04S",
+"ring": false
+},
+{
+"code": "I5O",
+"name": "C8",
+"ring": false
+},
+{
+"code": "I5S",
+"name": "B11",
+"ring": false
+},
+{
+"code": "I5W",
+"name": "KB03S",
+"ring": false
+},
+{
+"code": "I5X",
+"name": "MX-SW001",
+"ring": false
+},
+{
+"code": "I5Y",
+"name": "Reflex",
+"ring": false
+},
+{
+"code": "I5Z",
+"name": "The Core",
+"ring": false
+},
+{
+"code": "I62",
+"name": "HEATZ HW35",
+"ring": false
+},
+{
+"code": "I64",
+"name": "ICE SMART BAND",
+"ring": false
+},
+{
+"code": "I66",
+"name": "Fit Band 1",
+"ring": false
+},
+{
+"code": "I67",
+"name": "LC115S",
+"ring": false
+},
+{
+"code": "I69",
+"name": "X6",
+"ring": false
+},
+{
+"code": "I6B",
+"name": "SB100N",
+"ring": false
+},
+{
+"code": "I6E",
+"name": "URBAN ARC Pro",
+"ring": false
+},
+{
+"code": "I6F",
+"name": "VEER",
+"ring": false
+},
+{
+"code": "I6G",
+"name": "B20",
+"ring": false
+},
+{
+"code": "I6H",
+"name": "URBAN ARC Go",
+"ring": false
+},
+{
+"code": "I6M",
+"name": "CORVEX",
+"ring": false
+},
+{
+"code": "I6N",
+"name": "B22",
+"ring": false
+},
+{
+"code": "I6O",
+"name": "PM-21056",
+"ring": false
+},
+{
+"code": "I6S",
+"name": "ZEB- FIT S4",
+"ring": false
+},
+{
+"code": "I6T",
+"name": "ZEB- FIT S3",
+"ring": false
+},
+{
+"code": "I6W",
+"name": "HQ-BAND 53",
+"ring": false
+},
+{
+"code": "I6Y",
+"name": "TG80",
+"ring": false
+},
+{
+"code": "I70",
+"name": "TG29",
+"ring": false
+},
+{
+"code": "I71",
+"name": "LEBAND01",
+"ring": false
+},
+{
+"code": "I72",
+"name": "QC3115",
+"ring": false
+},
+{
+"code": "I75",
+"name": "LRA KB01",
+"ring": false
+},
+{
+"code": "I76",
+"name": "Sekyo Flex",
+"ring": false
+},
+{
+"code": "I7A",
+"name": "B22 Ai",
+"ring": false
+},
+{
+"code": "I7B",
+"name": "ARMODD Pulse",
+"ring": false
+},
+{
+"code": "I7C",
+"name": "TG29",
+"ring": false
+},
+{
+"code": "I7E",
+"name": "HSW010",
+"ring": false
+},
+{
+"code": "I7F",
+"name": "Dash Halo",
+"ring": false
+},
+{
+"code": "I7G",
+"name": "W2",
+"ring": false
+},
+{
+"code": "I7H",
+"name": "MO3250",
+"ring": false
+},
+{
+"code": "I7L",
+"name": "ACTIVE FIT",
+"ring": false
+},
+{
+"code": "I7M",
+"name": "TG80L",
+"ring": false
+},
+{
+"code": "I7N",
+"name": "CHAPPLINE SW10",
+"ring": false
+},
+{
+"code": "I7O",
+"name": "D29",
+"ring": false
+},
+{
+"code": "I7P",
+"name": "Pulse Band",
+"ring": false
+},
+{
+"code": "I7Q",
+"name": "GX-PEAK",
+"ring": false
+},
+{
+"code": "I7R",
+"name": "URBAN ARC Go 2",
+"ring": false
+},
+{
+"code": "I7T",
+"name": "KB07S",
+"ring": false
+},
+{
+"code": "I7U",
+"name": "AILKIN CORVEX",
+"ring": false
+},
+{
+"code": "I7V",
+"name": "LC115L",
+"ring": false
+},
+{
+"code": "I7W",
+"name": "WOWME Vital",
+"ring": false
+},
+{
+"code": "I7X",
+"name": "NOVA BAND",
+"ring": false
+},
+{
+"code": "I7Y",
+"name": "KB07",
+"ring": false
+},
+{
+"code": "I7Z",
+"name": "B1 Qore",
+"ring": false
+},
+{
+"code": "I80",
+"name": "K-FIT130",
+"ring": false
+},
+{
+"code": "I82",
+"name": "PW-STWFTB30",
+"ring": false
+},
+{
+"code": "I83",
+"name": "SW06",
+"ring": false
+},
+{
+"code": "I84",
+"name": "B23",
+"ring": false
+},
+{
+"code": "I85",
+"name": "HainoTeko BS-4",
+"ring": false
+},
+{
+"code": "I86",
+"name": "GETFITAI",
+"ring": false
+},
+{
+"code": "I8B",
+"name": "SMRTB100",
+"ring": false
+},
+{
+"code": "I8C",
+"name": "OmniFit One",
+"ring": false
+},
+{
+"code": "I8D",
+"name": "MO3250",
+"ring": false
+},
+{
+"code": "I8E",
+"name": "PM-21057",
+"ring": false
+},
+{
+"code": "I8F",
+"name": "F1",
+"ring": false
+},
+{
+"code": "I8G",
+"name": "LC128L",
+"ring": false
+},
+{
+"code": "I8H",
+"name": "LC128L",
+"ring": false
+},
+{
+"code": "I8I",
+"name": "SM-PULSE-BAND1",
+"ring": false
+},
+{
+"code": "I8J",
+"name": "B23 Ai",
+"ring": false
+},
+{
+"code": "I8K",
+"name": "HALOO29",
+"ring": false
+},
+{
+"code": "I8N",
+"name": "AWEI H62",
+"ring": false
+},
+{
+"code": "I8O",
+"name": "ROXS X6",
+"ring": false
+},
+{
+"code": "I8R",
+"name": "TK-BAND7",
+"ring": false
+},
+{
+"code": "I8T",
+"name": "2326",
+"ring": false
+},
+{
+"code": "I8U",
+"name": "Loft GB11",
+"ring": false
+},
+{
+"code": "I8V",
+"name": "LC128S",
+"ring": false
+},
+{
+"code": "I8Y",
+"name": "B2",
+"ring": false
+},
+{
+"code": "I9A",
+"name": "TRAK",
+"ring": false
+},
+{
+"code": "I9B",
+"name": "Astrum SB100N",
+"ring": false
+},
+{
+"code": "I0E",
+"name": "Nova Ring",
+"ring": true
+},
+{
+"code": "I16",
+"name": "Nova Crystal",
+"ring": true
+},
+{
+"code": "I17",
+"name": "Nova R",
+"ring": true
+},
+{
+"code": "I1R",
+"name": "FreeSense Ring",
+"ring": true
+},
+{
+"code": "I3I",
+"name": "SR08",
+"ring": true
+},
+{
+"code": "I4H",
+"name": "V171",
+"ring": true
+},
+{
+"code": "I4P",
+"name": "iGear-AuraBand",
+"ring": true
+},
+{
+"code": "I6R",
+"name": "GD Motor",
+"ring": true
+},
+{
+"code": "I6Z",
+"name": "Usay Ring",
+"ring": true
+},
+{
+"code": "I7J",
+"name": "T-RING",
+"ring": true
+},
+{
+"code": "I7K",
+"name": "Qi Loop Ring",
+"ring": true
+},
+{
+"code": "I7S",
+"name": "C11",
+"ring": true
+},
+{
+"code": "I87",
+"name": "UBlingR1-PB",
+"ring": true
+},
+{
+"code": "I8P",
+"name": "M50",
+"ring": true
+},
+{
+"code": "I8S",
+"name": "Qi Loop Ring",
+"ring": true
+},
+{
+"code": "I8X",
+"name": "ALYN Ring",
+"ring": true
+},
+{
+"code": "I13",
+"name": "Nova X",
+"ring": true
+},
+{
+"code": "I14",
+"name": "Nova T",
+"ring": true
+},
+{
+"code": "I1C",
+"name": "GR03",
+"ring": true
+},
+{
+"code": "I2P",
+"name": "TappyRing",
+"ring": true
+},
+{
+"code": "I2Z",
+"name": "R102",
+"ring": true
+},
+{
+"code": "I3A",
+"name": "AZ ring S1",
+"ring": true
+},
+{
+"code": "I4D",
+"name": "OW Ring",
+"ring": true
+},
+{
+"code": "I5Q",
+"name": "Smart Ring",
+"ring": true
+},
+{
+"code": "I6X",
+"name": "EnergyMo Young",
+"ring": true
+},
+{
+"code": "I77",
+"name": "Smart Ring",
+"ring": true
+},
+{
+"code": "I79",
+"name": "OW Ring",
+"ring": true
+},
+{
+"code": "I7D",
+"name": "HJ Ring",
+"ring": true
+},
+{
+"code": "I88",
+"name": "R11M",
+"ring": true
+},
+{
+"code": "I8L",
+"name": "R19",
+"ring": true
+},
+{
+"code": "I8Z",
+"name": "V10",
+"ring": true
+},
+{
+"code": "I2X",
+"name": "Da Ring S4",
+"ring": true
+},
+{
+"code": "I3R",
+"name": "Nova S",
+"ring": true
+},
+{
+"code": "I40",
+"name": "Usay Ring",
+"ring": true
+},
+{
+"code": "I6Q",
+"name": "M19",
+"ring": true
+},
+{
+"code": "I73",
+"name": "VR12",
+"ring": true
+},
+{
+"code": "I8M",
+"name": "R15",
+"ring": true
+}
+]

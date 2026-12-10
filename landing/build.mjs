@@ -1,6 +1,6 @@
 // Builds the landing page (moop.kaln.cz) from one template and two sets of texts: dist/index.html (English) and dist/cs/index.html.
 // Run: node landing/build.mjs
-import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,7 @@ const REPO = 'https://github.com/TomKalina/moop';
 const T = {
   en: {
     lang: 'en', other: ['Česky', '/cs/'], title: 'MOOP · your band, your data, your device',
-    desc: 'An offline, open-source companion app for screenless MoYoung fitness bands such as the WOWME Vital. No account, no cloud, no subscription.',
+    desc: 'An offline, open-source alternative to the Da Halo app for screenless MoYoung fitness bands: WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore and more. No account, no cloud, no subscription.',
     kicker: 'Open source · offline · free', h1: 'Your band. Your data. Your device.',
     lead: 'MOOP is a companion app for screenless MoYoung fitness bands: the WOWME Vital and its sister models sold under a hundred other names. It talks to the band over Bluetooth and keeps everything on your own device.',
     open: 'Open the app', demo: 'Try the demo', source: 'Source code',
@@ -56,7 +56,7 @@ const T = {
   },
   cs: {
     lang: 'cs', other: ['English', '/'], title: 'MOOP · váš náramek, vaše data, vaše zařízení',
-    desc: 'Otevřená aplikace bez cloudu pro náramky MoYoung bez displeje, například WOWME Vital z Alzy. Bez účtu, bez cloudu, bez předplatného.',
+    desc: 'Otevřená náhrada aplikace Da Halo bez cloudu pro náramky MoYoung bez displeje: WOWME Vital z Alzy, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore a další. Bez účtu, bez cloudu, bez předplatného.',
     kicker: 'Otevřený kód · bez internetu · zdarma', h1: 'Váš náramek. Vaše data. Vaše zařízení.',
     lead: 'MOOP je aplikace pro náramky MoYoung bez displeje: WOWME Vital z Alzy a jeho sesterské modely prodávané pod stovkou dalších názvů. S náramkem mluví přes Bluetooth a všechno nechává ve vašem zařízení.',
     open: 'Otevřít aplikaci', demo: 'Zkusit ukázku', source: 'Zdrojový kód',
@@ -141,7 +141,7 @@ const page = (t) => `<!doctype html>
   <p class="note">${esc(t.privNote)}</p>
 </section>
 <section class="wrap two">
-  <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="${REPO}/blob/main/docs/DEVICES.md">${esc(t.bandsLink)} →</a></p></article>
+  <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="${t.lang === 'cs' ? '/cs/devices/' : '/devices/'}">${esc(t.bandsLink)} →</a></p></article>
   <article class="card"><h2>${esc(t.start)}</h2><ol>${t.steps.map(([a, b]) => `<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ol><p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a></p></article>
 </section>
 <section class="wrap"><article class="card"><h2>${esc(t.status)}</h2><p>${esc(t.statusText)}</p></article></section>
@@ -246,6 +246,75 @@ ${t.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((x) => `<p>${esc(x)}
 </html>
 `;
 
+
+// The device list: the names the vendor's app knows (docs/DEVICES.md), with the retail name where it is known.
+const DEVICES = JSON.parse(readFileSync(join(here, 'devices.json'), 'utf8'));
+const SOLD_AS = {
+  I7W: 'WOWME Vital (Alza)', I6S: 'Zebronics Zeb-Fit S4', I6T: 'Zebronics Zeb-Fit S3', I6E: 'URBAN ARC Pro', I6H: 'URBAN ARC Go', I7R: 'URBAN ARC Go 2',
+  I64: 'Ice-Watch ICE smart band', I7Z: 'Pebble Qore', I76: 'Sekyo Flex', I6M: 'AILKIN Corvex', I7U: 'AILKIN Corvex', I1R: 'Acer FreeSense Ring',
+};
+const D = {
+  en: {
+    lang: 'en', home: '/', other: ['Česky', '/cs/devices/'], title: 'Supported bands · MOOP: WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore and more',
+    desc: 'Which screenless fitness bands work with MOOP, the open-source alternative to the Da Halo app: WOWME Vital, Zebronics Zeb-Fit S3 and S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band and over a hundred sister models.',
+    h1: 'Which bands work with MOOP',
+    intro: 'MOOP is an open-source alternative to the Da Halo app. It speaks the Bluetooth protocol of screenless fitness bands made by MoYoung, which are sold under more than a hundred names.',
+    tested: 'Tested', testedText: 'WOWME Vital (Alza), firmware MOY-I7W3-1.3.1. This is the band MOOP is developed with.',
+    should: 'Should work, not tested yet', shouldText: 'The bands below use the same hardware family and the same app (Da Halo), so they speak the same protocol. Nobody has tried them with MOOP yet. If you own one, connect it, run Band → Survey of functions and send us the result: it shows what your model can do.',
+    known: 'Known in shops as', bands: 'Screenless bands', rings: 'Smart rings', ringsText: 'The rings of the same maker (app Da Rings) speak a related protocol on different hardware. MOOP does not support them yet.',
+    cols: ['Name', 'Sold as', 'Code', 'Status'], yes: 'tested', no: 'not tested', open: 'Open the app', report: 'Report a band',
+  },
+  cs: {
+    lang: 'cs', home: '/cs/', other: ['English', '/devices/'], title: 'Podporované náramky · MOOP: WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore a další',
+    desc: 'Které fitness náramky bez displeje fungují s MOOP, otevřenou náhradou aplikace Da Halo: WOWME Vital z Alzy, Zebronics Zeb-Fit S3 a S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band a přes sto sesterských modelů.',
+    h1: 'Které náramky fungují s MOOP',
+    intro: 'MOOP je otevřená náhrada aplikace Da Halo. Mluví protokolem Bluetooth náramků bez displeje od výrobce MoYoung, které se prodávají pod více než stovkou názvů.',
+    tested: 'Vyzkoušeno', testedText: 'WOWME Vital (Alza), firmware MOY-I7W3-1.3.1. S tímto náramkem MOOP vzniká.',
+    should: 'Mělo by fungovat, zatím nevyzkoušeno', shouldText: 'Náramky níže mají stejnou rodinu hardwaru a stejnou aplikaci (Da Halo), takže mluví stejným protokolem. S MOOP je ale ještě nikdo nezkusil. Máte-li takový, připojte ho, spusťte Náramek → Průzkum funkcí a pošlete nám výsledek: ukáže, co váš model umí.',
+    known: 'V obchodech jako', bands: 'Náramky bez displeje', rings: 'Chytré prsteny', ringsText: 'Prsteny stejného výrobce (aplikace Da Rings) mluví příbuzným protokolem na jiném hardwaru. MOOP je zatím nepodporuje.',
+    cols: ['Název', 'Prodává se jako', 'Kód', 'Stav'], yes: 'vyzkoušeno', no: 'nevyzkoušeno', open: 'Otevřít aplikaci', report: 'Nahlásit náramek',
+  },
+};
+const devicesPage = (t) => {
+  const row = (d) => `<tr><th scope="row">${esc(d.name)}</th><td>${esc(SOLD_AS[d.code] ?? '')}</td><td>${d.code}</td><td class="${d.code === 'I7W' ? 'good' : ''}">${d.code === 'I7W' ? t.yes : t.no}</td></tr>`;
+  const table = (list) => `<div class="card table"><table><thead><tr>${t.cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+  const bands = DEVICES.filter((d) => !d.ring).sort((a, b) => Number(b.code === 'I7W') - Number(a.code === 'I7W') || Number(!!SOLD_AS[b.code]) - Number(!!SOLD_AS[a.code]) || a.name.localeCompare(b.name));
+  const rings = DEVICES.filter((d) => d.ring).sort((a, b) => a.name.localeCompare(b.name));
+  return `<!doctype html>
+<html lang="${t.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t.title)}</title>
+<meta name="description" content="${esc(t.desc)}">
+<meta name="theme-color" content="#05070D">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="https://moop.kaln.cz/devices/"><link rel="alternate" hreflang="cs" href="https://moop.kaln.cz/cs/devices/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<header class="wrap top">
+  <a class="brand" href="${t.home}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+</header>
+<main class="wrap doc wide">
+<h1>${esc(t.h1)}</h1>
+<p class="lead">${esc(t.intro)}</p>
+<p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a><a class="btn" href="${REPO}/issues/new">${esc(t.report)}</a></p>
+<h2>${esc(t.tested)}</h2><p>${esc(t.testedText)}</p>
+<h2>${esc(t.should)}</h2><p>${esc(t.shouldText)}</p>
+<h2>${esc(t.bands)} (${bands.length})</h2>
+${table(bands)}
+<h2>${esc(t.rings)} (${rings.length})</h2><p>${esc(t.ringsText)}</p>
+${table(rings)}
+</main>
+<footer class="wrap"><p><a href="${t.home}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
+</body>
+</html>
+`;
+};
+
 const out = join(here, 'dist');
 mkdirSync(join(out, 'cs'), { recursive: true });
 writeFileSync(join(out, 'index.html'), page(T.en));
@@ -254,5 +323,12 @@ mkdirSync(join(out, 'privacy'), { recursive: true });
 mkdirSync(join(out, 'cs', 'privacy'), { recursive: true });
 writeFileSync(join(out, 'privacy', 'index.html'), privacyPage(P.en));
 writeFileSync(join(out, 'cs', 'privacy', 'index.html'), privacyPage(P.cs));
+mkdirSync(join(out, 'devices'), { recursive: true });
+mkdirSync(join(out, 'cs', 'devices'), { recursive: true });
+writeFileSync(join(out, 'devices', 'index.html'), devicesPage(D.en));
+writeFileSync(join(out, 'cs', 'devices', 'index.html'), devicesPage(D.cs));
+const pages = ['', 'cs/', 'devices/', 'cs/devices/', 'privacy/', 'cs/privacy/'];
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>https://moop.kaln.cz/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://moop.kaln.cz/sitemap.xml\n');
 for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers') cpSync(join(here, f), join(out, f));
 console.log('landing built:', readdirSync(out).join(' '));
