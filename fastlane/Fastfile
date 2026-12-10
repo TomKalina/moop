@@ -13,7 +13,8 @@ platform :android do
 
   desc "Upload the store listing (texts and graphics) of all languages"
   lane :listing do |options|
-    supply(skip_upload_apk: true, skip_upload_aab: true, skip_upload_changelogs: true,
+    # no track: the listing belongs to the app, not to a release (with a track supply looks for a release to put notes on)
+    supply(skip_upload_apk: true, skip_upload_aab: true, skip_upload_changelogs: true, track: nil,
            validate_only: options[:validate] == true || options[:validate].to_s == "true")
   end
 
