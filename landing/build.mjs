@@ -337,5 +337,5 @@ for (const [code, pre] of LANGS) {
 }
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>https://moop.kaln.cz/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://moop.kaln.cz/sitemap.xml\n');
-for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers') cpSync(join(here, f), join(out, f));
+for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers' || f === 'promo') cpSync(join(here, f), join(out, f), { recursive: true });
 console.log('landing built:', readdirSync(out).join(' '));
