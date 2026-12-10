@@ -1,0 +1,3 @@
+# The key of the Google Play service account stays outside the repository.
+json_key_file(ENV["PLAY_SERVICE_ACCOUNT_JSON"] || File.expand_path("~/.config/cural/play-service-account.json"))
+package_name("cz.kaln.moop")

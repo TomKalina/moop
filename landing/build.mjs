@@ -52,7 +52,7 @@ const T = {
     ],
     status: 'Early days', statusText: 'The web app works with a real WOWME Vital. The Android and iOS apps are written but not yet run on a device. MOOP does not update firmware and does not forward notifications yet.',
     foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
-    footLinks: [['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
+    footLinks: [['Privacy policy', '/privacy/'], ['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy notes', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
   cs: {
     lang: 'cs', other: ['English', '/'], title: 'MOOP · váš náramek, vaše data, vaše zařízení',
@@ -97,7 +97,7 @@ const T = {
     ],
     status: 'Jsme na začátku', statusText: 'Webová aplikace funguje se skutečným náramkem WOWME Vital. Aplikace pro Android a iOS jsou napsané, ale na telefonu ještě neběžely. MOOP neaktualizuje firmware a zatím nepředává oznámení.',
     foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
-    footLinks: [['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
+    footLinks: [['Zásady ochrany soukromí', '/cs/privacy/'], ['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Poznámky k soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
 };
 
@@ -151,9 +151,108 @@ const page = (t) => `<!doctype html>
 </html>
 `;
 
+
+const P = {
+  en: {
+    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 10 December 2026',
+    h1: 'Privacy policy',
+    intro: 'MOOP is an app for reading your own fitness band. This policy covers the MOOP app for Android and iOS, the web app at app-moop.kaln.cz and this website.',
+    sections: [
+      ['The short version', ['MOOP collects nothing. It has no server, no account, no analytics and no advertising. Everything the app reads from your band stays on your device.']],
+      ['What the app handles', [
+        'From your band, over Bluetooth: steps, energy, distance, heart rate, heart rate variability, blood oxygen, skin temperature, stress, sleep stages, workouts, alarms, battery level, firmware version and the band\'s settings.',
+        'From you: sex, year of birth, height, weight, stride length and daily goals, if you enter them. The band uses them to count distance and energy.',
+        'All of it is health-related personal data. It is stored only in the app\'s private storage on your phone, or in your browser\'s storage for the web app.',
+      ]],
+      ['What leaves your device', [
+        'Nothing, unless you send it yourself. The app makes no network request.',
+        'When you tap Export, Share or Copy, the app hands a text (your data, a survey of your band\'s functions, or a communication log) to the app or person you choose.',
+        'Your profile and goals are written to your own band when you save them.',
+      ]],
+      ['Permissions', [
+        'Android: "Nearby devices" (Bluetooth scan and connect), used only to find and talk to your band. On Android 11 and older the system ties Bluetooth scanning to the location permission; MOOP does not read your location.',
+        'iOS: Bluetooth, for the same purpose.',
+        'The web app asks the browser for one Bluetooth device, which you pick yourself.',
+      ]],
+      ['Keeping and deleting', [
+        'Data stays until you delete it. Me → Delete the data on this device removes everything the app stored; uninstalling the app or clearing the site\'s data in the browser does the same.',
+        'Because nothing is collected, there is nothing for us to give you, correct or delete on request.',
+      ]],
+      ['This website', ['moop.kaln.cz and app-moop.kaln.cz are static files served by Cloudflare. They set no cookies and use no analytics. Cloudflare, as the host, processes your IP address and request to deliver the pages and to protect the service.']],
+      ['Children', ['MOOP is not aimed at children under 13.']],
+      ['Not a medical device', ['MOOP is not a medical device. Its values are approximate and are no medical advice.']],
+      ['Who is behind MOOP and how to reach us', ['MOOP is an open-source project by Tomáš Kalina (Czech Republic). Questions and requests: open an issue at github.com/TomKalina/moop.']],
+      ['Changes', ['If this policy changes, the new text and its date appear on this page and in the project\'s repository.']],
+    ],
+  },
+  cs: {
+    lang: 'cs', home: '/cs/', other: ['English', '/privacy/'], title: 'Zásady ochrany soukromí · MOOP', updated: 'Poslední změna: 10. prosince 2026',
+    h1: 'Zásady ochrany soukromí',
+    intro: 'MOOP je aplikace, kterou čtete svůj vlastní fitness náramek. Tyto zásady platí pro aplikaci MOOP pro Android a iOS, pro webovou aplikaci na app-moop.kaln.cz a pro tento web.',
+    sections: [
+      ['Ve zkratce', ['MOOP nic nesbírá. Nemá server, účet, analytiku ani reklamu. Všechno, co aplikace z náramku přečte, zůstává ve vašem zařízení.']],
+      ['S čím aplikace pracuje', [
+        'Z náramku přes Bluetooth: kroky, energie, vzdálenost, tep, variabilita tepu, kyslík v krvi, teplota kůže, stres, fáze spánku, cvičení, budíky, stav baterie, verze firmwaru a nastavení náramku.',
+        'Od vás: pohlaví, rok narození, výška, hmotnost, délka kroku a denní cíle, pokud je zadáte. Náramek z nich počítá vzdálenost a energii.',
+        'Jsou to osobní údaje o zdraví. Ukládají se jen do soukromého úložiště aplikace v telefonu, u webové aplikace do úložiště prohlížeče.',
+      ]],
+      ['Co opouští vaše zařízení', [
+        'Nic, pokud to sami neodešlete. Aplikace nedělá žádný síťový dotaz.',
+        'Když klepnete na Export, Sdílet nebo Kopírovat, aplikace předá text (vaše data, průzkum funkcí náramku nebo záznam komunikace) aplikaci nebo člověku, kterého si vyberete.',
+        'Profil a cíle se po uložení zapíšou do vašeho náramku.',
+      ]],
+      ['Oprávnění', [
+        'Android: „Zařízení v okolí“ (hledání a připojení přes Bluetooth), jen k nalezení náramku a komunikaci s ním. Na Androidu 11 a starším systém váže hledání přes Bluetooth na oprávnění k poloze; MOOP polohu nečte.',
+        'iOS: Bluetooth, ke stejnému účelu.',
+        'Webová aplikace žádá prohlížeč o jedno zařízení Bluetooth, které si sami vyberete.',
+      ]],
+      ['Uchování a mazání', [
+        'Data zůstávají, dokud je nesmažete. Já → Smazat data v tomto zařízení odstraní vše, co aplikace uložila; totéž udělá odinstalování aplikace nebo vymazání dat webu v prohlížeči.',
+        'Protože nic nesbíráme, nemáme vám na žádost co vydat, opravit ani smazat.',
+      ]],
+      ['Tento web', ['moop.kaln.cz a app-moop.kaln.cz jsou statické soubory, které poskytuje Cloudflare. Neukládají cookies a nepoužívají analytiku. Cloudflare jako poskytovatel zpracovává vaši IP adresu a požadavek, aby stránky doručil a službu chránil.']],
+      ['Děti', ['MOOP není určený dětem do 13 let.']],
+      ['Není to zdravotnický prostředek', ['MOOP není zdravotnický prostředek. Jeho hodnoty jsou orientační a nejsou lékařskou radou.']],
+      ['Kdo za aplikací stojí a jak nás kontaktovat', ['MOOP je projekt s otevřeným kódem, autor Tomáš Kalina (Česká republika). Dotazy a žádosti: založte hlášení na github.com/TomKalina/moop.']],
+      ['Změny', ['Když se zásady změní, nový text s datem bude na této stránce a v repozitáři projektu.']],
+    ],
+  },
+};
+
+const privacyPage = (t) => `<!doctype html>
+<html lang="${t.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t.title)}</title>
+<meta name="theme-color" content="#05070D">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<header class="wrap top">
+  <a class="brand" href="${t.home}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+</header>
+<main class="wrap doc">
+<h1>${esc(t.h1)}</h1>
+<p class="note">${esc(t.updated)}</p>
+<p class="lead">${esc(t.intro)}</p>
+${t.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((x) => `<p>${esc(x)}</p>`).join('\n')}`).join('\n')}
+</main>
+<footer class="wrap"><p><a href="${t.home}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
+</body>
+</html>
+`;
+
 const out = join(here, 'dist');
 mkdirSync(join(out, 'cs'), { recursive: true });
 writeFileSync(join(out, 'index.html'), page(T.en));
 writeFileSync(join(out, 'cs', 'index.html'), page(T.cs));
+mkdirSync(join(out, 'privacy'), { recursive: true });
+mkdirSync(join(out, 'cs', 'privacy'), { recursive: true });
+writeFileSync(join(out, 'privacy', 'index.html'), privacyPage(P.en));
+writeFileSync(join(out, 'cs', 'privacy', 'index.html'), privacyPage(P.cs));
 for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers') cpSync(join(here, f), join(out, f));
 console.log('landing built:', readdirSync(out).join(' '));
