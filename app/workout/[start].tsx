@@ -1,0 +1,35 @@
+import { useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { useApp } from '@/src/state/store';
+import { hrZones, stats } from '@/src/data/scores';
+import { Line, Shares } from '@/src/ui/charts';
+import { t } from '@/src/ui/i18n';
+import { Card, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
+import { C, S } from '@/src/ui/theme';
+
+export default function Workout() {
+  const p = useLocalSearchParams<{ start?: string }>();
+  const w = useApp((s) => s.data.workouts.find((x) => String(x.start) === p.start));
+  const age = useApp((s) => new Date().getFullYear() - s.data.profile.birthYear);
+  if (!w) return <Screen title={t('Workouts')} back><Text style={S.dim}>{t('Record not found.')}</Text></Screen>;
+  const st = stats(w.hr);
+  // the band keeps one heart-rate value per 10 seconds of a workout; a detected activity has one a minute
+  const zones = w.zones ?? hrZones(w.hr, age, w.detected ? 1 : 1 / 6).map((v) => Math.round(v));
+  return (
+    <Screen title={sport(w.type)} back>
+      <Text style={S.dim}>{dateTime(w.start)} · {duration(w.seconds)}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
+        <Stat label={t('Energy')} value={`${num(w.kcal)} kcal`} />
+        <Stat label={t('Steps')} value={num(w.steps)} />
+        <Stat label={t('Distance')} value={w.distanceM ? km(w.distanceM) : '–'} />
+        <Stat label={t('Average')} value={String(st?.avg ?? w.avgHr ?? '–')} />
+        <Stat label={t('Highest')} value={String(st?.max ?? '–')} />
+        <Stat label={t('Lowest')} value={String(st?.min ?? '–')} />
+      </View>
+      {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} label={t('Heart rate during the workout')} /></Card> : null}
+      {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
+      {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,164 @@
+// Shared pieces of the screens: the page frame, cards, buttons, small controls, formatting.
+import { router } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Switch as RNSwitch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
+import { addDays, dayKey } from '../data/model.ts';
+import { LOCALE, t } from './i18n.ts';
+import { C, S } from './theme.ts';
+
+export function Screen({ title, back, right, children }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode }) {
+  const error = useApp((s) => s.error);
+  const notice = useApp((s) => s.notice);
+  const syncing = useApp((s) => s.sync);
+  const demo = useApp((s) => s.demo);
+  return (
+    <SafeAreaView style={S.screen} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
+        <View style={[S.between, { marginBottom: 8 }]}>
+          <View style={[S.row, { flex: 1 }]}>
+            {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Text style={S.btnText}>‹</Text></Pressable> : null}
+            <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+          </View>
+          {right}
+        </View>
+        {children}
+        {syncing ? (
+          <View style={[S.banner, { borderColor: C.ok, backgroundColor: 'rgba(54,194,180,0.12)' }]} accessibilityLiveRegion="polite">
+            <View style={S.between}><Text style={S.dim}>{t(syncing.label)}</Text><Text style={S.dim}>{syncing.done}/{syncing.total}</Text></View>
+            <View style={{ height: 4, backgroundColor: C.line, borderRadius: 2, marginTop: 6, overflow: 'hidden' }}><View style={{ height: 4, backgroundColor: C.ok, width: `${(syncing.done / Math.max(1, syncing.total)) * 100}%` }} /></View>
+          </View>
+        ) : null}
+        {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: 'rgba(255,122,138,0.12)' }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: 'rgba(227,176,75,0.12)' }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, onPress, style, label }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string }) {
+  if (!onPress) return <View style={[S.card, style]}>{children}</View>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [S.card, style, pressed && { opacity: 0.8 }]}>{children}</Pressable>;
+}
+
+/** A card title: text in the text colour with a dot in the series colour. */
+export function Kicker({ color, children, chevron }: { color?: string; children: string; chevron?: boolean }) {
+  return (
+    <View style={S.between}>
+      <View style={[S.row, { gap: 6 }]}>
+        {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
+        <Text style={S.kicker}>{children}</Text>
+      </View>
+      {chevron ? <Text style={S.dim}>›</Text> : null}
+    </View>
+  );
+}
+
+export function Btn({ label, onPress, primary, danger, disabled, small, style }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 36, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
+      <Text style={[S.btnText, primary && S.btnTextPrimary, danger && { color: C.danger }, small && { fontSize: 13 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return <RNSwitch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: C.teal, false: C.line }} thumbColor="#fff" />;
+}
+
+export function Seg<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel={label}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
+            style={[S.btn, { minHeight: 40, paddingHorizontal: 12 }, on && S.btnPrimary]}>
+            <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Item({ title, sub, onPress, right, first, disabled }: { title: string; sub?: string; onPress?: () => void; right?: ReactNode; first?: boolean; disabled?: boolean }) {
+  const body = (
+    <>
+      <View style={{ flex: 1 }}><Text style={S.text}>{title}</Text>{sub ? <Text style={S.dim}>{sub}</Text> : null}</View>
+      {right ?? (onPress ? <Text style={S.dim}>›</Text> : null)}
+    </>
+  );
+  const style = [S.item, first && { borderTopWidth: 0 }, disabled && { opacity: 0.5 }];
+  return onPress ? <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={style}>{body}</Pressable> : <View style={style}>{body}</View>;
+}
+
+export function Stat({ label, value }: { label: string; value: string }) {
+  return <View style={S.stat}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
+}
+
+export function DayNav({ day, onChange }: { day: string; onChange: (d: string) => void }) {
+  const today = dayKey(Date.now());
+  const text = day === today ? t('Today') : day === addDays(today, -1) ? t('Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  return (
+    <View style={[S.between, { marginVertical: 4 }]}>
+      <Btn label="‹" onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />
+      <Text style={[S.text, { fontWeight: '700' }]}>{text}</Text>
+      <Btn label="›" disabled={day >= today} onPress={() => onChange(addDays(day, 1))} style={{ width: 46, paddingHorizontal: 0 }} />
+    </View>
+  );
+}
+
+/** The band's state in the page header: connect, or read the band again. */
+export function ConnectionPill() {
+  const conn = useApp((s) => s.conn);
+  const syncing = useApp((s) => s.sync);
+  const dot = (color: string) => <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
+  const pill = { minHeight: 38, borderRadius: 19, paddingHorizontal: 14, flexDirection: 'row' as const, gap: 8 };
+  if (conn === 'on') {
+    return <Pressable accessibilityRole="button" disabled={!!syncing} onPress={() => void sync('light')} style={[S.btn, pill]}>{dot(syncing ? C.warn : C.ok)}<Text style={[S.btnText, { fontSize: 13 }]}>{syncing ? t('Reading') : t('Read')}</Text></Pressable>;
+  }
+  if (conn === 'connecting') return <View style={[S.btn, pill]}>{dot(C.warn)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connecting')}</Text></View>;
+  return <Pressable accessibilityRole="button" onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} style={[S.btn, pill]}>{dot(C.faint)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connect')}</Text></Pressable>;
+}
+
+export const num = (n: number) => Math.round(n).toLocaleString(LOCALE);
+export const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min`;
+export const clock = (ms: number) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+export const dateTime = (ms: number) => new Date(ms).toLocaleString(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const km = (m: number) => `${(m / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} km`;
+export const duration = (seconds: number) => {
+  const s = Math.max(0, Math.round(seconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+};
+export function ago(ms: number | undefined): string {
+  if (!ms) return t('not yet');
+  const min = Math.round((Date.now() - ms) / 60_000);
+  if (min < 1) return t('just now');
+  if (min < 60) return t('{n} min ago', { n: min });
+  if (min < 24 * 60) return t('{n} h ago', { n: Math.round(min / 60) });
+  return dateTime(ms);
+}
+
+/** Re-renders every `ms` while mounted (timers of a measurement or a workout). */
+export function useTick(ms: number, on = true) {
+  const [, set] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => set((n) => n + 1), ms);
+    return () => clearInterval(timer);
+  }, [ms, on]);
+}
+
+const SPORT: Record<number, string> = {
+  0: 'Walking', 1: 'Running', 2: 'Cycling', 3: 'Skipping', 4: 'Badminton', 5: 'Basketball', 6: 'Football', 7: 'Swimming', 8: 'Hiking', 9: 'Tennis', 12: 'Yoga',
+  13: 'Fitness', 14: 'Dancing', 16: 'Elliptical', 17: 'Indoor cycling', 18: 'Free training', 19: 'Rowing machine', 20: 'Trail running', 21: 'Skiing',
+  23: 'Dumbbells', 24: 'Sit-ups', 25: 'On foot', 26: 'Indoor walking', 27: 'Indoor running', 60: 'Core training', 62: 'Pilates', 64: 'Stretching', 65: 'Strength',
+  78: 'HIIT', 99: 'Volleyball', 101: 'Hockey', 102: 'Table tennis', 110: 'Ice skating', 251: 'Running (detected)', 252: 'Walking (detected)', 255: 'Activity (detected)',
+};
+export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : t('Sport no. {n}', { n: type }));

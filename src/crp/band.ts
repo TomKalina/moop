@@ -1,0 +1,149 @@
+// One connected band: the queue of commands and the replies as events. The Bluetooth itself is a Transport (ble/web.ts in the
+// browser, crp/sim.ts for the demo and the tests).
+//
+// Da Halo fires its commands without waiting for the answers. The Vital then drops some (log of 8. 12. 2026: 25 commands in 3 s,
+// stress and sleep never answered), so this queue asks one question at a time and waits for its reply or a timeout.
+import { type BandEvent, decodeAll, decodeRealtimeHr } from './extra.ts';
+import { decodeSteps, FrameAssembler, toHex } from './protocol.ts';
+
+export type TransportHandlers = {
+  /** A notification of fdd3 (framed replies, maybe in parts). */
+  reply(bytes: Uint8Array): void;
+  /** fdd1: the live steps. */
+  steps(bytes: Uint8Array): void;
+  /** 2a19: battery percent. */
+  battery(percent: number): void;
+  /** 2a37: live heart rate. */
+  heartRate(bytes: Uint8Array): void;
+  disconnected(): void;
+};
+
+export interface Transport {
+  readonly id: string;
+  readonly name: string;
+  /** Writes one command frame to fdd2. */
+  write(frame: Uint8Array): Promise<void>;
+  readBattery(): Promise<number | null>;
+  readSteps(): Promise<Uint8Array | null>;
+  /** The standard Device Information service (180a), characteristic → bytes; empty where the browser or band gives none. */
+  readDeviceInfo?(): Promise<Record<string, Uint8Array>>;
+  disconnect(): void;
+}
+
+export type LogLine = { at: number; dir: 'out' | 'in' | 'note'; text: string };
+export type Reply = { frame: Uint8Array; events: BandEvent[] };
+type Match = number[] | ((frame: Uint8Array) => boolean);
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export class Band {
+  private assembler = new FrameAssembler();
+  private chain: Promise<unknown> = Promise.resolve();
+  private waiting: { group: number; cmd: number; match?: Match; done: (r: Reply) => void } | null = null;
+  private listeners = new Set<(events: BandEvent[], frame: Uint8Array | null) => void>();
+  private closed = false;
+  /** The pause Da Halo's SDK keeps between two frames. */
+  gapMs = 60;
+  transport: Transport | null = null;
+  log: (l: LogLine) => void = () => {};
+  onClosed: () => void = () => {};
+
+  /** The handlers a transport calls; give them to the transport before it subscribes. */
+  readonly handlers: TransportHandlers = {
+    reply: (bytes) => {
+      const f = this.assembler.append(bytes);
+      if (!f) return;
+      const events = decodeAll(f);
+      this.log({ at: Date.now(), dir: 'in', text: `${f[4]}/${f[5]} ${toHex(f)}` });
+      const w = this.waiting;
+      if (w && f[4] === w.group && f[5] === w.cmd && matches(w.match, f)) {
+        this.waiting = null;
+        w.done({ frame: f, events });
+      }
+      this.emit(events, f);
+    },
+    steps: (bytes) => this.emit(decodeSteps(bytes), null),
+    battery: (percent) => this.emit([{ type: 'battery', percent, mv: null }], null),
+    heartRate: (bytes) => this.emit(decodeRealtimeHr(bytes), null),
+    disconnected: () => {
+      this.closed = true;
+      this.waiting = null;
+      this.onClosed();
+    },
+  };
+
+  get connected() { return !!this.transport && !this.closed; }
+
+  /** Every decoded event: the replies to questions and what the band sends by itself. */
+  subscribe(fn: (events: BandEvent[], frame: Uint8Array | null) => void) {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+
+  private emit(events: BandEvent[], frame: Uint8Array | null) {
+    if (events.length) this.listeners.forEach((fn) => fn(events, frame));
+  }
+
+  private run<T>(job: () => Promise<T>): Promise<T> {
+    const next = this.chain.then(job, job);
+    this.chain = next.catch(() => {});
+    return next;
+  }
+
+  /**
+   * A question: the frame is written and the reply with the same group and command (and, with `match`, the same first payload
+   * bytes) is awaited for `timeoutMs`; asked `tries` times, then null.
+   */
+  ask(frame: Uint8Array, opts: { match?: Match; timeoutMs?: number; tries?: number } = {}): Promise<Reply | null> {
+    const { match, timeoutMs = 3_000, tries = 2 } = opts;
+    return this.run(async () => {
+      for (let i = 0; i < tries && this.connected; i++) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const reply = new Promise<Reply | null>((resolve) => {
+          this.waiting = { group: frame[4], cmd: frame[5], match, done: resolve };
+          timer = setTimeout(() => resolve(null), timeoutMs);
+        });
+        this.log({ at: Date.now(), dir: 'out', text: `${frame[4]}/${frame[5]} ${toHex(frame)}` });
+        await this.transport!.write(frame);
+        const r = await reply;
+        clearTimeout(timer);
+        this.waiting = null;
+        if (this.gapMs) await sleep(this.gapMs);
+        if (r) return r;
+        this.log({ at: Date.now(), dir: 'note', text: `no reply ${frame[4]}/${frame[5]}` });
+      }
+      return null;
+    });
+  }
+
+  /** A command without an awaited reply (a setting). */
+  tell(frame: Uint8Array): Promise<void> {
+    return this.run(async () => {
+      if (!this.connected) throw new Error('not connected');
+      this.log({ at: Date.now(), dir: 'out', text: `${frame[4]}/${frame[5]} ${toHex(frame)}` });
+      await this.transport!.write(frame);
+      if (this.gapMs) await sleep(this.gapMs * 2);
+    });
+  }
+
+  /** The live steps and the battery read from their characteristics (not framed). */
+  async readDirect(): Promise<void> {
+    await this.run(async () => {
+      if (!this.connected) return;
+      const steps = await this.transport!.readSteps().catch(() => null);
+      if (steps) this.emit(decodeSteps(steps), null);
+      const battery = await this.transport!.readBattery().catch(() => null);
+      if (battery !== null) this.emit([{ type: 'battery', percent: battery, mv: null }], null);
+    });
+  }
+
+  disconnect() {
+    this.transport?.disconnect();
+  }
+}
+
+function matches(match: Match | undefined, f: Uint8Array) {
+  if (!match) return true;
+  if (typeof match === 'function') return match(f);
+  return match.every((b, i) => f[6 + i] === b);
+}
