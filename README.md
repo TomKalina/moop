@@ -9,6 +9,24 @@ vendor's servers.
 
 One code base in **React Native + Expo**: Android, iOS and the web (Chrome and Edge, over Web Bluetooth).
 
+**[moop.kaln.cz](https://moop.kaln.cz)** · **[open the web app](https://app-moop.kaln.cz)** · **[try the demo without a band](https://app-moop.kaln.cz/?demo)**
+
+<p align="center">
+  <img src="docs/assets/today.png" alt="Today: rings of recovery, sleep and activity" width="230">
+  &nbsp;
+  <img src="docs/assets/sleep.png" alt="Sleep stages and score" width="230">
+  &nbsp;
+  <img src="docs/assets/heart-rate.png" alt="Heart rate through the day" width="230">
+</p>
+<p align="center">
+  <img src="docs/assets/today-cards.png" alt="Cards for HRV, blood oxygen, stress, body energy and skin temperature" width="230">
+  &nbsp;
+  <img src="docs/assets/band.png" alt="The band: battery, alarms, settings, survey" width="230">
+  &nbsp;
+  <img src="docs/assets/survey.png" alt="Survey of functions: what the band's firmware answers" width="230">
+</p>
+<p align="center"><sub>Screenshots of the demo mode with a simulated band.</sub></p>
+
 > **Not affiliated with MoYoung, Alza or any seller of these bands.** MOOP is an independent, unofficial interoperability
 > project. Brand names only identify the hardware it talks to. Use it with a band you own. **MOOP is not a medical device**:
 > every number is an approximation, not clinical data. See [DISCLAIMER.md](DISCLAIMER.md).
@@ -78,6 +96,10 @@ pnpm test            # protocol, sync against the simulated band, scores
 pnpm web             # http://localhost:8081  ·  add ?demo for the simulated band
 pnpm android         # needs a development build (Bluetooth is a native module; Expo Go will not do)
 ```
+
+Deploy (static files on Cloudflare Workers): `pnpm export:web && wrangler deploy` for the app (app-moop.kaln.cz),
+`pnpm landing && cd landing && wrangler deploy` for the landing page (moop.kaln.cz). Android builds run on EAS
+(`eas build -p android --profile preview`).
 
 Before connecting, **force-stop the vendor's app**: it holds the band and nothing else can reach it.
 Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.

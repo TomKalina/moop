@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "export:web": "expo export -p web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs"
+    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs",
+    "landing": "node landing/build.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",

@@ -1,0 +1,9 @@
+{
+  // The web app (app-moop.kaln.cz): the Expo web export, static files only. `pnpm export:web` writes ./dist first.
+  "name": "moop-app",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "app-moop.kaln.cz", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
