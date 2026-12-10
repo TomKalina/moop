@@ -10,7 +10,7 @@ a { color: var(--text); text-underline-offset: 3px; } a:hover { color: #fff; }
 .top { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 600; letter-spacing: .04em; text-decoration: none; } .brand img { border-radius: 9px; }
 nav { display: flex; gap: 18px; font-size: 15px; } nav a { color: var(--dim); text-decoration: none; }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; padding-top: 34px; padding-bottom: 70px; }
+section.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; padding-top: 34px; padding-bottom: 70px; }
 .kicker { color: var(--dim); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 14px; }
 h1 { font-size: clamp(38px, 6vw, 66px); line-height: 1.04; font-weight: 250; letter-spacing: -0.03em; margin: 0 0 20px; }
 h2 { font-size: clamp(25px, 3.2vw, 34px); font-weight: 300; letter-spacing: -0.01em; margin: 0 0 18px; }
@@ -23,7 +23,7 @@ p { margin: 0 0 12px; } .lead { color: var(--dim); font-size: 19px; max-width: 3
 .phone { margin: 0; flex: 1 1 0; max-width: 250px; } .phone img { width: 100%; height: auto; display: block; border-radius: 26px; border: 1px solid var(--line); box-shadow: 0 24px 70px #000a; }
 .phone figcaption { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 10px; }
 .phone.p0 { transform: translateY(18px); } .phone.p2 { transform: translateY(36px); }
-section { padding-top: 34px; padding-bottom: 34px; }
+section.wrap { padding-top: 30px; padding-bottom: 30px; }
 .card { background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.03)); border: 1px solid var(--line); border-radius: 24px; padding: 22px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .card p { color: var(--dim); } .card.small { padding: 18px; } .card.small p { font-size: 15.5px; margin: 0; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -33,7 +33,7 @@ ol { padding-left: 1.2em; color: var(--dim); } li { margin-bottom: 10px; } li b 
 th, td { text-align: left; padding: 13px 10px; border-top: 1px solid var(--line); vertical-align: top; } thead th { border-top: 0; color: var(--dim); font-weight: 600; font-size: 14px; }
 tbody th { font-weight: 500; color: var(--dim); width: 30%; } td.good { color: var(--teal); font-weight: 600; width: 22%; }
 .note { color: var(--faint); font-size: 14px; margin-top: 10px; }
-footer { color: var(--faint); font-size: 14px; padding-top: 30px; padding-bottom: 50px; border-top: 1px solid var(--line); margin-top: 30px; } footer a { color: var(--dim); }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-bottom: 50px; } .grid3, .two { grid-template-columns: 1fr; } .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+footer.wrap { color: var(--faint); font-size: 14px; padding-top: 30px; padding-bottom: 50px; border-top: 1px solid var(--line); margin-top: 30px; } footer a { color: var(--dim); }
+@media (max-width: 900px) { section.hero { grid-template-columns: 1fr; padding-bottom: 50px; } .grid3, .two { grid-template-columns: 1fr; } .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .grid4 { grid-template-columns: 1fr; } .phone.p2 { display: none; } .phone { max-width: none; } body { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
