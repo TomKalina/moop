@@ -4,6 +4,8 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import * as HI from './hi.mjs';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = 'https://app-moop.kaln.cz';
 const REPO = 'https://github.com/TomKalina/moop';
@@ -101,8 +103,14 @@ const T = {
   },
 };
 
+// Every page exists in each language under its prefix: '' (English), 'cs/', 'hi/'.
+const LANGS = [['en', '', 'English'], ['cs', 'cs/', 'Česky'], ['hi', 'hi/', 'हिन्दी']];
+const prefix = (lang) => LANGS.find((l) => l[0] === lang)[1];
+const langNav = (lang, page) => LANGS.filter((l) => l[0] !== lang).map(([code, pre, name]) => `<a href="/${pre}${page}" hreflang="${code}" lang="${code}">${name}</a>`).join('');
+const alternates = (page) => LANGS.map(([code, pre]) => `<link rel="alternate" hreflang="${code}" href="https://moop.kaln.cz/${pre}${page}">`).join('') + `<link rel="alternate" hreflang="x-default" href="https://moop.kaln.cz/${page}">`;
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const page = (t) => `<!doctype html>
+const landingPage = (t) => `<!doctype html>
 <html lang="${t.lang}">
 <head>
 <meta charset="utf-8">
@@ -112,14 +120,14 @@ const page = (t) => `<!doctype html>
 <meta property="og:title" content="${esc(t.title)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:image" content="https://moop.kaln.cz/today.png"><meta property="og:type" content="website">
 <meta name="theme-color" content="#05070D">
 <link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-512.png">
-<link rel="alternate" hreflang="en" href="https://moop.kaln.cz/"><link rel="alternate" hreflang="cs" href="https://moop.kaln.cz/cs/">
+${alternates('')}
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
 <header class="wrap top">
-  <a class="brand" href="${t.lang === 'cs' ? '/cs/' : '/'}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
-  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+  <a class="brand" href="/${prefix(t.lang)}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav>${langNav(t.lang, '')}<a href="${REPO}">GitHub</a></nav>
 </header>
 <main>
 <section class="wrap hero">
@@ -141,7 +149,7 @@ const page = (t) => `<!doctype html>
   <p class="note">${esc(t.privNote)}</p>
 </section>
 <section class="wrap two">
-  <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="${t.lang === 'cs' ? '/cs/devices/' : '/devices/'}">${esc(t.bandsLink)} →</a></p></article>
+  <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="/${prefix(t.lang)}devices/">${esc(t.bandsLink)} →</a></p></article>
   <article class="card"><h2>${esc(t.start)}</h2><ol>${t.steps.map(([a, b]) => `<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ol><p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a></p></article>
 </section>
 <section class="wrap"><article class="card"><h2>${esc(t.status)}</h2><p>${esc(t.statusText)}</p></article></section>
@@ -227,13 +235,14 @@ const privacyPage = (t) => `<!doctype html>
 <title>${esc(t.title)}</title>
 <meta name="theme-color" content="#05070D">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+${alternates('privacy/')}
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
 <header class="wrap top">
-  <a class="brand" href="${t.home}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
-  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+  <a class="brand" href="/${prefix(t.lang)}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav>${langNav(t.lang, 'privacy/')}<a href="${REPO}">GitHub</a></nav>
 </header>
 <main class="wrap doc">
 <h1>${esc(t.h1)}</h1>
@@ -241,7 +250,7 @@ const privacyPage = (t) => `<!doctype html>
 <p class="lead">${esc(t.intro)}</p>
 ${t.sections.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${ps.map((x) => `<p>${esc(x)}</p>`).join('\n')}`).join('\n')}
 </main>
-<footer class="wrap"><p><a href="${t.home}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
+<footer class="wrap"><p><a href="/${prefix(t.lang)}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
 </body>
 </html>
 `;
@@ -289,14 +298,14 @@ const devicesPage = (t) => {
 <meta name="description" content="${esc(t.desc)}">
 <meta name="theme-color" content="#05070D">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="alternate" hreflang="en" href="https://moop.kaln.cz/devices/"><link rel="alternate" hreflang="cs" href="https://moop.kaln.cz/cs/devices/">
+${alternates('devices/')}
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
 <header class="wrap top">
-  <a class="brand" href="${t.home}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
-  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+  <a class="brand" href="/${prefix(t.lang)}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav>${langNav(t.lang, 'devices/')}<a href="${REPO}">GitHub</a></nav>
 </header>
 <main class="wrap doc wide">
 <h1>${esc(t.h1)}</h1>
@@ -309,25 +318,23 @@ ${table(bands)}
 <h2>${esc(t.rings)} (${rings.length})</h2><p>${esc(t.ringsText)}</p>
 ${table(rings)}
 </main>
-<footer class="wrap"><p><a href="${t.home}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
+<footer class="wrap"><p><a href="/${prefix(t.lang)}">MOOP</a> · <a href="${REPO}">GitHub</a></p></footer>
 </body>
 </html>
 `;
 };
 
 const out = join(here, 'dist');
-mkdirSync(join(out, 'cs'), { recursive: true });
-writeFileSync(join(out, 'index.html'), page(T.en));
-writeFileSync(join(out, 'cs', 'index.html'), page(T.cs));
-mkdirSync(join(out, 'privacy'), { recursive: true });
-mkdirSync(join(out, 'cs', 'privacy'), { recursive: true });
-writeFileSync(join(out, 'privacy', 'index.html'), privacyPage(P.en));
-writeFileSync(join(out, 'cs', 'privacy', 'index.html'), privacyPage(P.cs));
-mkdirSync(join(out, 'devices'), { recursive: true });
-mkdirSync(join(out, 'cs', 'devices'), { recursive: true });
-writeFileSync(join(out, 'devices', 'index.html'), devicesPage(D.en));
-writeFileSync(join(out, 'cs', 'devices', 'index.html'), devicesPage(D.cs));
-const pages = ['', 'cs/', 'devices/', 'cs/devices/', 'privacy/', 'cs/privacy/'];
+const sets = { en: [T.en, P.en, D.en], cs: [T.cs, P.cs, D.cs], hi: [HI.T, HI.P, HI.D] };
+const pages = [];
+for (const [code, pre] of LANGS) {
+  const [landing, privacy, devices] = sets[code];
+  for (const [page, html] of [['', landingPage(landing)], ['privacy/', privacyPage(privacy)], ['devices/', devicesPage(devices)]]) {
+    mkdirSync(join(out, pre, page), { recursive: true });
+    writeFileSync(join(out, pre, page, 'index.html'), html);
+    pages.push(pre + page);
+  }
+}
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>https://moop.kaln.cz/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://moop.kaln.cz/sitemap.xml\n');
 for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers') cpSync(join(here, f), join(out, f));

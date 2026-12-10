@@ -9,7 +9,7 @@ a { color: var(--text); text-underline-offset: 3px; } a:hover { color: #fff; }
 :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
 .top { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 600; letter-spacing: .04em; text-decoration: none; } .brand img { border-radius: 9px; }
-nav { display: flex; gap: 18px; font-size: 15px; } nav a { color: var(--dim); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; font-size: 15px; } nav a { color: var(--dim); text-decoration: none; }
 section.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; padding-top: 34px; padding-bottom: 70px; }
 .kicker { color: var(--dim); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 14px; }
 h1 { font-size: clamp(38px, 6vw, 66px); line-height: 1.04; font-weight: 250; letter-spacing: -0.03em; margin: 0 0 20px; }
