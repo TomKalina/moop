@@ -4,3 +4,7 @@ dist
 android
 ios
 *.log
+fastlane/report.xml
+fastlane/README.md
+*.aab
+*.apk

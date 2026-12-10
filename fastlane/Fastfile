@@ -1,0 +1,27 @@
+default_platform(:android)
+
+platform :android do
+  # The first bundle of a new app must be uploaded by hand in Play Console; after that:
+  #   fastlane internal aab:path/to/app.aab                 uploads a build to internal testing as a draft
+  #   fastlane listing [validate:true]                      uploads texts, icon, feature graphic and screenshots
+  #   fastlane promote version_code:3 [validate:true]       moves an internal build to production (Google review)
+  desc "Upload a bundle to internal testing"
+  lane :internal do |options|
+    aab = options[:aab] or UI.user_error!("Pass aab:<path to the .aab from EAS>")
+    supply(track: "internal", aab: aab, release_status: "draft", skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+
+  desc "Upload the store listing (texts and graphics) of all languages"
+  lane :listing do |options|
+    supply(skip_upload_apk: true, skip_upload_aab: true, skip_upload_changelogs: true,
+           validate_only: options[:validate] == true || options[:validate].to_s == "true")
+  end
+
+  desc "Promote an internal build to production with the release notes"
+  lane :promote do |options|
+    version_code = options[:version_code] or UI.user_error!("Pass version_code:<build number>")
+    supply(track: "internal", track_promote_to: "production", track_promote_release_status: "completed", version_code: version_code.to_s,
+           skip_upload_apk: true, skip_upload_aab: true, skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true,
+           validate_only: options[:validate] == true || options[:validate].to_s == "true")
+  end
+end
