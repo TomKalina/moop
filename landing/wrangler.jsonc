@@ -1,0 +1,9 @@
+{
+  // The landing page: static files only (node landing/build.mjs writes ./dist).
+  "name": "moop-landing",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "moop.kaln.cz", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

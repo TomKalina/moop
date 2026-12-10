@@ -1,0 +1,159 @@
+// Builds the landing page (moop.kaln.cz) from one template and two sets of texts: dist/index.html (English) and dist/cs/index.html.
+// Run: node landing/build.mjs
+import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const APP = 'https://app-moop.kaln.cz';
+const REPO = 'https://github.com/TomKalina/moop';
+
+const T = {
+  en: {
+    lang: 'en', other: ['Česky', '/cs/'], title: 'MOOP · your band, your data, your device',
+    desc: 'An offline, open-source companion app for screenless MoYoung fitness bands such as the WOWME Vital. No account, no cloud, no subscription.',
+    kicker: 'Open source · offline · free', h1: 'Your band. Your data. Your device.',
+    lead: 'MOOP is a companion app for screenless MoYoung fitness bands: the WOWME Vital and its sister models sold under a hundred other names. It talks to the band over Bluetooth and keeps everything on your own device.',
+    open: 'Open the app', demo: 'Try the demo', source: 'Source code',
+    shots: ['Today: recovery, sleep and activity', 'Sleep stages and score', 'Heart rate through the day'],
+    why: 'Why MOOP',
+    whys: [
+      ['No account, no cloud', 'Nothing is uploaded. MOOP has no server and makes no network request. Your heart rate, sleep and temperature stay on your phone or in your browser.'],
+      ['It shows what the vendor hides', 'The WOWME Vital measures skin temperature every night. The vendor\'s app does not show it. MOOP does, with the difference from your usual value.'],
+      ['Math you can read', 'Recovery, sleep score and heart rate zones are computed on your device from documented formulas. Every number says where it comes from.'],
+    ],
+    feat: 'What you get',
+    feats: [
+      ['Today', 'Rings of recovery, sleep and activity, with cards for every value. Browse back day by day.'],
+      ['Sleep', 'Stages, score, efficiency, naps, heart rate and HRV in sleep, chronotype.'],
+      ['Heart rate, HRV, SpO2', 'The day\'s chart, a week, zones, and a measurement whenever you want one.'],
+      ['Skin temperature', 'Every night, against your own baseline.'],
+      ['Workouts', 'Start one on the band, follow it live, review heart rate and zones.'],
+      ['Alarms and settings', 'Eight vibration alarms, heart rate alert, move reminder, find the band.'],
+      ['Survey of functions', '84 read-only questions that show what your band\'s firmware really knows.'],
+      ['Export', 'All your data as JSON, any time. Delete everything with one tap.'],
+    ],
+    priv: 'MOOP and the vendor\'s app',
+    privHead: ['', 'MOOP', 'Vendor\'s app'],
+    privRows: [
+      ['Account', 'none', 'optional, with cloud services'],
+      ['Health data sent to a server', 'never', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
+      ['Permissions on Android', 'nearby devices', 'SMS, contacts, call log, background location, all notifications'],
+      ['Skin temperature on the Vital', 'shown', 'hidden'],
+      ['Source code', 'open (MIT)', 'closed'],
+    ],
+    privNote: 'Observed in Da Halo 2.0.2 for Android. Details are in the project\'s privacy notes.',
+    bands: 'Which bands', bandsText: 'MOOP is developed and tested with the <b>WOWME Vital</b> sold by Alza. The same hardware is sold under more than a hundred names (Zebronics Zeb-Fit S3 and S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band and others). They speak the same protocol, so MOOP should work with them, but none has been tested yet. If you own one, run the survey and tell us.',
+    bandsLink: 'List of 143 devices',
+    start: 'How to start', steps: [
+      ['Stop the vendor\'s app', 'It holds the band, and nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop.'],
+      ['Open MOOP in Chrome or Edge', 'On Android or a computer. Safari and Firefox have no Web Bluetooth; an app for the phone is on the way.'],
+      ['Tap Connect', 'Pick your band. The first reading takes about a minute.'],
+    ],
+    status: 'Early days', statusText: 'The web app works with a real WOWME Vital. The Android and iOS apps are written but not yet run on a device. MOOP does not update firmware and does not forward notifications yet.',
+    foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
+    footLinks: [['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
+  },
+  cs: {
+    lang: 'cs', other: ['English', '/'], title: 'MOOP · váš náramek, vaše data, vaše zařízení',
+    desc: 'Otevřená aplikace bez cloudu pro náramky MoYoung bez displeje, například WOWME Vital z Alzy. Bez účtu, bez cloudu, bez předplatného.',
+    kicker: 'Otevřený kód · bez internetu · zdarma', h1: 'Váš náramek. Vaše data. Vaše zařízení.',
+    lead: 'MOOP je aplikace pro náramky MoYoung bez displeje: WOWME Vital z Alzy a jeho sesterské modely prodávané pod stovkou dalších názvů. S náramkem mluví přes Bluetooth a všechno nechává ve vašem zařízení.',
+    open: 'Otevřít aplikaci', demo: 'Zkusit ukázku', source: 'Zdrojový kód',
+    shots: ['Dnes: zotavení, spánek a aktivita', 'Fáze spánku a skóre', 'Tep během dne'],
+    why: 'Proč MOOP',
+    whys: [
+      ['Bez účtu, bez cloudu', 'Nic se nikam neposílá. MOOP nemá server a nedělá žádný síťový dotaz. Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči.'],
+      ['Ukáže, co výrobce skrývá', 'WOWME Vital měří každou noc teplotu kůže. Aplikace výrobce ji neukazuje. MOOP ano, i s odchylkou od vaší obvyklé hodnoty.'],
+      ['Výpočty, které si můžete přečíst', 'Zotavení, skóre spánku a zóny tepu se počítají ve vašem zařízení podle popsaných vzorců. U každého čísla je uvedeno, odkud je.'],
+    ],
+    feat: 'Co dostanete',
+    feats: [
+      ['Dnes', 'Kruhy zotavení, spánku a aktivity a karta pro každou hodnotu. Zpět se dá jít den po dni.'],
+      ['Spánek', 'Fáze, skóre, účinnost, zdřímnutí, tep a HRV ve spánku, chronotyp.'],
+      ['Tep, HRV, SpO2', 'Graf dne, týden, zóny a měření, kdykoli ho chcete.'],
+      ['Teplota kůže', 'Každou noc, proti vašemu vlastnímu průměru.'],
+      ['Cvičení', 'Spusťte ho na náramku, sledujte živě a projděte si tep a zóny.'],
+      ['Budíky a nastavení', 'Osm budíků vibrací, upozornění na tep, připomenutí pohybu, hledání náramku.'],
+      ['Průzkum funkcí', '84 dotazů, které nic nemění a ukážou, co firmware vašeho náramku opravdu umí.'],
+      ['Export', 'Všechna data jako JSON, kdykoli. Smazání všeho jedním klepnutím.'],
+    ],
+    priv: 'MOOP a aplikace výrobce',
+    privHead: ['', 'MOOP', 'Aplikace výrobce'],
+    privRows: [
+      ['Účet', 'žádný', 'volitelný, s cloudovými službami'],
+      ['Zdravotní data na server', 'nikdy', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
+      ['Oprávnění na Androidu', 'zařízení v okolí', 'SMS, kontakty, výpis hovorů, poloha na pozadí, všechna oznámení'],
+      ['Teplota kůže u Vitalu', 'ukazuje', 'skrývá'],
+      ['Zdrojový kód', 'otevřený (MIT)', 'uzavřený'],
+    ],
+    privNote: 'Zjištěno v aplikaci Da Halo 2.0.2 pro Android. Podrobnosti jsou v poznámkách projektu k soukromí.',
+    bands: 'Pro které náramky', bandsText: 'MOOP vzniká a zkouší se s náramkem <b>WOWME Vital</b> z Alzy. Stejný hardware se prodává pod více než stovkou názvů (Zebronics Zeb-Fit S3 a S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band a další). Mluví stejným protokolem, takže by s nimi MOOP měl fungovat, žádný z nich ale zatím nikdo nevyzkoušel. Máte-li takový, spusťte průzkum a dejte nám vědět.',
+    bandsLink: 'Seznam 143 zařízení',
+    start: 'Jak začít', steps: [
+      ['Ukončete aplikaci výrobce', 'Drží náramek a nic jiného se k němu nedostane. Na Androidu: Nastavení → Aplikace → Da Halo → Vynutit ukončení.'],
+      ['Otevřete MOOP v Chromu nebo Edgi', 'Na Androidu nebo na počítači. Safari a Firefox Web Bluetooth neumějí; aplikace pro telefon se připravuje.'],
+      ['Klepněte na Připojit', 'Vyberte svůj náramek. První načtení trvá asi minutu.'],
+    ],
+    status: 'Jsme na začátku', statusText: 'Webová aplikace funguje se skutečným náramkem WOWME Vital. Aplikace pro Android a iOS jsou napsané, ale na telefonu ještě neběžely. MOOP neaktualizuje firmware a zatím nepředává oznámení.',
+    foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
+    footLinks: [['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
+  },
+};
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const page = (t) => `<!doctype html>
+<html lang="${t.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t.title)}</title>
+<meta name="description" content="${esc(t.desc)}">
+<meta property="og:title" content="${esc(t.title)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:image" content="https://moop.kaln.cz/today.png"><meta property="og:type" content="website">
+<meta name="theme-color" content="#05070D">
+<link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="alternate" hreflang="en" href="https://moop.kaln.cz/"><link rel="alternate" hreflang="cs" href="https://moop.kaln.cz/cs/">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<header class="wrap top">
+  <a class="brand" href="${t.lang === 'cs' ? '/cs/' : '/'}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
+  <nav><a href="${t.other[1]}" hreflang="${t.lang === 'cs' ? 'en' : 'cs'}">${t.other[0]}</a><a href="${REPO}">GitHub</a></nav>
+</header>
+<main>
+<section class="wrap hero">
+  <div>
+    <p class="kicker">${esc(t.kicker)}</p>
+    <h1>${esc(t.h1)}</h1>
+    <p class="lead">${esc(t.lead)}</p>
+    <p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a><a class="btn" href="${APP}/?demo">${esc(t.demo)}</a><a class="btn ghost" href="${REPO}">${esc(t.source)}</a></p>
+  </div>
+  <div class="phones">
+    ${['today', 'sleep', 'heart-rate'].map((n, i) => `<figure class="phone p${i}"><img src="/${n}.png" alt="${esc(t.shots[i])}" width="300" height="637" ${i ? 'loading="lazy"' : ''}><figcaption>${esc(t.shots[i])}</figcaption></figure>`).join('\n    ')}
+  </div>
+</section>
+<section class="wrap"><h2>${esc(t.why)}</h2><div class="grid3">${t.whys.map(([a, b]) => `<article class="card"><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div></section>
+<section class="wrap"><h2>${esc(t.feat)}</h2><div class="grid4">${t.feats.map(([a, b]) => `<article class="card small"><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div></section>
+<section class="wrap"><h2>${esc(t.priv)}</h2>
+  <div class="card table"><table><thead><tr>${t.privHead.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+  <tbody>${t.privRows.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td class="good">${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">${esc(t.privNote)}</p>
+</section>
+<section class="wrap two">
+  <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="${REPO}/blob/main/docs/DEVICES.md">${esc(t.bandsLink)} →</a></p></article>
+  <article class="card"><h2>${esc(t.start)}</h2><ol>${t.steps.map(([a, b]) => `<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ol><p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a></p></article>
+</section>
+<section class="wrap"><article class="card"><h2>${esc(t.status)}</h2><p>${esc(t.statusText)}</p></article></section>
+</main>
+<footer class="wrap"><p>${esc(t.foot)}</p><p>${t.footLinks.map(([a, b]) => `<a href="${b}">${esc(a)}</a>`).join(' · ')}</p></footer>
+</body>
+</html>
+`;
+
+const out = join(here, 'dist');
+mkdirSync(join(out, 'cs'), { recursive: true });
+writeFileSync(join(out, 'index.html'), page(T.en));
+writeFileSync(join(out, 'cs', 'index.html'), page(T.cs));
+for (const f of readdirSync(here)) if (/\.(png|svg|css)$/.test(f) || f === '_headers') cpSync(join(here, f), join(out, f));
+console.log('landing built:', readdirSync(out).join(' '));

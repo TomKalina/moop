@@ -10,7 +10,16 @@
     "backgroundColor": "#05070D",
     "android": {
       "package": "cz.kaln.moop",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#05070D"
+      },
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
     },
     "ios": {
       "bundleIdentifier": "cz.kaln.moop",
@@ -26,7 +35,8 @@
       "lang": "en",
       "themeColor": "#05070D",
       "backgroundColor": "#05070D",
-      "display": "standalone"
+      "display": "standalone",
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-router",
@@ -41,6 +51,18 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "icon": "./assets/icon.png",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "3b6aa3d5-b8ee-48d1-ac77-2a3f5e21d363"
+      }
+    },
+    "owner": "lerix"
   }
 }
