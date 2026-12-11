@@ -1,0 +1,5 @@
+# Settings for pnpm (this is a single package, not a workspace).
+# Security fixes for build-time dependencies; drop them once expo and react-native-svg ship patched versions.
+overrides:
+  "minimatch@>=7.0.0 <11.0.8": ^11.0.8
+  "css-what@<8.1.0": ^8.1.0

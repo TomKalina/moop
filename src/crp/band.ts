@@ -44,6 +44,8 @@ export class Band {
   private closed = false;
   /** The pause Da Halo's SDK keeps between two frames. */
   gapMs = 60;
+  /** The clock that dates the band's day-relative history ("today", "2 days ago"); tests set a fixed one. */
+  now = () => new Date();
   transport: Transport | null = null;
   log: (l: LogLine) => void = () => {};
   onClosed: () => void = () => {};
@@ -53,7 +55,7 @@ export class Band {
     reply: (bytes) => {
       const f = this.assembler.append(bytes);
       if (!f) return;
-      const events = decodeAll(f);
+      const events = decodeAll(f, this.now());
       this.log({ at: Date.now(), dir: 'in', text: `${f[4]}/${f[5]} ${toHex(f)}` });
       const w = this.waiting;
       if (w && f[4] === w.group && f[5] === w.cmd && matches(w.match, f)) {

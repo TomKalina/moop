@@ -29,7 +29,8 @@ const key = (frame: Uint8Array) => `${frame[4]}/${frame[5]}${frame[4] === 9 || (
 const find = <T extends BandEvent['type']>(r: Reply | null, type: T) => r?.events.find((e) => e.type === type) as Extract<BandEvent, { type: T }> | undefined;
 
 export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'full'): Promise<void> {
-  const now = ctx.now?.() ?? new Date();
+  const clock = () => ctx.now?.() ?? new Date();
+  const now = clock();
   const at = now.getTime();
   const optionalMs = ctx.optionalMs ?? 2_500;
   const silent = (k: string) => { const t = ctx.data().band.silent[k]; return !!t && at - t < SILENT_MS; };
@@ -81,8 +82,8 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     const zone = -now.getTimezoneOffset();
     const b0 = ctx.data().band;
     if (!b0.clockSetAt || at - b0.clockSetAt > CLOCK_EVERY_MS || b0.clockZone !== zone) {
-      await band.tell(setTime(new Date()));
-      ctx.put((d) => ({ ...d, band: { ...d.band, clockSetAt: Date.now(), clockZone: zone } }));
+      await band.tell(setTime(clock()));
+      ctx.put((d) => ({ ...d, band: { ...d.band, clockSetAt: clock().getTime(), clockZone: zone } }));
     }
     await must(queryFirmware());
     await band.readDirect();
@@ -237,7 +238,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     await phases[i][1]();
   }
   if (live()) {
-    const done = Date.now();
+    const done = clock().getTime();
     ctx.put((d) => {
       const m = markSynced(d, mode === 'full' ? days.map((i) => dayKeys[i]) : [], done);
       return { ...m, band: { ...m.band, lastSync: done } };

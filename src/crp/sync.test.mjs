@@ -16,6 +16,7 @@ const NOW = new Date('2026-12-10T14:20:00+01:00');
 async function connect(opts = {}) {
   const band = new Band();
   band.gapMs = 0;
+  band.now = () => NOW;
   const sim = new SimBand(band.handlers, { now: () => NOW, delayMs: 0, ...opts });
   band.transport = sim;
   let data = emptyData();
