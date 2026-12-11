@@ -32,7 +32,7 @@ export function Bars({ values, color, height = 110, max, label, axis = true }: {
   );
 }
 
-export function Line({ values, color, height = 120, min, max, label, axis = true }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean }) {
+export function Line({ values, color, height = 120, min, max, label, axis = true, decimals = 0 }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number }) {
   const real = values.filter((v) => v > 0);
   const lo = Math.min(min ?? Infinity, ...real);
   const hi = Math.max(max ?? -Infinity, ...real);
@@ -61,7 +61,7 @@ export function Line({ values, color, height = 120, min, max, label, axis = true
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
-        {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{String(Math.round(hi * 10) / 10)}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{String(Math.round(lo * 10) / 10)}</SvgText></> : null}
+        {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
         {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
         {axis ? <Axis y={height - 3} /> : null}

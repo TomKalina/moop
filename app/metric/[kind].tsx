@@ -66,6 +66,9 @@ function TimingBox({ kind }: { kind: TimingKind }) {
 export default function Metric() {
   const p = useLocalSearchParams<{ kind?: string; d?: string }>();
   const kind = (p.kind && p.kind in META ? p.kind : 'hr') as Kind;
+  // whole numbers everywhere; skin temperature keeps one decimal, where a tenth of a degree matters
+  const decimals = kind === 'temp' ? 1 : 0;
+  const round = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   const meta = META[kind];
   const data = useApp((s) => s.data);
   const today = dayKey(Date.now());
@@ -87,12 +90,12 @@ export default function Metric() {
         {st ? (
           <>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Stat label={t('Average')} value={`${st.avg.toLocaleString(LOCALE)} ${meta.unit}`} />
-              <Stat label={t('Lowest')} value={String(Math.round(st.min * 10) / 10)} />
-              <Stat label={t('Highest')} value={String(Math.round(st.max * 10) / 10)} />
+              <Stat label={t('Average')} value={`${round(st.avg)} ${meta.unit}`} />
+              <Stat label={t('Lowest')} value={round(st.min)} />
+              <Stat label={t('Highest')} value={round(st.max)} />
             </View>
             <View style={{ marginTop: 12 }}>
-              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} label={t(meta.title)} />}
+              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} label={t(meta.title)} />}
             </View>
             {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
             {kind === 'hr' && sum.restingHr ? <Text style={S.dim}>{t('Resting heart rate')}: {sum.restingHr} bpm{d?.restingHr ? '' : ` (${t('estimate from the night')})`}</Text> : null}
