@@ -9,7 +9,7 @@ vendor's servers.
 
 One code base in **React Native + Expo**: Android, iOS and the web (Chrome and Edge, over Web Bluetooth).
 
-**[moop.kaln.cz](https://moop.kaln.cz)** · **[open the web app](https://app-moop.kaln.cz)** · **[try the demo without a band](https://app-moop.kaln.cz/?demo)**
+**[moop.kaln.cz](https://moop.kaln.cz)** · **[Google Play](https://play.google.com/store/apps/details?id=cz.kaln.moop)** · **[open the web app](https://app-moop.kaln.cz)** · **[try the demo without a band](https://app-moop.kaln.cz/?demo)**
 
 <p align="center">
   <img src="docs/assets/today.png" alt="Today: rings of recovery, sleep and activity" width="230">
@@ -42,7 +42,8 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 |---|---|
 | Protocol, sync, scores | 37 unit tests, including frames captured from a real Vital |
 | Web (Chrome, Edge) | works with a real Vital |
-| Android, iOS | written, **not yet run on a device** |
+| Android | on [Google Play](https://play.google.com/store/apps/details?id=cz.kaln.moop) (0.1.0) |
+| iOS | written, **not yet run on a device** |
 | Other bands of the family | untested: see [docs/DEVICES.md](docs/DEVICES.md) |
 
 ## Why

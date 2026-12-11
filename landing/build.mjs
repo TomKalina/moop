@@ -9,6 +9,7 @@ import * as HI from './hi.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = 'https://app-moop.kaln.cz';
 const REPO = 'https://github.com/TomKalina/moop';
+const PLAY = 'https://play.google.com/store/apps/details?id=cz.kaln.moop';
 
 const T = {
   en: {
@@ -16,7 +17,7 @@ const T = {
     desc: 'An offline, open-source alternative to the Da Halo app for screenless MoYoung fitness bands: WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore and more. No account, no cloud, no subscription.',
     kicker: 'Open source · offline · free', h1: 'Your band. Your data. Your device.',
     lead: 'MOOP is a companion app for screenless MoYoung fitness bands: the WOWME Vital and its sister models sold under a hundred other names. It talks to the band over Bluetooth and keeps everything on your own device.',
-    open: 'Open the app', demo: 'Try the demo', source: 'Source code',
+    open: 'Open the app', play: 'Get it on Google Play', demo: 'Try the demo', source: 'Source code',
     shots: ['Today: recovery, sleep and activity', 'Sleep stages and score', 'Heart rate through the day'],
     why: 'Why MOOP',
     whys: [
@@ -49,10 +50,10 @@ const T = {
     bandsLink: 'List of 143 devices',
     start: 'How to start', steps: [
       ['Stop the vendor\'s app', 'It holds the band, and nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop.'],
-      ['Open MOOP in Chrome or Edge', 'On Android or a computer. Safari and Firefox have no Web Bluetooth; an app for the phone is on the way.'],
+      ['Open MOOP in Chrome or Edge', 'On a computer, or on Android, where you can also install the app from Google Play. Safari and Firefox have no Web Bluetooth.'],
       ['Tap Connect', 'Pick your band. The first reading takes about a minute.'],
     ],
-    status: 'Early days', statusText: 'The web app works with a real WOWME Vital. The Android and iOS apps are written but not yet run on a device. MOOP does not update firmware and does not forward notifications yet.',
+    status: 'Early days', statusText: 'The web app works with a real WOWME Vital. The Android app is on Google Play; the iOS app is written but not yet run on a device. MOOP does not update firmware and does not forward notifications yet.',
     foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
     footLinks: [['Privacy policy', '/privacy/'], ['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy notes', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -61,7 +62,7 @@ const T = {
     desc: 'Otevřená náhrada aplikace Da Halo bez cloudu pro náramky MoYoung bez displeje: WOWME Vital z Alzy, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore a další. Bez účtu, bez cloudu, bez předplatného.',
     kicker: 'Otevřený kód · bez internetu · zdarma', h1: 'Váš náramek. Vaše data. Vaše zařízení.',
     lead: 'MOOP je aplikace pro náramky MoYoung bez displeje: WOWME Vital z Alzy a jeho sesterské modely prodávané pod stovkou dalších názvů. S náramkem mluví přes Bluetooth a všechno nechává ve vašem zařízení.',
-    open: 'Otevřít aplikaci', demo: 'Zkusit ukázku', source: 'Zdrojový kód',
+    open: 'Otevřít aplikaci', play: 'Stáhnout z Google Play', demo: 'Zkusit ukázku', source: 'Zdrojový kód',
     shots: ['Dnes: zotavení, spánek a aktivita', 'Fáze spánku a skóre', 'Tep během dne'],
     why: 'Proč MOOP',
     whys: [
@@ -94,10 +95,10 @@ const T = {
     bandsLink: 'Seznam 143 zařízení',
     start: 'Jak začít', steps: [
       ['Ukončete aplikaci výrobce', 'Drží náramek a nic jiného se k němu nedostane. Na Androidu: Nastavení → Aplikace → Da Halo → Vynutit ukončení.'],
-      ['Otevřete MOOP v Chromu nebo Edgi', 'Na Androidu nebo na počítači. Safari a Firefox Web Bluetooth neumějí; aplikace pro telefon se připravuje.'],
+      ['Otevřete MOOP v Chromu nebo Edgi', 'Na počítači, nebo na Androidu, kde si můžete nainstalovat i aplikaci z Google Play. Safari a Firefox Web Bluetooth neumějí.'],
       ['Klepněte na Připojit', 'Vyberte svůj náramek. První načtení trvá asi minutu.'],
     ],
-    status: 'Jsme na začátku', statusText: 'Webová aplikace funguje se skutečným náramkem WOWME Vital. Aplikace pro Android a iOS jsou napsané, ale na telefonu ještě neběžely. MOOP neaktualizuje firmware a zatím nepředává oznámení.',
+    status: 'Jsme na začátku', statusText: 'Webová aplikace funguje se skutečným náramkem WOWME Vital. Aplikace pro Android je na Google Play; aplikace pro iOS je napsaná, ale na telefonu ještě neběžela. MOOP neaktualizuje firmware a zatím nepředává oznámení.',
     foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
     footLinks: [['Zásady ochrany soukromí', '/cs/privacy/'], ['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Poznámky k soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -135,7 +136,7 @@ ${alternates('')}
     <p class="kicker">${esc(t.kicker)}</p>
     <h1>${esc(t.h1)}</h1>
     <p class="lead">${esc(t.lead)}</p>
-    <p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a><a class="btn" href="${APP}/?demo">${esc(t.demo)}</a><a class="btn ghost" href="${REPO}">${esc(t.source)}</a></p>
+    <p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a><a class="btn" href="${PLAY}">${esc(t.play)}</a><a class="btn" href="${APP}/?demo">${esc(t.demo)}</a><a class="btn ghost" href="${REPO}">${esc(t.source)}</a></p>
   </div>
   <div class="phones">
     ${['today', 'sleep', 'heart-rate'].map((n, i) => `<figure class="phone p${i}"><img src="/${n}.png" alt="${esc(t.shots[i])}" width="300" height="637" ${i ? 'loading="lazy"' : ''}><figcaption>${esc(t.shots[i])}</figcaption></figure>`).join('\n    ')}
