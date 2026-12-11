@@ -11,7 +11,7 @@ export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark', 'neon'];
 const DARK = {
   dark: true, bg: '#05070D', bar: '#0A0E16', card: 'rgba(255,255,255,0.055)', card2: 'rgba(255,255,255,0.08)', line: 'rgba(255,255,255,0.11)',
   track: 'rgba(255,255,255,0.07)', well: 'rgba(0,0,0,0.45)', text: '#F4F6FA', dim: '#A9B3C4', faint: '#6E7A8E', primary: '#F4F6FA', onPrimary: '#05070D',
-  pill: 'rgba(255,255,255,0.10)', pillText: '#F4F6FA',
+  pill: 'rgba(255,255,255,0.10)', pillText: '#F4F6FA', glass: 'rgba(14,18,28,0.72)',
   coral: '#E8553F', teal: '#0F9DB0', violet: '#8C6CE8', gold: '#B0861C', ok: '#36C2B4', warn: '#E3B04B', danger: '#FF7A8A',
   okBg: 'rgba(54,194,180,0.12)', warnBg: 'rgba(227,176,75,0.12)', dangerBg: 'rgba(255,122,138,0.12)',
   hr: '#E8553F', hrv: '#0F9DB0', spo2: '#3FB6D6', stress: '#B0861C', steps: '#E8553F', kcal: '#E07A4A', temp: '#B0861C', strength: '#36C2B4',
@@ -25,7 +25,7 @@ const PALETTES: Record<ThemeName, Palette> = {
   light: {
     dark: false, bg: '#F3F5F9', bar: '#FFFFFF', card: '#FFFFFF', card2: '#EEF1F6', line: 'rgba(15,23,42,0.11)',
     track: 'rgba(15,23,42,0.08)', well: '#EEF1F6', text: '#0F1726', dim: '#4A5568', faint: '#7A8699', primary: '#0F1726', onPrimary: '#FFFFFF',
-    pill: 'rgba(113,82,214,0.12)', pillText: '#5B3FC4',
+    pill: 'rgba(113,82,214,0.12)', pillText: '#5B3FC4', glass: 'rgba(255,255,255,0.74)',
     coral: '#D4472F', teal: '#00879C', violet: '#7152D6', gold: '#9A7412', ok: '#0F8F83', warn: '#A86F00', danger: '#C8323F',
     okBg: 'rgba(15,143,131,0.10)', warnBg: 'rgba(168,111,0,0.10)', dangerBg: 'rgba(200,50,63,0.10)',
     hr: '#D4472F', hrv: '#00879C', spo2: '#2B7FB0', stress: '#9A7412', steps: '#D4472F', kcal: '#C2562A', temp: '#9A7412', strength: '#0F8F83',
@@ -35,7 +35,7 @@ const PALETTES: Record<ThemeName, Palette> = {
   neon: {
     dark: true, bg: '#000000', bar: '#07070B', card: '#0C0C12', card2: '#15151F', line: 'rgba(132,103,250,0.24)',
     track: 'rgba(132,103,250,0.12)', well: '#050508', text: '#F7F7FB', dim: '#A6A8BC', faint: '#6B6D82', primary: '#8467FA', onPrimary: '#FFFFFF',
-    pill: 'rgba(132,103,250,0.22)', pillText: '#C9BCFF',
+    pill: 'rgba(132,103,250,0.22)', pillText: '#C9BCFF', glass: 'rgba(14,12,24,0.70)',
     coral: '#F2486A', teal: '#05A69B', violet: '#8467FA', gold: '#BD8A1A', ok: '#05A69B', warn: '#E0A526', danger: '#FF5C7A',
     okBg: 'rgba(5,166,155,0.14)', warnBg: 'rgba(224,165,38,0.14)', dangerBg: 'rgba(255,92,122,0.14)',
     hr: '#F2486A', hrv: '#05A69B', spo2: '#2FA4D9', stress: '#BD8A1A', steps: '#F2486A', kcal: '#E0703F', temp: '#BD8A1A', strength: '#05A69B',
@@ -48,7 +48,8 @@ export const C: Palette = { ...DARK };
 
 const styles = (c: Palette, round: number) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
-  content: { padding: 14, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  // the bottom padding keeps the last card clear of the floating menu
+  content: { padding: 14, paddingBottom: 120, maxWidth: 720, width: '100%', alignSelf: 'center' },
   card: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: round, padding: 16, marginVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
