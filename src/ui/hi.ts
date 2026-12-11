@@ -351,4 +351,6 @@ export const hi: Record<string, string> = {
   "Neon": "Neon",
   "Pure black for OLED screens, vivid colours": "OLED स्क्रीन के लिए एकदम काला, चटक रंग",
   "Selected": "चुना गया",
+  "Previous day": "पिछला दिन",
+  "Next day": "अगला दिन",
 };
