@@ -10,7 +10,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       headerShown: false, sceneStyle: { backgroundColor: C.bg },
-      tabBarStyle: { backgroundColor: '#0A0E16', borderTopColor: C.line }, tabBarActiveTintColor: C.text, tabBarInactiveTintColor: C.faint,
+      tabBarStyle: { backgroundColor: C.bar, borderTopColor: C.line }, tabBarActiveTintColor: C.text, tabBarInactiveTintColor: C.faint,
     }}>
       <Tabs.Screen name="index" options={{ title: t('Today'), tabBarIcon: icon('◎') }} />
       <Tabs.Screen name="workouts" options={{ title: t('Workouts'), tabBarIcon: icon('⚡') }} />

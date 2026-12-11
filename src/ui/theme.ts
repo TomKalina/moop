@@ -1,36 +1,84 @@
-// The look "Aurora": deep dark, glass cards. The four series colours (coral, teal, violet, gold) were checked for colour-blind
-// readers on the dark surface; text never wears a series colour.
+// Colour schemes. "Aurora" (dark): deep dark, glass cards. "Light": white cards on a cool grey. "Neon": pure black for OLED,
+// solid cards with a violet edge, vivid series. Each scheme's four series colours (coral, teal, violet, gold) were checked for
+// colour-blind readers on its own surface (dataviz validator, 11. 12. 2026); text never wears a series colour.
+// `C` and `S` are live objects: `applyTheme` rewrites them and the root layout remounts the app, so screens read them at render.
 import { StyleSheet } from 'react-native';
 
-export const C = {
-  bg: '#05070D', card: 'rgba(255,255,255,0.055)', card2: 'rgba(255,255,255,0.08)', line: 'rgba(255,255,255,0.11)', text: '#F4F6FA', dim: '#A9B3C4', faint: '#6E7A8E',
+export type ThemeName = 'dark' | 'light' | 'neon';
+export type ThemeChoice = 'system' | ThemeName;
+export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark', 'neon'];
+
+const DARK = {
+  dark: true, bg: '#05070D', bar: '#0A0E16', card: 'rgba(255,255,255,0.055)', card2: 'rgba(255,255,255,0.08)', line: 'rgba(255,255,255,0.11)',
+  track: 'rgba(255,255,255,0.07)', well: 'rgba(0,0,0,0.45)', text: '#F4F6FA', dim: '#A9B3C4', faint: '#6E7A8E', primary: '#F4F6FA', onPrimary: '#05070D',
   coral: '#E8553F', teal: '#0F9DB0', violet: '#8C6CE8', gold: '#B0861C', ok: '#36C2B4', warn: '#E3B04B', danger: '#FF7A8A',
+  okBg: 'rgba(54,194,180,0.12)', warnBg: 'rgba(227,176,75,0.12)', dangerBg: 'rgba(255,122,138,0.12)',
   hr: '#E8553F', hrv: '#0F9DB0', spo2: '#3FB6D6', stress: '#B0861C', steps: '#E8553F', kcal: '#E07A4A', temp: '#B0861C', strength: '#36C2B4',
   awake: '#B0861C', light: '#6E7FA8', deep: '#8C6CE8', rem: '#0F9DB0',
   zones: ['#6E7FA8', '#0F9DB0', '#B0861C', '#E07A4A', '#E8553F'],
-} as const;
+};
+type Palette = typeof DARK;
 
-export const S = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+const PALETTES: Record<ThemeName, Palette> = {
+  dark: DARK,
+  light: {
+    dark: false, bg: '#F3F5F9', bar: '#FFFFFF', card: '#FFFFFF', card2: '#EEF1F6', line: 'rgba(15,23,42,0.11)',
+    track: 'rgba(15,23,42,0.08)', well: '#EEF1F6', text: '#0F1726', dim: '#4A5568', faint: '#7A8699', primary: '#0F1726', onPrimary: '#FFFFFF',
+    coral: '#D4472F', teal: '#00879C', violet: '#7152D6', gold: '#9A7412', ok: '#0F8F83', warn: '#A86F00', danger: '#C8323F',
+    okBg: 'rgba(15,143,131,0.10)', warnBg: 'rgba(168,111,0,0.10)', dangerBg: 'rgba(200,50,63,0.10)',
+    hr: '#D4472F', hrv: '#00879C', spo2: '#2B7FB0', stress: '#9A7412', steps: '#D4472F', kcal: '#C2562A', temp: '#9A7412', strength: '#0F8F83',
+    awake: '#9A7412', light: '#5B6B94', deep: '#7152D6', rem: '#00879C',
+    zones: ['#5B6B94', '#00879C', '#9A7412', '#C2562A', '#D4472F'],
+  },
+  neon: {
+    dark: true, bg: '#000000', bar: '#07070B', card: '#0C0C12', card2: '#15151F', line: 'rgba(132,103,250,0.24)',
+    track: 'rgba(132,103,250,0.12)', well: '#050508', text: '#F7F7FB', dim: '#A6A8BC', faint: '#6B6D82', primary: '#8467FA', onPrimary: '#FFFFFF',
+    coral: '#F2486A', teal: '#05A69B', violet: '#8467FA', gold: '#BD8A1A', ok: '#05A69B', warn: '#E0A526', danger: '#FF5C7A',
+    okBg: 'rgba(5,166,155,0.14)', warnBg: 'rgba(224,165,38,0.14)', dangerBg: 'rgba(255,92,122,0.14)',
+    hr: '#F2486A', hrv: '#05A69B', spo2: '#2FA4D9', stress: '#BD8A1A', steps: '#F2486A', kcal: '#E0703F', temp: '#BD8A1A', strength: '#05A69B',
+    awake: '#BD8A1A', light: '#5E6A99', deep: '#8467FA', rem: '#05A69B',
+    zones: ['#5E6A99', '#05A69B', '#BD8A1A', '#E0703F', '#F2486A'],
+  },
+};
+
+export const C: Palette = { ...DARK };
+
+const styles = (c: Palette, round: number) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.bg },
   content: { padding: 14, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  card: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 24, padding: 16, marginVertical: 6 },
+  card: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: round, padding: 16, marginVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  h1: { color: C.text, fontSize: 26, fontWeight: '300' },
-  h2: { color: C.text, fontSize: 17, fontWeight: '600', marginBottom: 6 },
-  text: { color: C.text, fontSize: 15 },
-  dim: { color: C.dim, fontSize: 13 },
-  kicker: { color: C.dim, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase' },
-  big: { color: C.text, fontSize: 30, fontWeight: '300', fontVariant: ['tabular-nums'] },
-  unit: { color: C.dim, fontSize: 13 },
-  stat: { flex: 1, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 16, padding: 10, minWidth: 96 },
-  statValue: { color: C.text, fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  btn: { minHeight: 46, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' },
-  btnPrimary: { backgroundColor: C.text, borderColor: C.text },
-  btnText: { color: C.text, fontWeight: '600', fontSize: 15 },
-  btnTextPrimary: { color: C.bg },
-  list: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 22, overflow: 'hidden', marginVertical: 6 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 56, borderTopWidth: 1, borderTopColor: C.line },
-  input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.card2, color: C.text, paddingHorizontal: 12, fontSize: 16 },
+  h1: { color: c.text, fontSize: 26, fontWeight: '300' },
+  h2: { color: c.text, fontSize: 17, fontWeight: '600', marginBottom: 6 },
+  text: { color: c.text, fontSize: 15 },
+  dim: { color: c.dim, fontSize: 13 },
+  kicker: { color: c.dim, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase' },
+  big: { color: c.text, fontSize: 30, fontWeight: '300', fontVariant: ['tabular-nums'] },
+  unit: { color: c.dim, fontSize: 13 },
+  stat: { flex: 1, backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: round - 8, padding: 10, minWidth: 96 },
+  statValue: { color: c.text, fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  btn: { minHeight: 46, paddingHorizontal: 16, borderRadius: round - 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.card2, alignItems: 'center', justifyContent: 'center' },
+  btnPrimary: { backgroundColor: c.primary, borderColor: c.primary },
+  btnText: { color: c.text, fontWeight: '600', fontSize: 15 },
+  btnTextPrimary: { color: c.onPrimary },
+  list: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: round - 2, overflow: 'hidden', marginVertical: 6 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 56, borderTopWidth: 1, borderTopColor: c.line },
+  input: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card2, color: c.text, paddingHorizontal: 12, fontSize: 16 },
   banner: { borderRadius: 14, borderWidth: 1, padding: 12, marginVertical: 6 },
 });
+
+export const S = { ...styles(DARK, 24) };
+
+/** The scheme to show: the user's choice, or the phone's setting for "system". */
+export const resolveTheme = (choice: ThemeChoice, system: string | null | undefined): ThemeName =>
+  choice === 'system' ? (system === 'light' ? 'light' : 'dark') : choice;
+
+/** Rewrites `C` and `S` in place; the caller remounts what is on screen. */
+let applied: ThemeName = 'dark';
+export function applyTheme(name: ThemeName) {
+  if (name === applied) return;
+  applied = name;
+  Object.assign(C, PALETTES[name]);
+  Object.assign(S, styles(C, name === 'neon' ? 28 : 24));
+}

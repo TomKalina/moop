@@ -15,7 +15,7 @@ export default function Log() {
         <Btn small label={t('Refresh')} onPress={() => setText(bandLog())} />
         <Btn small label={Platform.OS === 'web' ? t('Copy') : t('Share')} onPress={() => void shareText(text)} />
       </View>
-      <View style={[S.card, { backgroundColor: 'rgba(0,0,0,0.45)' }]}>
+      <View style={[S.card, { backgroundColor: C.well }]}>
         <Text selectable style={{ color: C.dim, fontSize: 11, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) }}>{text || t('Nothing yet. The log fills while the app talks to the band.')}</Text>
       </View>
       <Text style={S.dim}>{t('The last 400 lines: > a command to the band, < its reply. Useful when something does not work.')}</Text>
