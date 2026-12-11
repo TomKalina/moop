@@ -353,4 +353,5 @@ export const cs: Record<string, string> = {
   "Selected": "Vybráno",
   "Previous day": "Předchozí den",
   "Next day": "Další den",
+  "MOOP version {v}": "MOOP verze {v}",
 };

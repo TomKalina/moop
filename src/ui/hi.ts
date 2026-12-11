@@ -353,4 +353,5 @@ export const hi: Record<string, string> = {
   "Selected": "चुना गया",
   "Previous day": "पिछला दिन",
   "Next day": "अगला दिन",
+  "MOOP version {v}": "MOOP वर्ज़न {v}",
 };
