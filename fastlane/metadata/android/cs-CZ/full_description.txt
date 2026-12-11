@@ -1,0 +1,27 @@
+MOOP je aplikace bez cloudu pro fitness náramky MoYoung bez displeje, například WOWME Vital a jeho sesterské modely.
+
+S náramkem mluví přímo přes Bluetooth a všechno nechává ve vašem telefonu. Bez účtu, bez cloudu, bez předplatného. MOOP nedělá žádný síťový dotaz.
+
+CO DOSTANETE
+• Dnes: kruhy zotavení, spánku a aktivity
+• Fáze spánku, skóre, účinnost a zdřímnutí
+• Tep, HRV a kyslík v krvi s denními grafy
+• Teplotu kůže každou noc, proti vašemu vlastnímu průměru
+• Cvičení se zónami tepu
+• Budíky, upozornění na tep, připomenutí pohybu, hledání náramku
+• Průzkum funkcí: co firmware vašeho náramku opravdu umí
+• Export všech dat kdykoli
+• Česky, anglicky a hindsky
+
+PODPOROVANÉ NÁRAMKY
+Otevřená náhrada aplikace Da Halo. Vyzkoušeno s náramkem WOWME Vital (Alza). Následující náramky mají stejný hardware a stejný protokol, takže by měly fungovat také, zatím ale nejsou vyzkoušené:
+Zebronics Zeb-Fit S3 a S4, URBAN ARC Pro, ARC Go a ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 a B23.
+Úplný seznam více než 100 modelů: moop.kaln.cz/cs/devices
+
+NEŽ SE PŘIPOJÍTE
+Nejdřív vynuťte ukončení aplikace výrobce: drží náramek a nic jiného se k němu nedostane.
+
+OTEVŘENÝ KÓD
+Kód i dokumentace protokolu jsou veřejné: github.com/TomKalina/moop
+
+MOOP je nezávislý projekt. Není spojený s firmou MoYoung ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.
