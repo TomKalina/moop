@@ -1,0 +1,27 @@
+MOOP is an offline companion app for screenless MoYoung fitness bands, such as the WOWME Vital and its sister models.
+
+It talks to your band directly over Bluetooth and keeps everything on your phone. No account, no cloud, no subscription. MOOP makes no network request at all.
+
+WHAT YOU GET
+• Today: rings of recovery, sleep and activity
+• Sleep stages, score, efficiency and naps
+• Heart rate, HRV and blood oxygen with daily charts
+• Skin temperature every night, against your own baseline
+• Workouts with heart rate zones
+• Alarms, heart rate alert, move reminder, find the band
+• Survey of functions: see what your band's firmware really knows
+• Export all your data any time
+• English, Czech and Hindi
+
+COMPATIBLE BANDS
+An open-source alternative to the Da Halo app. Tested with the WOWME Vital (Alza). The following bands use the same hardware and the same protocol, so they should work too, but have not been tested yet:
+Zebronics Zeb-Fit S3 and S4, URBAN ARC Pro, ARC Go and ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 and B23.
+Full list of over 100 models: moop.kaln.cz/devices
+
+BEFORE YOU CONNECT
+Force-stop the vendor's app first: it holds the band and nothing else can reach it.
+
+OPEN SOURCE
+The code and the protocol documentation are public: github.com/TomKalina/moop
+
+MOOP is an independent project. It is not affiliated with MoYoung or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.

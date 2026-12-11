@@ -1,0 +1,1 @@
+First version: read your band, see sleep, heart rate, HRV, blood oxygen, skin temperature and workouts. Everything stays on your phone.
