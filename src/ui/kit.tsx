@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey } from '../data/model.ts';
 import { LOCALE, t } from './i18n.ts';
+import { Icon, type IconName } from './icons.tsx';
 import { C, S } from './theme.ts';
 
 export function Screen({ title, back, right, children }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode }) {
@@ -19,7 +20,7 @@ export function Screen({ title, back, right, children }: { title: string; back?:
       <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
-            {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Text style={S.btnText}>‹</Text></Pressable> : null}
+            {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable> : null}
             <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
           </View>
           {right}
@@ -52,16 +53,18 @@ export function Kicker({ color, children, chevron }: { color?: string; children:
         {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
         <Text style={S.kicker}>{children}</Text>
       </View>
-      {chevron ? <Text style={S.dim}>›</Text> : null}
+      {chevron ? <Icon name="next" size={16} color={C.faint} /> : null}
     </View>
   );
 }
 
-export function Btn({ label, onPress, primary, danger, disabled, small, style }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle> }) {
+/** With `icon` the label is not shown but read out by screen readers. */
+export function Btn({ label, onPress, primary, danger, disabled, small, style, icon }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={icon ? label : undefined} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 36, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
-      <Text style={[S.btnText, primary && S.btnTextPrimary, danger && { color: C.danger }, small && { fontSize: 13 }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={20} color={primary ? C.onPrimary : C.text} />
+        : <Text style={[S.btnText, primary && S.btnTextPrimary, danger && { color: C.danger }, small && { fontSize: 13 }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -90,7 +93,7 @@ export function Item({ title, sub, onPress, right, first, disabled }: { title: s
   const body = (
     <>
       <View style={{ flex: 1 }}><Text style={S.text}>{title}</Text>{sub ? <Text style={S.dim}>{sub}</Text> : null}</View>
-      {right ?? (onPress ? <Text style={S.dim}>›</Text> : null)}
+      {right ?? (onPress ? <Icon name="next" size={18} color={C.faint} /> : null)}
     </>
   );
   const style = [S.item, first && { borderTopWidth: 0 }, disabled && { opacity: 0.5 }];
@@ -106,9 +109,9 @@ export function DayNav({ day, onChange }: { day: string; onChange: (d: string) =
   const text = day === today ? t('Today') : day === addDays(today, -1) ? t('Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <View style={[S.between, { marginVertical: 4 }]}>
-      <Btn label="‹" onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />
+      <Btn icon="back" label={t('Previous day')} onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />
       <Text style={[S.text, { fontWeight: '700' }]}>{text}</Text>
-      <Btn label="›" disabled={day >= today} onPress={() => onChange(addDays(day, 1))} style={{ width: 46, paddingHorizontal: 0 }} />
+      <Btn icon="next" label={t('Next day')} disabled={day >= today} onPress={() => onChange(addDays(day, 1))} style={{ width: 46, paddingHorizontal: 0 }} />
     </View>
   );
 }

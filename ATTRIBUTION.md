@@ -8,6 +8,7 @@ MOOP stands on community interoperability work. With thanks:
 - **Gadgetbridge** and its contributors: for showing how this is done in the open, and for the notes on MoYoung devices.
 - **NOOP** (github.com/ryanbr/noop): the model for what an offline, account-free companion app and its documentation look like.
   No NOOP code is used.
+- **Lucide** (lucide.dev, ISC licence, © Lucide Icons and Contributors): the line icons in `src/ui/icons.tsx`.
 - **react-native-ble-manager**, **react-native-svg**, **Expo**: the libraries the app is built on (their own licences apply).
 
 The rest of the protocol (`src/crp/extra.ts`, `docs/PROTOCOL.md`) was worked out from how the vendor's Android app talks to a band

@@ -351,4 +351,6 @@ export const cs: Record<string, string> = {
   "Neon": "Neon",
   "Pure black for OLED screens, vivid colours": "Čistá černá pro OLED displeje, syté barvy",
   "Selected": "Vybráno",
+  "Previous day": "Předchozí den",
+  "Next day": "Další den",
 };
