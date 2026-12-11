@@ -2,13 +2,14 @@ default_platform(:android)
 
 platform :android do
   # The first bundle of a new app must be uploaded by hand in Play Console; after that:
-  #   fastlane internal aab:path/to/app.aab                 uploads a build to internal testing as a draft
+  #   fastlane internal aab:path/to/app.aab [status:completed]  uploads a build to internal testing (a draft by default)
   #   fastlane listing [validate:true]                      uploads texts, icon, feature graphic and screenshots
   #   fastlane promote version_code:3 [validate:true]       moves an internal build to production (Google review)
   desc "Upload a bundle to internal testing"
   lane :internal do |options|
     aab = options[:aab] or UI.user_error!("Pass aab:<path to the .aab from EAS>")
-    supply(track: "internal", aab: aab, release_status: "draft", skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+    # status:completed makes it available to the internal testers at once; the default leaves a draft to publish by hand
+    supply(track: "internal", aab: aab, release_status: options[:status] || "draft", skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
   end
 
   desc "Upload the store listing (texts and graphics) of all languages"
