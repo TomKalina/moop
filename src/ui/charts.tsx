@@ -1,7 +1,7 @@
 // Charts in react-native-svg, the same on the phone and on the web: bars per half-hour, a line of 5-minute values, the night's
 // stages, the three rings of the day, a week of bars.
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { stageRuns } from '../data/scores.ts';
@@ -9,22 +9,24 @@ import { LOCALE } from './i18n.ts';
 import { C } from './theme.ts';
 
 const W = 320;
+// SVG text falls back to a serif face in the browser; give it the same font as the rest of the page
+const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
 const HOURS = [0, 6, 12, 18, 24];
 const Axis = ({ y }: { y: number }) => (
-  <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={10} fill={C.faint} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
+  <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
 );
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
 
-export function Bars({ values, color, height = 110, max, label }: { values: readonly number[]; color: string; height?: number; max?: number; label: string }) {
+export function Bars({ values, color, height = 110, max, label, axis = true }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean }) {
   const top = Math.max(max ?? 0, ...values, 1);
   const bw = W / values.length;
-  const H = height - 16;
+  const H = axis ? height - 16 : height - 2;
   return (
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
         {values.map((v, i) => (v > 0 ? <Rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (v / top) * (H - 4)} height={(v / top) * (H - 4)} rx={1.5} fill={color} /> : null))}
-        <Axis y={height - 3} />
+        {axis ? <Axis y={height - 3} /> : null}
       </Svg>
     </View>
   );
@@ -36,7 +38,8 @@ export function Line({ values, color, height = 120, min, max, label, axis = true
   const hi = Math.max(max ?? -Infinity, ...real);
   const H = height - 16;
   const span = hi - lo || 1;
-  const y = (v: number) => 6 + (1 - (v - lo) / span) * (H - 12);
+  // with the axis, the line keeps clear of the highest and lowest value printed at its left edge
+  const y = (v: number) => (axis ? 16 + (1 - (v - lo) / span) * (H - 30) : 6 + (1 - (v - lo) / span) * (H - 12));
   const x = (i: number) => (i / Math.max(1, values.length - 1)) * W;
   let d = '';
   let gap = 99;
@@ -58,7 +61,7 @@ export function Line({ values, color, height = 120, min, max, label, axis = true
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
-        {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fill={C.faint}>{String(Math.round(hi * 10) / 10)}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fill={C.faint}>{String(Math.round(lo * 10) / 10)}</SvgText></> : null}
+        {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{String(Math.round(hi * 10) / 10)}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{String(Math.round(lo * 10) / 10)}</SvgText></> : null}
         {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
         {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
         {axis ? <Axis y={height - 3} /> : null}
@@ -84,8 +87,8 @@ export function Hypnogram({ start, stages, label }: { start: number; stages: str
           at += n;
           return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={stageColor(s)} />;
         })}
-        <SvgText x={0} y={h - 4} fontSize={10} fill={C.faint}>{fmt(start)}</SvgText>
-        <SvgText x={W} y={h - 4} fontSize={10} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
+        <SvgText x={0} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint}>{fmt(start)}</SvgText>
+        <SvgText x={W} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
       </Svg>
     </View>
   );
@@ -93,8 +96,8 @@ export function Hypnogram({ start, stages, label }: { start: number; stages: str
 
 /** Concentric rings from the outside in, each filled to its share (0..1). */
 export function Rings({ items, size = 220, children }: { items: { value: number | null; color: string; label: string }[]; size?: number; children?: ReactNode }) {
-  const w = 16;
-  const gap = 6;
+  const w = 12;
+  const gap = 4;
   const c = 110;
   return (
     <View style={{ width: size, height: size, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="image"
@@ -127,8 +130,8 @@ export function WeekBars({ items, color, label }: { items: { key: string; value:
         {items.map((it, i) => (
           <G key={it.key}>
             {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={3} fill={color} /> : null}
-            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: it.value < 30 ? 1 : 0 }) : ''}</SvgText>
-            <SvgText x={i * bw + bw / 2} y={94} fontSize={10} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>
+            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: it.value < 30 ? 1 : 0 }) : ''}</SvgText>
+            <SvgText x={i * bw + bw / 2} y={94} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>
           </G>
         ))}
       </Svg>

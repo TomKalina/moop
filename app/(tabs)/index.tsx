@@ -9,11 +9,13 @@ import { dayKey } from '@/src/data/model';
 import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, sport } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
+// the text under the number has to stay inside the innermost ring
+const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
 const STRESS_LABEL = { relaxed: 'relaxed', normal: 'normal', medium: 'raised', high: 'high' } as const;
 
 type Tile = [kind: string, title: string, color: string, value: string, unit: string, sub: string, chart: ReactNode];
@@ -59,9 +61,9 @@ export default function Today() {
           { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
           { value: s.steps / Math.max(1, data.goals.steps), color: C.coral, label: t('Activity') },
         ]}>
-          {rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><Text style={[S.big, { fontSize: 50, fontWeight: '200' }]}>{rec.score}</Text><Text style={S.dim}>{t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text></>
-            : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><Text style={[S.big, { fontSize: 50, fontWeight: '200' }]}>{score.score}</Text><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></>
-            : <><Text style={S.kicker}>{t('Steps')}</Text><Text style={[S.big, { fontSize: 40, fontWeight: '200' }]}>{num(s.steps)}</Text></>}
+          {rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><Text style={[S.big, { fontSize: 44, fontWeight: '200' }]}>{rec.score}</Text><Text style={[S.dim, RING_NOTE]}>{t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text></>
+            : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><Text style={[S.big, { fontSize: 44, fontWeight: '200' }]}>{score.score}</Text><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
+            : <><Text style={S.kicker}>{t('Steps')}</Text><Text style={[S.big, { fontSize: 34, fontWeight: '200' }]}>{num(s.steps)}</Text></>}
         </Rings>
         <Shares legendOnly parts={[
           { label: t('Recovery'), value: 1, color: C.teal, text: rec ? `${rec.score} %` : '–' },
@@ -97,10 +99,10 @@ export default function Today() {
           s.hr ? ['hr', t('Heart rate'), C.hr, String(s.hr.last), 'bpm', `${s.hr.min}–${s.hr.max}${s.restingHr ? ` · ${t('resting')} ${s.restingHr}` : ''}`, <Line key="c" values={d!.hr} color={C.hr} height={64} axis={false} label={t('Heart rate during the day')} />] : null,
           s.hrv ? ['hrv', 'HRV', C.hrv, String(s.hrv.avg), 'ms', `${t('day average')} · ${s.hrv.min}–${s.hrv.max}`, <Line key="c" values={d!.hrv} color={C.hrv} height={64} axis={false} label="HRV" />] : null,
           s.spo2 ? ['spo2', t('Blood oxygen'), C.spo2, String(s.spo2.avg), '%', `${t('lowest')} ${s.spo2.min} %`, <Line key="c" values={d!.spo2} color={C.spo2} height={64} min={88} max={100} axis={false} label={t('Blood oxygen')} />] : null,
-          s.stress ? ['stress', t('Stress'), C.stress, String(s.stress.avg), '', `${t(STRESS_LABEL[stressLevel(s.stress.avg)])} · ${t('highest')} ${s.stress.max}`, <Bars key="c" values={halfHours(d!.stress)} color={C.stress} height={64} max={100} label={t('Stress')} />]
+          s.stress ? ['stress', t('Stress'), C.stress, String(s.stress.avg), '', `${t(STRESS_LABEL[stressLevel(s.stress.avg)])} · ${t('highest')} ${s.stress.max}`, <Bars key="c" values={halfHours(d!.stress)} color={C.stress} height={64} max={100} axis={false} label={t('Stress')} />]
             : stressSpots.length ? ['stress', t('Stress'), C.stress, String(stressSpots[stressSpots.length - 1].value), '', `${t(STRESS_LABEL[stressLevel(stressSpots[stressSpots.length - 1].value)])} · ${t('measured')} ${clock(stressSpots[stressSpots.length - 1].at)}`, null] : null,
           s.strength ? ['strength', t('Body energy'), C.strength, String(Math.round(s.strength.last)), '%', `${t('highest')} ${Math.round(s.strength.max)} %`, <Line key="c" values={d!.strength} color={C.strength} height={64} min={0} max={100} axis={false} label={t('Body energy')} />] : null,
-          s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${temp.deviation > 0 ? '+' : ''}${temp.deviation.toLocaleString(LOCALE)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} label={t('Skin temperature')} />] : null,
+          s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${signed(temp.deviation)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} label={t('Skin temperature')} />] : null,
         ] as (Tile | null)[]).filter((x): x is Tile => x !== null)).map(([kind, title, color, value, unit, sub, chart]) => (
           <Card key={kind} style={{ flexGrow: 1, flexBasis: 150, marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
             <Kicker color={color} chevron>{title}</Kicker>

@@ -49,11 +49,11 @@ export function Card({ children, onPress, style, label }: { children: ReactNode;
 export function Kicker({ color, children, chevron }: { color?: string; children: string; chevron?: boolean }) {
   return (
     <View style={S.between}>
-      <View style={[S.row, { gap: 6 }]}>
+      <View style={[S.row, { gap: 6, flexShrink: 1 }]}>
         {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
-        <Text style={S.kicker}>{children}</Text>
+        <Text style={[S.kicker, { flexShrink: 1 }]} numberOfLines={1}>{children}</Text>
       </View>
-      {chevron ? <Icon name="next" size={16} color={C.faint} /> : null}
+      {chevron ? <View style={{ flexShrink: 0 }}><Icon name="next" size={16} color={C.faint} /></View> : null}
     </View>
   );
 }
@@ -133,6 +133,8 @@ export const num = (n: number) => Math.round(n).toLocaleString(LOCALE);
 export const hm = (minutes: number) => `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min`;
 export const clock = (ms: number) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 export const dateTime = (ms: number) => new Date(ms).toLocaleString(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+/** A change with its sign: +0.3, −0.2, and 0 rather than −0. */
+export const signed = (n: number) => { const v = n || 0; return `${v > 0 ? '+' : ''}${v.toLocaleString(LOCALE)}`; };
 export const km = (m: number) => `${(m / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} km`;
 export const duration = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds));

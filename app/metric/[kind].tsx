@@ -9,7 +9,7 @@ import { addDays, dayKey } from '@/src/data/model';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Btn, Card, dateTime, DayNav, Screen, Seg, Stat, useTick } from '@/src/ui/kit';
+import { Btn, Card, dateTime, DayNav, Screen, Seg, signed, Stat, useTick } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
@@ -94,7 +94,7 @@ export default function Metric() {
             <View style={{ marginTop: 12 }}>
               {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} label={t(meta.title)} />}
             </View>
-            {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${dev.deviation > 0 ? '+' : ''}${dev.deviation.toLocaleString(LOCALE)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
+            {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
             {kind === 'hr' && sum.restingHr ? <Text style={S.dim}>{t('Resting heart rate')}: {sum.restingHr} bpm{d?.restingHr ? '' : ` (${t('estimate from the night')})`}</Text> : null}
           </>
         ) : <Text style={S.dim}>{t('No data for this day.')}</Text>}
