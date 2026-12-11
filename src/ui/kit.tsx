@@ -26,13 +26,13 @@ export function Screen({ title, back, right, children }: { title: string; back?:
         </View>
         {children}
         {syncing ? (
-          <View style={[S.banner, { borderColor: C.ok, backgroundColor: 'rgba(54,194,180,0.12)' }]} accessibilityLiveRegion="polite">
+          <View style={[S.banner, { borderColor: C.ok, backgroundColor: C.okBg }]} accessibilityLiveRegion="polite">
             <View style={S.between}><Text style={S.dim}>{t(syncing.label)}</Text><Text style={S.dim}>{syncing.done}/{syncing.total}</Text></View>
             <View style={{ height: 4, backgroundColor: C.line, borderRadius: 2, marginTop: 6, overflow: 'hidden' }}><View style={{ height: 4, backgroundColor: C.ok, width: `${(syncing.done / Math.max(1, syncing.total)) * 100}%` }} /></View>
           </View>
         ) : null}
-        {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: 'rgba(255,122,138,0.12)' }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
-        {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: 'rgba(227,176,75,0.12)' }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: C.dangerBg }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: C.warnBg }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
       </ScrollView>
     </SafeAreaView>

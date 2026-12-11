@@ -13,13 +13,13 @@ import { Btn, Card, dateTime, DayNav, Screen, Seg, Stat, useTick } from '@/src/u
 import { C, S } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
-const META: Record<Kind, { title: string; unit: string; color: string; spot?: SpotKind; timing?: TimingKind; min?: number; max?: number; about: string }> = {
-  hr: { title: 'Heart rate', unit: 'bpm', color: C.hr, spot: 'hr', timing: 'hr', about: 'The band measures heart rate by itself at the set interval.' },
-  hrv: { title: 'HRV', unit: 'ms', color: C.hrv, spot: 'hrv', timing: 'hrv', about: 'Heart rate variability is how much the time between heartbeats varies. A higher value usually means better recovery. Compare it only with your own earlier values.' },
-  spo2: { title: 'Blood oxygen', unit: '%', color: C.spo2, spot: 'spo2', timing: 'spo2', min: 88, max: 100, about: 'Blood oxygen saturation (SpO2). The band is not a medical device; the values are approximate.' },
-  stress: { title: 'Stress', unit: '', color: C.stress, spot: 'stress', timing: 'stress', min: 0, max: 100, about: 'The band estimates stress from heart rate and HRV on a scale of 1–99: up to 30 relaxed, up to 60 normal, up to 80 raised, above 80 high.' },
-  strength: { title: 'Body energy', unit: '%', color: C.strength, min: 0, max: 100, about: 'An estimate of your energy reserve computed by the band: sleep refills it, strain and stress drain it.' },
-  temp: { title: 'Skin temperature', unit: '°C', color: C.temp, spot: 'temp', about: 'Skin temperature at the wrist, measured at night. It is lower than body temperature and changes with the surroundings, so the difference from your usual value says more than the number itself.' },
+const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?: TimingKind; min?: number; max?: number; about: string }> = {
+  hr: { title: 'Heart rate', unit: 'bpm', spot: 'hr', timing: 'hr', about: 'The band measures heart rate by itself at the set interval.' },
+  hrv: { title: 'HRV', unit: 'ms', spot: 'hrv', timing: 'hrv', about: 'Heart rate variability is how much the time between heartbeats varies. A higher value usually means better recovery. Compare it only with your own earlier values.' },
+  spo2: { title: 'Blood oxygen', unit: '%', spot: 'spo2', timing: 'spo2', min: 88, max: 100, about: 'Blood oxygen saturation (SpO2). The band is not a medical device; the values are approximate.' },
+  stress: { title: 'Stress', unit: '', spot: 'stress', timing: 'stress', min: 0, max: 100, about: 'The band estimates stress from heart rate and HRV on a scale of 1–99: up to 30 relaxed, up to 60 normal, up to 80 raised, above 80 high.' },
+  strength: { title: 'Body energy', unit: '%', min: 0, max: 100, about: 'An estimate of your energy reserve computed by the band: sleep refills it, strain and stress drain it.' },
+  temp: { title: 'Skin temperature', unit: '°C', spot: 'temp', about: 'Skin temperature at the wrist, measured at night. It is lower than body temperature and changes with the surroundings, so the difference from your usual value says more than the number itself.' },
 };
 const INTERVALS = [5, 10, 15, 20, 25, 30, 60];
 
@@ -92,7 +92,7 @@ export default function Metric() {
               <Stat label={t('Highest')} value={String(Math.round(st.max * 10) / 10)} />
             </View>
             <View style={{ marginTop: 12 }}>
-              {kind === 'stress' ? <Bars values={halfHours(values)} color={meta.color} max={100} label={t(meta.title)} /> : <Line values={values} color={meta.color} min={meta.min} max={meta.max} label={t(meta.title)} />}
+              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} label={t(meta.title)} />}
             </View>
             {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${dev.deviation > 0 ? '+' : ''}${dev.deviation.toLocaleString(LOCALE)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
             {kind === 'hr' && sum.restingHr ? <Text style={S.dim}>{t('Resting heart rate')}: {sum.restingHr} bpm{d?.restingHr ? '' : ` (${t('estimate from the night')})`}</Text> : null}
@@ -112,7 +112,7 @@ export default function Metric() {
           <Shares parts={[{ label: t('relaxed'), value: sh.relaxed, color: C.teal }, { label: t('normal'), value: sh.normal, color: C.light }, { label: t('raised'), value: sh.medium, color: C.gold }, { label: t('high'), value: sh.high, color: C.coral }]} />
         </Card>
       ) : null}
-      <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={meta.color} label={t('Last 7 days')} /></Card>
+      <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C[kind]} label={t('Last 7 days')} /></Card>
       {meta.spot ? (
         <Card>
           <Text style={S.h2}>{t('Single measurement')}</Text>

@@ -68,7 +68,7 @@ export function Line({ values, color, height = 120, min, max, label, axis = true
 }
 
 const STAGE_ROW: Record<string, number> = { a: 0, r: 1, l: 2, d: 3 };
-const STAGE_COLOR: Record<string, string> = { a: C.awake, r: C.rem, l: C.light, d: C.deep };
+const stageColor = (s: string) => ({ a: C.awake, r: C.rem, l: C.light, d: C.deep })[s];
 
 export function Hypnogram({ start, stages, label }: { start: number; stages: string; label: string }) {
   const total = Math.max(1, stages.length);
@@ -82,7 +82,7 @@ export function Hypnogram({ start, stages, label }: { start: number; stages: str
         {stageRuns(stages).map(([s, n], i) => {
           const px = (at / total) * W;
           at += n;
-          return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={STAGE_COLOR[s]} />;
+          return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={stageColor(s)} />;
         })}
         <SvgText x={0} y={h - 4} fontSize={10} fill={C.faint}>{fmt(start)}</SvgText>
         <SvgText x={W} y={h - 4} fontSize={10} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
@@ -106,7 +106,7 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
           const share = Math.max(0, Math.min(1, it.value ?? 0));
           return (
             <G key={it.label}>
-              <Circle cx={c} cy={c} r={r} fill="none" stroke="#fff" strokeOpacity={0.07} strokeWidth={w} />
+              <Circle cx={c} cy={c} r={r} fill="none" stroke={C.track} strokeWidth={w} />
               {share > 0 ? <Circle cx={c} cy={c} r={r} fill="none" stroke={it.color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${len * share} ${len}`} rotation={-90} origin={`${c}, ${c}`} /> : null}
             </G>
           );
