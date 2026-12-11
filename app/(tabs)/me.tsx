@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -8,6 +9,9 @@ import { t } from '@/src/ui/i18n';
 import { Btn, Card, Item, num, Screen } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
 import { shareText } from '../probe';
+
+// the version this build was made with (app.json), the same on the phone and on the web
+const VERSION = Constants.expoConfig?.version ?? '';
 
 const THEMES: Record<ThemeChoice, [string, string]> = {
   system: ['System', 'Light or dark, as the phone is set'],
@@ -42,6 +46,7 @@ export default function Me() {
         {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>
           : <Btn danger style={{ marginTop: 10 }} label={t('Delete the data on this device')} onPress={() => setSure(true)} />}
       </Card>
+      {VERSION ? <Text style={[S.dim, { textAlign: 'center', marginTop: 12 }]}>{t('MOOP version {v}', { v: VERSION })}</Text> : null}
     </Screen>
   );
 }
