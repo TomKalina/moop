@@ -12,7 +12,8 @@ import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
-import { afterSync } from './health.ts';
+import { afterSync, healthBusy, loadHealth } from './health.ts';
+import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
 export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
 export type TrainingNow = { type: number; state: 'running' | 'paused'; startedAt: number; pausedMs: number; pausedAt?: number; hr: number[]; startSteps: number };
@@ -61,6 +62,11 @@ function scheduleSave() {
   saveTimer = setTimeout(() => { saveTimer = null; void save(); }, 800);
 }
 const PREFIX = 'moop.';
+/** Saves now, without the usual short delay (the background read ends right after). */
+async function flushSave() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (state.ready && !state.demo) await save();
+}
 async function save() {
   const d = state.data;
   const puts: [string, string][] = [];
@@ -215,6 +221,30 @@ export async function connect(all = false): Promise<'ok' | 'scan'> {
     if (!/cancel|chooser/i.test(message)) set({ error: message === 'no-bluetooth' ? 'This browser has no Web Bluetooth. Use Chrome or Edge.' : message });
   }
   return 'ok';
+}
+
+const waitFor = async (ok: () => boolean, ms: number) => { for (const end = Date.now() + ms; !ok() && Date.now() < end;) await new Promise((r) => setTimeout(r, 500)); return ok(); };
+
+/**
+ * One read of the band while the app is not on screen (state/background.native.ts runs it every few hours on Android): loads the
+ * stored data, reconnects the remembered band, reads it, saves, then lets the band go again unless the app was opened meanwhile.
+ * The sync itself hands the data on to Health Connect when that is on.
+ */
+export async function backgroundSync(): Promise<'read' | 'skipped'> {
+  // without a screen the root layout never ran: load the Health Connect choice here
+  await Promise.all([init(), loadHealth()]);
+  const id = state.data.band.id;
+  if (state.demo || !id || id === 'sim') return 'skipped';
+  // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
+  const before = state.data.band.lastSync;
+  if (state.conn === 'on') void sync('full');
+  else if (state.conn === 'off') await autoConnect();
+  if (!(await waitFor(() => state.conn !== 'connecting', 30_000)) || state.conn === 'off') return 'skipped';
+  await waitFor(() => state.data.band.lastSync !== before || state.conn === 'off', 180_000);
+  await waitFor(() => !healthBusy(), 60_000);
+  await flushSave();
+  if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
+  return 'read';
 }
 
 /** Reconnects to the remembered band where the platform allows it without asking. False when it does not. */
@@ -433,6 +463,14 @@ export const today = () => dayKey(Date.now());
 export function exportData(): string {
   const { band: b, ...rest } = state.data;
   return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'moop', band: { ...b, silent: undefined }, ...rest }, null, 1);
+}
+
+/** Adds what a backup holds and this device lacks (data/backup.ts); throws BackupError for a file that is not a MOOP backup. */
+export function restoreBackup(text: string) {
+  if (state.demo) throw new BackupError('The demo cannot restore a backup.');
+  const backup = parseBackup(text, Date.now());
+  update((d) => mergeBackup(d, backup));
+  return Object.keys(state.data.days).length;
 }
 
 export async function deleteAllData() {

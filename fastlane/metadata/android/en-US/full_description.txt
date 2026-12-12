@@ -1,6 +1,6 @@
 MOOP is an offline companion app for screenless MoYoung fitness bands, such as the WOWME Vital and its sister models.
 
-It talks to your band directly over Bluetooth and keeps everything on your phone. No account, no cloud, no subscription. MOOP makes no network request at all.
+It talks to your band directly over Bluetooth and keeps everything on your phone. No account, no cloud, no subscription. MOOP makes no network request, except the optional AI assistant, which only works with your own key and sends a summary only when you tap.
 
 WHAT YOU GET
 • Today: rings of recovery, sleep and activity
@@ -11,7 +11,9 @@ WHAT YOU GET
 • Alarms, heart rate alert, move reminder, find the band
 • Survey of functions: see what your band's firmware really knows
 • Export all your data any time
-• English, Czech and Hindi
+• Trends over 7, 30 and 90 days, and an optional AI assistant with your own key
+• Health Connect, background reading and backup
+• English, Czech, German, Polish, Spanish and Hindi
 
 COMPATIBLE BANDS
 An open-source alternative to the Da Halo app. Tested with the WOWME Vital (Alza). The following bands use the same hardware and the same protocol, so they should work too, but have not been tested yet:

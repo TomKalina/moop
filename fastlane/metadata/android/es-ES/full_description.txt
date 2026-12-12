@@ -1,0 +1,29 @@
+MOOP es una app offline para pulseras de actividad MoYoung sin pantalla, como la WOWME Vital y sus modelos hermanos.
+
+Se comunica con tu pulsera directamente por Bluetooth y guarda todo en tu teléfono. Sin cuenta, sin nube, sin suscripción. MOOP no hace ninguna petición de red, salvo el asistente de IA opcional, que solo funciona con tu propia clave y envía un resumen solo cuando tocas.
+
+QUÉ OBTIENES
+• Hoy: anillos de recuperación, sueño y actividad
+• Fases del sueño, puntuación, eficiencia y siestas
+• Frecuencia cardíaca, HRV y oxígeno en sangre con gráficos diarios
+• Temperatura de la piel cada noche, frente a tu propia referencia
+• Entrenamientos con zonas de frecuencia cardíaca
+• Alarmas, alerta de frecuencia cardíaca, recordatorio de movimiento, buscar la pulsera
+• Análisis de funciones: mira lo que el firmware de tu pulsera sabe hacer de verdad
+• Exporta todos tus datos cuando quieras
+• Tendencias de 7, 30 y 90 días y un asistente de IA opcional con tu propia clave
+• Health Connect, lectura en segundo plano y copia de seguridad
+• Español, inglés, checo, alemán, polaco e hindi
+
+PULSERAS COMPATIBLES
+Una alternativa de código abierto a la app Da Halo. Probada con la WOWME Vital (Alza). Las siguientes pulseras usan el mismo hardware y el mismo protocolo, así que también deberían funcionar, pero aún no se han probado:
+Zebronics Zeb-Fit S3 y S4, URBAN ARC Pro, ARC Go y ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 y B23.
+Lista completa de más de 100 modelos: moop.kaln.cz/devices
+
+ANTES DE CONECTAR
+Primero fuerza la detención de la app del fabricante: retiene la pulsera y nada más puede conectarse a ella.
+
+CÓDIGO ABIERTO
+El código y la documentación del protocolo son públicos: github.com/TomKalina/moop
+
+MOOP es un proyecto independiente. No tiene relación con MoYoung ni con ningún vendedor de estas pulseras. No es un dispositivo médico: todos los valores son aproximados y no son consejo médico.

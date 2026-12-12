@@ -1,0 +1,57 @@
+// Reading a backup (the JSON of Me → Export) back in. Pure, so the tests run it under node. A backup is merged into what the app
+// holds, never replaces it: the band keeps only about a week, so the phone may hold days the backup lacks and the other way round.
+import { type Data, emptyData, migrate, prune } from './model.ts';
+
+export class BackupError extends Error {}
+
+/** The data in a backup file, brought to the current layout; throws BackupError if the text is not a MOOP backup. */
+export function parseBackup(text: string, now: number): Data {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new BackupError('This is not a MOOP backup (not JSON).');
+  }
+  const o = raw as Partial<Data> & { app?: string };
+  if (!o || typeof o !== 'object' || o.app !== 'moop' || typeof o.days !== 'object' || o.days === null) throw new BackupError('This is not a MOOP backup.');
+  const base = emptyData();
+  const data: Data = {
+    ...base,
+    days: o.days,
+    sleep: Array.isArray(o.sleep) ? o.sleep : [],
+    spots: Array.isArray(o.spots) ? o.spots : [],
+    workouts: Array.isArray(o.workouts) ? o.workouts : [],
+    tags: o.tags && typeof o.tags === 'object' ? o.tags : {},
+    band: { ...base.band, ...(o.band ?? {}), timing: o.band?.timing ?? {}, silent: {} },
+    profile: o.profile ? { ...base.profile, ...o.profile } : base.profile,
+    goals: o.goals ? { ...base.goals, ...o.goals } : base.goals,
+    managed: o.managed,
+    schema: o.schema ?? 1,
+  };
+  return migrate(prune(data, now));
+}
+
+const byStart = <T extends { start: number }>(a: T[], b: T[]) => [...new Map([...a, ...b].map((x) => [x.start, x])).values()].sort((x, y) => x.start - y.start);
+
+/**
+ * `current` with everything of `backup` it lacks. A day both hold keeps the one read later from the band; sleep, workouts and
+ * measurements are joined by their start. Profile and goals come from the backup only while this phone still has the defaults.
+ */
+export function mergeBackup(current: Data, backup: Data): Data {
+  const days = { ...backup.days };
+  for (const [k, d] of Object.entries(current.days)) {
+    const b = days[k];
+    if (!b || (d.syncedAt ?? 0) >= (b.syncedAt ?? 0)) days[k] = d;
+  }
+  return {
+    ...current,
+    days,
+    sleep: byStart(backup.sleep, current.sleep),
+    workouts: byStart(backup.workouts, current.workouts),
+    spots: [...new Map([...backup.spots, ...current.spots].map((s) => [`${s.kind}@${s.at}`, s])).values()].sort((a, b) => a.at - b.at),
+    tags: { ...backup.tags, ...current.tags },
+    profile: current.managed ? current.profile : backup.profile,
+    goals: current.managed ? current.goals : backup.goals,
+    managed: current.managed || backup.managed,
+  };
+}

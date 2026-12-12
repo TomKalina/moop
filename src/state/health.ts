@@ -59,6 +59,9 @@ export async function enableHealth(data: Data) {
 /** Stops sending. What is already in Health Connect stays there; the owner deletes it in Health Connect. */
 export const disableHealth = () => set({ on: false, error: undefined });
 
+/** True while records are being written (a background read waits for it before the app is put away). */
+export const healthBusy = () => state.busy;
+
 /** Called by the store after each read of the band. */
 export function afterSync(data: Data) {
   if (state.on) void sendToHealth(data);

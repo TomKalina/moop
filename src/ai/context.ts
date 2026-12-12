@@ -1,0 +1,62 @@
+// What the optional AI assistant sends to the owner's own AI provider: a short plain-text summary of the last two weeks, built
+// here so the owner can read exactly what leaves the phone before sending it. No band name, address or firmware, no exact birth
+// date (only the age). Pure, so the tests run it under node.
+import { addDays, type Data } from '../data/model.ts';
+import { insights, valueOf } from '../data/trends.ts';
+
+const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hindi', de: 'German', pl: 'Polish', es: 'Spanish' };
+
+const SPORT_GROUPS: Record<number, string> = { 0: 'walk', 1: 'run', 2: 'cycling', 8: 'hike', 12: 'yoga', 13: 'fitness', 65: 'strength', 251: 'run', 252: 'walk' };
+
+export type AiTask = 'day' | 'week' | 'question';
+
+/** The instructions for the model: what it is, what it must not do, the language to answer in. */
+export function systemPrompt(lang: string): string {
+  return [
+    'You are a calm, practical coach inside MOOP, an app that reads a screenless fitness band (MoYoung / WOWME Vital).',
+    'You get a summary of the owner\'s data. Base every statement on it; say so when the data is too thin.',
+    'You are not a doctor: no diagnoses, no medication advice. If something looks worrying (very high resting heart rate, a warm',
+    'night with low HRV for several days, very short sleep for a long time), suggest seeing a doctor in one sentence, without alarm.',
+    'The band\'s values are approximate. Keep answers short: at most about 150 words, plain sentences, no tables, no headings.',
+    `Answer in ${LANGUAGE[lang] ?? 'English'}.`,
+  ].join(' ');
+}
+
+const fmt = (v: number | null, digits = 0) => (v === null ? '-' : v.toFixed(digits));
+
+/** The data summary sent with each question: profile, 14 days one per line, the remarks MOOP computed, recent workouts. */
+export function dataSummary(data: Data, today: string, now: number): string {
+  const p = data.profile;
+  const age = new Date(now).getFullYear() - p.birthYear;
+  const lines = [
+    `Owner: ${p.male ? 'man' : 'woman'}, ${age} years, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ' (app defaults, maybe not real)'}.`,
+    `Daily goals: ${data.goals.steps} steps, ${data.goals.kcal} kcal, ${data.goals.minutes} active min.`,
+    'Last 14 days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C):',
+  ];
+  for (let i = 13; i >= 0; i--) {
+    const key = addDays(today, -i);
+    const v = (m: Parameters<typeof valueOf>[2]) => valueOf(data, key, m);
+    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)}`);
+  }
+  const notes = insights(data, today);
+  if (notes.length) {
+    lines.push('Remarks MOOP computed:');
+    for (const n of notes) lines.push(`- ${n.text.replace(/\{(\w+)\}/g, (_, k: string) => String(n.vars[k] ?? ''))}`);
+  }
+  const from = now - 14 * 86_400_000;
+  const workouts = data.workouts.filter((w) => w.start >= from).slice(-10);
+  if (workouts.length) {
+    lines.push('Workouts in the last 14 days:');
+    for (const w of workouts) lines.push(`- ${new Date(w.start).toISOString().slice(0, 10)} ${SPORT_GROUPS[w.type] ?? 'workout'} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}`);
+  }
+  return lines.join('\n');
+}
+
+/** The user message for a task: the summary and what to do with it. */
+export function userPrompt(task: AiTask, summary: string, question = ''): string {
+  const ask =
+    task === 'day' ? 'Give me today\'s short report: how I slept and recovered, and one concrete tip for today.'
+    : task === 'week' ? 'Give me a short report on the last 7 days against the week before: what improved, what got worse, and two concrete tips.'
+    : question.trim();
+  return `${summary}\n\n${ask}`;
+}

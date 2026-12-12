@@ -1,0 +1,29 @@
+MOOP to aplikacja offline do opasek fitness MoYoung bez ekranu, takich jak WOWME Vital i pokrewne modele.
+
+Komunikuje się z opaską bezpośrednio przez Bluetooth i przechowuje wszystko na telefonie. Bez konta, bez chmury, bez subskrypcji. MOOP nie wysyła żadnych zapytań do sieci, poza opcjonalnym asystentem AI, który działa tylko z twoim własnym kluczem i wysyła podsumowanie tylko po dotknięciu.
+
+CO DOSTAJESZ
+• Dziś: pierścienie regeneracji, snu i aktywności
+• Fazy snu, wynik, wydajność i drzemki
+• Tętno, HRV i tlen we krwi z wykresami dziennymi
+• Temperatura skóry każdej nocy, w porównaniu z twoją normą
+• Treningi ze strefami tętna
+• Alarmy, alert tętna, przypomnienie o ruchu, szukanie opaski
+• Przegląd funkcji: zobacz, co naprawdę potrafi oprogramowanie twojej opaski
+• Eksport wszystkich danych w dowolnej chwili
+• Trendy z 7, 30 i 90 dni oraz opcjonalny asystent AI z twoim własnym kluczem
+• Health Connect, odczyt w tle i kopia zapasowa
+• Polski, angielski, czeski, niemiecki, hiszpański i hindi
+
+ZGODNE OPASKI
+Otwartoźródłowa alternatywa dla aplikacji Da Halo. Testowana z WOWME Vital (Alza). Poniższe opaski mają ten sam sprzęt i ten sam protokół, więc też powinny działać, ale nie zostały jeszcze przetestowane:
+Zebronics Zeb-Fit S3 i S4, URBAN ARC Pro, ARC Go i ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 i B23.
+Pełna lista ponad 100 modeli: moop.kaln.cz/devices
+
+PRZED POŁĄCZENIEM
+Najpierw wymuś zatrzymanie aplikacji producenta: trzyma ona opaskę i nic innego nie może się z nią połączyć.
+
+OTWARTE ŹRÓDŁO
+Kod i dokumentacja protokołu są publiczne: github.com/TomKalina/moop
+
+MOOP to niezależny projekt. Nie jest powiązany z firmą MoYoung ani żadnym sprzedawcą tych opasek. Nie jest wyrobem medycznym: wszystkie wartości są przybliżone i nie stanowią porady medycznej.

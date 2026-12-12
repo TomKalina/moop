@@ -1,1 +1,1 @@
-Health Connect teď data opravdu zapisuje (0.3.0 skončila chybou). Menu nechává místo pro spodní lištu telefonu a je čitelnější.
+Novinky: trendy za 7, 30 a 90 dní s postřehy na záložce Dnes; načítání na pozadí každých pár hodin; záloha a obnovení; průvodce prvním spuštěním; němčina, polština a španělština; volitelný AI asistent s vlastním klíčem (OpenRouter a další).

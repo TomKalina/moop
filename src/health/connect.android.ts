@@ -1,4 +1,5 @@
-// Health Connect on Android (react-native-health-connect); the browser and iOS have connect.ts with the same exports.
+// Health Connect on Android (react-native-health-connect); iOS has connect.ios.ts (Apple Health), the browser connect.ts, with the
+// same exports.
 import { Platform } from 'react-native';
 import {
   getGrantedPermissions, getSdkStatus, initialize, insertRecords, openHealthConnectSettings, requestPermission, SdkAvailabilityStatus,
@@ -10,6 +11,7 @@ import { HEALTH_TYPES, type HealthType } from './records.ts';
 export type HealthStatus = 'ok' | 'missing' | 'update';
 
 export const healthAvailable = Platform.OS === 'android';
+export const healthName = 'Health Connect';
 
 /** Whether Health Connect is on the phone (built in since Android 14, an app from Google Play before). */
 export async function healthStatus(): Promise<HealthStatus> {
