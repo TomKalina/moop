@@ -13,7 +13,7 @@ const CODE = `  ${MARK}
     Thread.setDefaultUncaughtExceptionHandler { thread, error ->
       try {
         crashFile.writeText(
-          "${'$'}{java.util.Date()}\\nAndroid ${'$'}{android.os.Build.VERSION.RELEASE} (SDK ${'$'}{android.os.Build.VERSION.SDK_INT}), ${'$'}{android.os.Build.MANUFACTURER} ${'$'}{android.os.Build.MODEL}, thread ${'$'}{thread.name}\\n\\n" +
+          "MOOP ${'$'}{BuildConfig.VERSION_NAME} (${'$'}{BuildConfig.VERSION_CODE}) crashed ${'$'}{java.util.Date()}\\nAndroid ${'$'}{android.os.Build.VERSION.RELEASE} (SDK ${'$'}{android.os.Build.VERSION.SDK_INT}), ${'$'}{android.os.Build.MANUFACTURER} ${'$'}{android.os.Build.MODEL}, thread ${'$'}{thread.name}\\n\\n" +
             android.util.Log.getStackTraceString(error)
         )
       } catch (_: Throwable) {}

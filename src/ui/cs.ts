@@ -423,4 +423,6 @@ export const cs: Record<string, string> = {
   "Share the report": "Sdílet hlášení",
   "Done. Close MOOP and open it again.": "Hotovo. Zavřete MOOP a znovu ho otevřete.",
   "Delete the report and continue": "Smazat hlášení a pokračovat",
+  "Copy the report": "Zkopírovat hlášení",
+  "Copied": "Zkopírováno",
 };

@@ -423,4 +423,6 @@ export const hi: Record<string, string> = {
   "Share the report": "रिपोर्ट शेयर करें",
   "Done. Close MOOP and open it again.": "हो गया। MOOP बंद करके फिर से खोलें।",
   "Delete the report and continue": "रिपोर्ट हटाएँ और जारी रखें",
+  "Copy the report": "रिपोर्ट कॉपी करें",
+  "Copied": "कॉपी हो गया",
 };
