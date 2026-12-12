@@ -466,7 +466,7 @@ export const es: Record<string, string> = {
   "score {n}": "puntuación {n}",
   "Good morning": "Buenos días",
   "Widget: hold your finger on the home screen → Widgets → MOOP.": "Widget: mantén el dedo en la pantalla de inicio → Widgets → MOOP.",
-  "The band's own app (for the WOWME Vital it is Da Halo) holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. That only closes it; nothing is deleted.": "La app propia de la pulsera (para la WOWME Vital es Da Halo) retiene la pulsera y entonces nada más puede conectarse. En Android: Ajustes → Aplicaciones → Da Halo → Forzar detención. Eso solo la cierra; no se borra nada.",
+  "The band's own app (Da Halo for the WOWME Vital, or the app of your band's brand) holds the band, and then nothing else can reach it. On Android: Settings → Apps → that app → Force stop. That only closes it; nothing is deleted.": "La app propia de la pulsera (Da Halo para la WOWME Vital, o la app de la marca de tu pulsera) retiene la pulsera y entonces nada más puede conectarse. En Android: Ajustes → Aplicaciones → esa app → Forzar detención. Eso solo la cierra; no se borra nada.",
   "Reading the band": "Leyendo la pulsera",
   "Demo: the file holds made-up data.": "Demo: el archivo contiene datos inventados.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "El archivo de copia {file} está listo. Guárdalo en Drive o envíatelo por correo; en el teléfono nuevo abre Yo → Restaurar desde una copia.",

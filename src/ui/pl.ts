@@ -466,7 +466,7 @@ export const pl: Record<string, string> = {
   "score {n}": "wynik {n}",
   "Good morning": "Dzień dobry",
   "Widget: hold your finger on the home screen → Widgets → MOOP.": "Widżet: przytrzymaj palec na ekranie głównym → Widżety → MOOP.",
-  "The band's own app (for the WOWME Vital it is Da Halo) holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. That only closes it; nothing is deleted.": "Aplikacja producenta opaski (dla WOWME Vital to Da Halo) trzyma opaskę i wtedy nic innego się do niej nie dostanie. Na Androidzie: Ustawienia → Aplikacje → Da Halo → Wymuś zatrzymanie. To tylko ją zamyka; nic nie jest usuwane.",
+  "The band's own app (Da Halo for the WOWME Vital, or the app of your band's brand) holds the band, and then nothing else can reach it. On Android: Settings → Apps → that app → Force stop. That only closes it; nothing is deleted.": "Aplikacja opaski (Da Halo dla WOWME Vital albo aplikacja marki twojej opaski) trzyma opaskę i wtedy nic innego się do niej nie dostanie. Na Androidzie: Ustawienia → Aplikacje → ta aplikacja → Wymuś zatrzymanie. To tylko ją zamyka; nic nie jest usuwane.",
   "Reading the band": "Odczyt opaski",
   "Demo: the file holds made-up data.": "Demo: plik zawiera zmyślone dane.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Plik kopii {file} jest gotowy. Zapisz go na Dysku lub wyślij sobie e-mailem; na nowym telefonie otwórz Ja → Przywróć z kopii.",

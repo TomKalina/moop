@@ -87,12 +87,16 @@ function usualTemp(days: Day[], date: string): number | null {
   return last.length >= 3 ? Math.round((last.reduce((a, b) => a + b, 0) / last.length) * 100) / 100 : null;
 }
 
-/** Everything of the last `days` days, as Health Connect records of the given types. */
-export function healthRecords(data: Data, now: number, allowed: readonly HealthType[], days = 7): HealthConnectRecord[] {
+/**
+ * Everything of the last `days` days, as Health Connect records of the given types. With `changedAfter`, only the days read from
+ * the band since then (and the sleep and workouts of the last day before it): after each read that is today, not a whole week of
+ * thousands of records.
+ */
+export function healthRecords(data: Data, now: number, allowed: readonly HealthType[], days = 7, changedAfter?: number): HealthConnectRecord[] {
   const c: Context = { version: Math.floor(now / 1000), device: { manufacturer: 'MoYoung', model: data.band.name ?? 'band', type: FITNESS_BAND } };
   const all = Object.values(data.days).sort((a, b) => a.date.localeCompare(b.date));
-  const out = recentDays(data, now, days).flatMap((d) => dayRecords(d, c, usualTemp(all, d.date), now));
-  const from = now - days * 24 * 3_600_000;
+  const out = recentDays(data, now, days).filter((d) => !changedAfter || (d.syncedAt ?? 0) > changedAfter).flatMap((d) => dayRecords(d, c, usualTemp(all, d.date), now));
+  const from = Math.max(now - days * 24 * 3_600_000, changedAfter ? changedAfter - 24 * 3_600_000 : 0);
   for (const s of data.sleep) {
     if (s.end < from || s.end <= s.start) continue;
     const stages: { startTime: string; endTime: string; stage: number }[] = [];

@@ -48,14 +48,14 @@ const emit = () => listeners.forEach((fn) => fn());
 let emitTimer: ReturnType<typeof setTimeout> | null = null;
 /**
  * A sync folds hundreds of replies into the data, one by one; redrawing the screens after each of them froze the phone. While a
- * sync runs, changes of the data and of its progress reach the screens at most every 300 ms; anything else (connection, errors,
+ * sync runs, changes of the data and of its progress reach the screens at most once a second; anything else (connection, errors,
  * a measurement, live heart rate) and the end of the sync at once.
  */
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
   const progressOnly = state.sync !== null && Object.keys(patch).every((k) => k === 'data' || k === 'sync');
   if (progressOnly) {
-    emitTimer ??= setTimeout(() => { emitTimer = null; emit(); }, 300);
+    emitTimer ??= setTimeout(() => { emitTimer = null; emit(); }, 1000);
   } else {
     if (emitTimer) { clearTimeout(emitTimer); emitTimer = null; }
     emit();
@@ -83,6 +83,7 @@ async function flushSave() {
   if (state.ready && !state.demo) await save();
 }
 async function save() {
+  const t0 = Date.now();
   const d = state.data;
   const puts: [string, string][] = [];
   const deletes: string[] = [];
@@ -93,6 +94,8 @@ async function save() {
   try {
     if (puts.length) await AsyncStorage.multiSet(puts);
     if (deletes.length) await AsyncStorage.multiRemove(deletes);
+    // the save runs on the same thread as the screens: a slow one is worth seeing in the log
+    if (Date.now() - t0 > 150) note(`saving ${puts.length} items took ${Date.now() - t0} ms`);
   } catch (e) {
     console.warn('save failed', e);
   }
@@ -325,6 +328,7 @@ export async function sync(mode: SyncMode = 'full') {
   if (!b || state.sync || state.probe.running) return;
   stopSync = false;
   set({ sync: { done: 0, total: 1, label: 'Starting' }, error: null });
+  const started = Date.now();
   try {
     await syncBand(b, {
       data: () => state.data,
@@ -342,6 +346,7 @@ export async function sync(mode: SyncMode = 'full') {
     set({ error: e instanceof Error ? e.message : String(e) });
   } finally {
     set({ sync: null });
+    note(`read took ${Date.now() - started} ms`);
   }
 }
 

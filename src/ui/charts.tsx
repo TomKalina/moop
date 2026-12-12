@@ -1,6 +1,6 @@
 // Charts in react-native-svg, the same on the phone and on the web: bars per half-hour, a line of 5-minute values, the night's
 // stages, the three rings of the day, a week of bars.
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Platform, Text, View } from 'react-native';
 import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -17,7 +17,7 @@ const Axis = ({ y }: { y: number }) => (
 );
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
 
-export function Bars({ values, color, height = 110, max, label, axis = true }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean }) {
+function BarsView({ values, color, height = 110, max, label, axis = true }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean }) {
   const top = Math.max(max ?? 0, ...values, 1);
   const bw = W / values.length;
   const H = axis ? height - 16 : height - 2;
@@ -32,7 +32,7 @@ export function Bars({ values, color, height = 110, max, label, axis = true }: {
   );
 }
 
-export function Line({ values, color, height = 120, min, max, label, axis = true, decimals = 0 }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number }) {
+function LineView({ values, color, height = 120, min, max, label, axis = true, decimals = 0 }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number }) {
   const real = values.filter((v) => v > 0);
   const lo = Math.min(min ?? Infinity, ...real);
   const hi = Math.max(max ?? -Infinity, ...real);
@@ -73,7 +73,7 @@ export function Line({ values, color, height = 120, min, max, label, axis = true
 const STAGE_ROW: Record<string, number> = { a: 0, r: 1, l: 2, d: 3 };
 const stageColor = (s: string) => ({ a: C.awake, r: C.rem, l: C.light, d: C.deep })[s];
 
-export function Hypnogram({ start, stages, label }: { start: number; stages: string; label: string }) {
+function HypnogramView({ start, stages, label }: { start: number; stages: string; label: string }) {
   const total = Math.max(1, stages.length);
   const rowH = 22;
   let at = 0;
@@ -160,3 +160,9 @@ export function Shares({ parts, legendOnly }: { parts: { label: string; value: n
     </View>
   );
 }
+
+// A chart redraws only when its own props change (a day's arrays keep their identity until that day is read again), so a
+// screen that rerenders during a sync does not repaint hundreds of SVG points it already shows.
+export const Bars = memo(BarsView);
+export const Line = memo(LineView);
+export const Hypnogram = memo(HypnogramView);

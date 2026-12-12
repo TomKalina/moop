@@ -59,3 +59,11 @@ test('without 3 earlier days there is no usual temperature and no temperature re
   delete d.days['2026-12-07'];
   assert.equal(healthRecords(d, NOW, ['SkinTemperature'], 0.5).length, 0);
 });
+
+test('after a send only the days read since go again', () => {
+  const d = data();
+  for (const k of ['2026-12-07', '2026-12-08', '2026-12-09']) d.days[k].syncedAt = NOW - 2 * 3_600_000;
+  d.days['2026-12-10'].syncedAt = NOW;
+  const r = healthRecords(d, NOW, ['HeartRate', 'Steps'], 7, NOW - 3_600_000);
+  assert.deepEqual([...new Set(r.map((x) => x.metadata.clientRecordId.split('-').slice(1, 5).join('-')))].sort(), ['hr-2026-12-10', 'steps-2026-12-10']);
+});

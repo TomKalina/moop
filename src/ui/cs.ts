@@ -466,7 +466,7 @@ export const cs: Record<string, string> = {
   "score {n}": "skóre {n}",
   "Good morning": "Dobré ráno",
   "Widget: hold your finger on the home screen → Widgets → MOOP.": "Widget: podržte prst na ploše → Widgety → MOOP.",
-  "The band's own app (for the WOWME Vital it is Da Halo) holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. That only closes it; nothing is deleted.": "Vlastní aplikace náramku (u WOWME Vital je to Da Halo) náramek drží a pak se k němu nic jiného nedostane. Na Androidu: Nastavení → Aplikace → Da Halo → Vynutit ukončení. Tím se jen zavře, nic se nesmaže.",
+  "The band's own app (Da Halo for the WOWME Vital, or the app of your band's brand) holds the band, and then nothing else can reach it. On Android: Settings → Apps → that app → Force stop. That only closes it; nothing is deleted.": "Vlastní aplikace náramku (Da Halo u WOWME Vital, nebo aplikace značky vašeho náramku) náramek drží a pak se k němu nic jiného nedostane. Na Androidu: Nastavení → Aplikace → ta aplikace → Vynutit ukončení. Tím se jen zavře, nic se nesmaže.",
   "Reading the band": "Načítám náramek",
   "Demo: the file holds made-up data.": "Ukázka: soubor obsahuje vymyšlená data.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Soubor zálohy {file} je připravený. Uložte si ho na Disk nebo pošlete sobě e-mailem; v novém telefonu otevřete Já → Obnovit ze zálohy.",

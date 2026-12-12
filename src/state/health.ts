@@ -8,7 +8,7 @@ import { askHealth, grantedHealth, healthAvailable, healthStatus, writeHealth } 
 import { healthRecords } from '../health/records.ts';
 
 /** `refused`: the record types Health Connect did not take at the last send. */
-export type HealthState = { on: boolean; busy: boolean; lastAt?: number; lastCount?: number; error?: string; refused?: string[] };
+export type HealthState = { on: boolean; busy: boolean; lastAt?: number; lastCount?: number; lastMs?: number; error?: string; refused?: string[] };
 
 const KEY = 'moop-health';
 let state: HealthState = { on: false, busy: false };
@@ -27,15 +27,16 @@ export const useHealth = () => useSyncExternalStore((fn) => { listeners.add(fn);
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Writes the last week to Health Connect, only the types the owner allowed. */
-export async function sendToHealth(data: Data) {
+/** Writes to Health Connect, only the types the owner allowed: what changed since the last send, or the whole week (`full`). */
+export async function sendToHealth(data: Data, full = false) {
   if (!healthAvailable || state.busy) return;
   set({ busy: true, error: undefined, refused: undefined });
   try {
     const types = await grantedHealth();
     if (!types.length) { set({ busy: false, error: 'Health Connect has no permission from MOOP. Turn it on again.' }); return; }
-    const { written, failed } = await writeHealth(healthRecords(data, Date.now(), types));
-    set({ busy: false, lastAt: Date.now(), lastCount: written, refused: failed.length ? failed : undefined });
+    const t0 = Date.now();
+    const { written, failed } = await writeHealth(healthRecords(data, t0, types, 7, full ? undefined : state.lastAt));
+    set({ busy: false, lastAt: t0, lastCount: written, lastMs: Date.now() - t0, refused: failed.length ? failed : undefined });
   } catch (e) {
     set({ busy: false, error: message(e) });
   }
@@ -50,7 +51,7 @@ export async function enableHealth(data: Data) {
     const types = await askHealth();
     if (!types.length) { set({ on: false, error: 'No permission was given, so nothing is sent.' }); return; }
     set({ on: true, error: undefined });
-    await sendToHealth(data);
+    await sendToHealth(data, true);
   } catch (e) {
     set({ error: message(e) });
   }
