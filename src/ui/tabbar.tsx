@@ -4,6 +4,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { Icon, type IconName } from './icons.tsx';
+import { tick } from './haptics.ts';
 import { C } from './theme.ts';
 
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -16,7 +17,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           const title = descriptors[route.key].options.title ?? route.name;
           const press = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !e.defaultPrevented) navigateToTab(route.key);
+            if (!focused && !e.defaultPrevented) { tick(); navigateToTab(route.key); }
           };
           return (
             <Pressable key={route.key} onPress={press} accessibilityRole="tab" aria-selected={focused} accessibilityLabel={title}

@@ -7,7 +7,7 @@ import { addDays, dayKey } from '@/src/data/model';
 import { summarize } from '@/src/data/scores';
 import { Bars, Rings, WeekBars } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
-import { Card, DayNav, km, num, Screen } from '@/src/ui/kit';
+import { Card, DayNav, km, num, Screen, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 export default function Activity() {
@@ -23,7 +23,7 @@ export default function Activity() {
     <Rings size={104} items={[{ value: value / Math.max(1, goal), color, label: unit }]}><Text style={[S.text, { fontWeight: '700' }]}>{text}</Text><Text style={[S.dim, { fontSize: 11 }]}>{unit}</Text></Rings>
   );
   return (
-    <Screen title={t('Activity')} back>
+    <Screen title={t('Activity')} back onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       <DayNav day={day} onChange={setDay} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-around', flexWrap: 'wrap' }}>

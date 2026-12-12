@@ -268,6 +268,12 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   return 'read';
 }
 
+/** Pull to refresh on Today: read the connected band, or reach the remembered one (which then reads itself). */
+export async function refreshBand() {
+  if (state.demo || state.conn === 'on') { if (!state.sync) await sync('light'); return; }
+  if (state.conn === 'off') await connectKnown();
+}
+
 /** Reconnects to the remembered band where the platform allows it without asking. False when it does not. */
 export async function connectKnown(): Promise<boolean> {
   const id = state.data.band.id;

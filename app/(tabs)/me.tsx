@@ -89,7 +89,10 @@ function exportCsv(data: Parameters<typeof daysCsv>[0]) {
 async function backup(demo: boolean, show: (text: string) => void) {
   const file = `moop-backup-${new Date().toISOString().slice(0, 10)}.json`;
   await saveFile(file, exportData());
-  show(`${demo ? `${t('Demo: the file holds made-up data.')} ` : ''}${t('The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file })}`);
+  const where = Platform.OS === 'web'
+    ? t('The browser saved {file} to your downloads. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file })
+    : t('The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file });
+  show(`${demo ? `${t('Demo: the file holds made-up data.')} ` : ''}${where}`);
 }
 
 async function restore(show: (text: string) => void) {

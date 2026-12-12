@@ -1,16 +1,25 @@
 // Shared pieces of the screens: the page frame, cards, buttons, small controls, formatting.
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch as RNSwitch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Switch as RNSwitch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey } from '../data/model.ts';
 import { LOCALE, t } from './i18n.ts';
+import { tick } from './haptics.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { C, S } from './theme.ts';
 
-export function Screen({ title, back, right, children }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode }) {
+/**
+ * `onRefresh`: pulling the screen down runs it (Today reads the band). `onSwipe`: a horizontal swipe goes to the previous (right)
+ * or next (left) day; vertical scrolling wins over it.
+ */
+export function Screen({ title, back, right, children, onRefresh, onSwipe }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const pan = Gesture.Pan().enabled(!!onSwipe).activeOffsetX([-40, 40]).failOffsetY([-20, 20]).runOnJS(true)
+    .onEnd((e) => { if (Math.abs(e.translationX) > 80 && Math.abs(e.velocityX) > 200) { tick(); onSwipe?.(e.translationX > 0 ? -1 : 1); } });
   const error = useApp((s) => s.error);
   const notice = useApp((s) => s.notice);
   const syncing = useApp((s) => s.sync);
@@ -19,7 +28,9 @@ export function Screen({ title, back, right, children }: { title: string; back?:
   return (
     <SafeAreaView style={S.screen} edges={['top', 'left', 'right']}>
       {/* the floating menu sits above the phone's own bottom bar, so the content keeps room for both */}
-      <ScrollView contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled">
+      <GestureDetector gesture={pan}>
+      <ScrollView contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={C.text} colors={[C.violet]} progressBackgroundColor={C.card2} onRefresh={() => { setRefreshing(true); void onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}>
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
             {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable> : null}
@@ -38,6 +49,7 @@ export function Screen({ title, back, right, children }: { title: string; back?:
         {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: C.warnBg }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
       </ScrollView>
+      </GestureDetector>
     </SafeAreaView>
   );
 }
@@ -72,7 +84,7 @@ export function Btn({ label, onPress, primary, danger, disabled, small, style, i
 }
 
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return <RNSwitch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: C.teal, false: C.line }} thumbColor="#fff" />;
+  return <RNSwitch accessibilityLabel={label} value={value} onValueChange={(v) => { tick(); onChange(v); }} disabled={disabled} trackColor={{ true: C.teal, false: C.line }} thumbColor="#fff" />;
 }
 
 export function Seg<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
@@ -81,7 +93,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
+          <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }}
             style={[S.btn, { minHeight: 40, paddingHorizontal: 12 }, on && S.btnPrimary]}>
             <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]}>{o.label}</Text>
           </Pressable>
@@ -120,9 +132,13 @@ export function Stat({ label, value }: { label: string; value: string }) {
   return <View style={S.stat}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
 }
 
-export function DayNav({ day, onChange }: { day: string; onChange: (d: string) => void }) {
+/** The day before (-1) or after (1); never past today. */
+export const stepDay = (day: string, to: -1 | 1) => { const next = addDays(day, to); return next > dayKey(Date.now()) ? day : next; };
+
+/** `night`: the sleep screen, where a day's data is the night before it ("Last night" rather than "Today"). */
+export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
   const today = dayKey(Date.now());
-  const text = day === today ? t('Today') : day === addDays(today, -1) ? t('Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  const text = day === today ? t(night ? 'Last night' : 'Today') : day === addDays(today, -1) ? t(night ? 'The night before' : 'Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <View style={[S.between, { marginVertical: 4 }]}>
       <Btn icon="back" label={t('Previous day')} onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />

@@ -2,6 +2,7 @@ import { type ErrorBoundaryProps, router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ScrollView, Text, useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadTheme, takeReturnTo, useThemeChoice } from '@/src/state/appearance';
@@ -42,9 +43,12 @@ export default function RootLayout() {
     if (back) setTimeout(() => router.navigate(back as never), 0);
   }, [name]);
   return (
-    <SafeAreaProvider key={name}>
-      <StatusBar style={C.dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }} />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider key={name}>
+        <StatusBar style={C.dark ? 'light' : 'dark'} />
+        {/* detail screens slide in from the right, like the rest of the phone */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }} />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

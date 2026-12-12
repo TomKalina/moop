@@ -47,6 +47,7 @@ export default function Trends() {
         const latest = [...s].reverse().find((x) => x.value !== null)?.value ?? null;
         const diff = now !== null && before !== null ? now - before : null;
         const better = diff === null || Math.abs(diff) < 10 ** -meta.decimals ? null : (diff > 0) !== !!meta.lowerIsBetter;
+        const have = s.filter((x) => x.value !== null).length;
         return (
           <Card key={m}>
             <Kicker color={meta.color()}>{t(meta.title)}</Kicker>
@@ -61,6 +62,7 @@ export default function Trends() {
                 {`${diff > 0 ? '+' : ''}${fmt(diff, meta.decimals)} ${meta.unit} ${t('against the {n} days before', { n: days })}`}
               </Text>
             ) : null}
+            {have < days ? <Text style={S.dim}>{t('{n} of {days} days have data so far', { n: have, days })}</Text> : null}
             {meta.line
               ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} label={t(meta.title)} />
               : days === 7

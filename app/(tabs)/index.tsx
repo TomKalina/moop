@@ -4,13 +4,13 @@ import { router } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { connectAny, connectDemo, useApp } from '@/src/state/store';
+import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
 import { dayKey } from '@/src/data/model';
 import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
@@ -46,7 +46,7 @@ export default function Today() {
   const notes = useMemo(() => insights(data, day), [data, day]);
 
   return (
-    <Screen title="MOOP" right={<ConnectionPill />}>
+    <Screen title="MOOP" right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
           <Text style={S.h2}>{t('Getting started')}</Text>

@@ -7,7 +7,7 @@ import { addDays, dayKey } from '@/src/data/model';
 import { CHRONOTYPE, duringSleep, scoreOfDay, sleepGoalHours, sleepOf, stageMinutes } from '@/src/data/scores';
 import { Hypnogram, Rings, Shares, WeekBars } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
-import { Card, clock, DayNav, hm, Screen, Stat } from '@/src/ui/kit';
+import { Card, clock, DayNav, hm, Screen, Stat, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 'Average sleep', poor: 'Poor sleep' } as const;
@@ -24,8 +24,8 @@ export default function Sleep() {
   const ch = data.band.chronotype;
   const val = (v: number | null) => (v === null ? '–' : String(v));
   return (
-    <Screen title={t('Sleep')} back>
-      <DayNav day={day} onChange={setDay} />
+    <Screen title={t('Sleep')} back onSwipe={(to) => setDay((d) => stepDay(d, to))}>
+      <DayNav night day={day} onChange={setDay} />
       {night && m ? (
         <>
           <Card>
@@ -48,11 +48,12 @@ export default function Sleep() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Stat label={t('Heart rate in sleep')} value={val(duringSleep(data, night, 'hr'))} />
             <Stat label={t('HRV in sleep')} value={val(duringSleep(data, night, 'hrv'))} />
-            <Stat label={t('SpO2 in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
+            <Stat label={t('Blood oxygen in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
             <Stat label={t('Fell asleep in')} value={`${score?.latency ?? 0} min`} />
             <Stat label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
             <Stat label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />
           </View>
+          <Text style={[S.dim, { marginTop: 6 }]}>{t('The big number is MOOP\'s own score; the band also gives its own.')}</Text>
         </>
       ) : <Card><Text style={S.dim}>{t('The band has no sleep for this night')}</Text></Card>}
       {naps.length ? (
@@ -62,7 +63,7 @@ export default function Sleep() {
         </Card>
       ) : null}
       <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} label={t('Last 7 nights (hours)')} /></Card>
-      {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')}{ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
+      {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')} ({t(['', 'goes to bed late and wakes late', 'in between', 'goes to bed early and wakes early'][ch.chronotype] ?? '')}){ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
       <Text style={S.dim}>{t('The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band\'s own score is shown separately.')}</Text>
     </Screen>
   );

@@ -1,6 +1,7 @@
 // Charts in react-native-svg, the same on the phone and on the web: bars per half-hour, a line of 5-minute values, the night's
 // stages, the three rings of the day, a week of bars.
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useEffect } from 'react';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Platform, Text, View } from 'react-native';
 import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -94,6 +95,16 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
   );
 }
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/** One ring's filled part; it grows to its share when shown and moves when the value changes. */
+function Arc({ c, r, w, len, share, color }: { c: number; r: number; w: number; len: number; share: number; color: string }) {
+  const shown = useSharedValue(0);
+  useEffect(() => { shown.value = withTiming(share, { duration: 900, easing: Easing.out(Easing.cubic) }); }, [share, shown]);
+  const props = useAnimatedProps(() => ({ strokeDasharray: [len * shown.value, len] }));
+  return <AnimatedCircle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" rotation={-90} origin={`${c}, ${c}`} animatedProps={props} />;
+}
+
 /** Concentric rings from the outside in, each filled to its share (0..1). */
 export function Rings({ items, size = 220, children }: { items: { value: number | null; color: string; label: string }[]; size?: number; children?: ReactNode }) {
   const w = 12;
@@ -110,7 +121,7 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
           return (
             <G key={it.label}>
               <Circle cx={c} cy={c} r={r} fill="none" stroke={C.track} strokeWidth={w} />
-              {share > 0 ? <Circle cx={c} cy={c} r={r} fill="none" stroke={it.color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${len * share} ${len}`} rotation={-90} origin={`${c}, ${c}`} /> : null}
+              {share > 0 ? <Arc c={c} r={r} w={w} len={len} share={share} color={it.color} /> : null}
             </G>
           );
         })}

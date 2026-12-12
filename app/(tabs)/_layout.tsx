@@ -6,7 +6,7 @@ import { C } from '@/src/ui/theme';
 
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg }, animation: 'shift' }}>
       <Tabs.Screen name="index" options={{ title: t('Today') }} />
       <Tabs.Screen name="workouts" options={{ title: t('Workouts') }} />
       <Tabs.Screen name="band" options={{ title: t('Band') }} />

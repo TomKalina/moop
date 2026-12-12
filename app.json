@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -114,7 +114,8 @@
       "./plugins/with-crash-log"
     ],
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "reactCompiler": true
     },
     "icon": "./assets/icon.png",
     "extra": {
