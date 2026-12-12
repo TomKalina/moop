@@ -12,20 +12,20 @@ One code base in **React Native + Expo**: Android, iOS and the web (Chrome and E
 **[moop.kaln.cz](https://moop.kaln.cz)** · **[Google Play](https://play.google.com/store/apps/details?id=cz.kaln.moop)** · **[open the web app](https://app-moop.kaln.cz)** · **[try the demo without a band](https://app-moop.kaln.cz/?demo)**
 
 <p align="center">
-  <img src="docs/assets/today.png" alt="Today: rings of recovery, sleep and activity" width="230">
+  <img src="docs/assets/today.png" alt="Today: rings of recovery, sleep and activity (Dark)" width="230">
   &nbsp;
-  <img src="docs/assets/sleep.png" alt="Sleep stages and score" width="230">
+  <img src="docs/assets/sleep.png" alt="Sleep stages and score (Dark)" width="230">
   &nbsp;
-  <img src="docs/assets/heart-rate.png" alt="Heart rate through the day" width="230">
+  <img src="docs/assets/trends.png" alt="Trends over 7, 30 and 90 days (Light)" width="230">
 </p>
 <p align="center">
-  <img src="docs/assets/workouts.png" alt="Workouts: start one on the band, records with heart rate" width="230">
+  <img src="docs/assets/heart-rate.png" alt="Heart rate through the day (Light)" width="230">
   &nbsp;
-  <img src="docs/assets/band.png" alt="The band: battery, alarms, settings, survey" width="230">
+  <img src="docs/assets/ai.png" alt="Optional AI assistant with your own key (Neon)" width="230">
   &nbsp;
-  <img src="docs/assets/survey.png" alt="Survey of functions: what the band's firmware answers" width="230">
+  <img src="docs/assets/me.png" alt="Colour schemes, backup and CSV export (Light)" width="230">
 </p>
-<p align="center"><sub>Screenshots of the demo mode with a simulated band.</sub></p>
+<p align="center"><sub>Screenshots of the demo mode with a simulated band, in the Dark, Light and Neon schemes.</sub></p>
 
 > **Not affiliated with MoYoung, Alza or any seller of these bands.** MOOP is an independent, unofficial interoperability
 > project. Brand names only identify the hardware it talks to. Use it with a band you own. **MOOP is not a medical device**:

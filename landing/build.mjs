@@ -18,7 +18,7 @@ const T = {
     kicker: 'Open source · offline · free', h1: 'Your band. Your data. Your device.',
     lead: 'MOOP is a companion app for screenless MoYoung fitness bands: the WOWME Vital and its sister models sold under a hundred other names. It talks to the band over Bluetooth and keeps everything on your own device.',
     open: 'Open the app', play: 'Get it on Google Play', demo: 'Try the demo', source: 'Source code',
-    shots: ['Today: recovery, sleep and activity', 'Sleep stages and score', 'Heart rate through the day'],
+    shots: ['Today: recovery, sleep and activity', 'Trends over 30 days', 'Sleep stages and score'],
     why: 'Why MOOP',
     whys: [
       ['No account, no cloud', 'Nothing is uploaded. MOOP has no server and makes no network request (only the optional AI assistant does, with your own key and when you tap). Your heart rate, sleep and temperature stay on your phone or in your browser.'],
@@ -33,15 +33,19 @@ const T = {
       ['Skin temperature', 'Every night, against your own baseline.'],
       ['Workouts', 'Start one on the band, follow it live, review heart rate and zones.'],
       ['Alarms and settings', 'Eight vibration alarms, heart rate alert, move reminder, find the band.'],
-      ['Survey of functions', '84 read-only questions that show what your band\'s firmware really knows.'],
-      ['Export', 'All your data as JSON, any time. Delete everything with one tap.'],
+      ['Trends and remarks', 'Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days, and a note when something moves away from your usual.'],
+      ['Morning summary and widget', 'Recovery and sleep in a notification each morning, a bedtime reminder and a home screen widget, all made on the phone.'],
+      ['Health Connect', 'Send steps, heart rate, HRV, blood oxygen, sleep and workouts to Health Connect on Android, and from there to the apps you choose.'],
+      ['AI assistant, optional', 'With your own key (OpenRouter, free models included): a report of the day or the week, or a question about your data.'],
+      ['Backup and export', 'A backup file to restore on a new phone, CSV for Excel, JSON. Delete everything with one tap.'],
+      ['Four looks, six languages', 'Light, dark, Neon or as the phone is set; English, Czech, German, Polish, Spanish and Hindi.'],
     ],
     priv: 'MOOP and the vendor\'s app',
     privHead: ['', 'MOOP', 'Vendor\'s app'],
     privRows: [
       ['Account', 'none', 'optional, with cloud services'],
-      ['Health data sent to a server', 'never', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
-      ['Permissions on Android', 'nearby devices', 'SMS, contacts, call log, background location, all notifications'],
+      ['Health data sent to a server', 'never by itself; to your own AI provider only if you set one up and tap', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
+      ['Permissions on Android', 'nearby devices; optional: notifications, Health Connect (write only)', 'SMS, contacts, call log, background location, all notifications'],
       ['Skin temperature on the Vital', 'shown', 'hidden'],
       ['Source code', 'open (MIT)', 'closed'],
     ],
@@ -53,7 +57,7 @@ const T = {
       ['Open MOOP in Chrome or Edge', 'On a computer, or on Android, where you can also install the app from Google Play. Safari and Firefox have no Web Bluetooth.'],
       ['Tap Connect', 'Pick your band. The first reading takes about a minute.'],
     ],
-    status: 'Early days', statusText: 'The web app works with a real WOWME Vital. The Android app is on Google Play; the iOS app is written but not yet run on a device. MOOP does not update firmware and does not forward notifications yet.',
+    status: 'Where MOOP stands', statusText: 'The Android app on Google Play and the web app work with a real WOWME Vital, read it in the background and pass the data on to Health Connect. The iOS app (with Apple Health) is written but not published yet. MOOP does not update firmware and does not forward calls and messages to the band yet.',
     foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
     footLinks: [['Privacy policy', '/privacy/'], ['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy notes', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -63,7 +67,7 @@ const T = {
     kicker: 'Otevřený kód · bez internetu · zdarma', h1: 'Váš náramek. Vaše data. Vaše zařízení.',
     lead: 'MOOP je aplikace pro náramky MoYoung bez displeje: WOWME Vital z Alzy a jeho sesterské modely prodávané pod stovkou dalších názvů. S náramkem mluví přes Bluetooth a všechno nechává ve vašem zařízení.',
     open: 'Otevřít aplikaci', play: 'Stáhnout z Google Play', demo: 'Zkusit ukázku', source: 'Zdrojový kód',
-    shots: ['Dnes: zotavení, spánek a aktivita', 'Fáze spánku a skóre', 'Tep během dne'],
+    shots: ['Dnes: zotavení, spánek a aktivita', 'Trendy za 30 dní', 'Fáze spánku a skóre'],
     why: 'Proč MOOP',
     whys: [
       ['Bez účtu, bez cloudu', 'Nic se nikam neposílá. MOOP nemá server a nedělá žádný síťový dotaz (jen volitelný AI asistent, s vaším vlastním klíčem a když klepnete). Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči.'],
@@ -78,15 +82,19 @@ const T = {
       ['Teplota kůže', 'Každou noc, proti vašemu vlastnímu průměru.'],
       ['Cvičení', 'Spusťte ho na náramku, sledujte živě a projděte si tep a zóny.'],
       ['Budíky a nastavení', 'Osm budíků vibrací, upozornění na tep, připomenutí pohybu, hledání náramku.'],
-      ['Průzkum funkcí', '84 dotazů, které nic nemění a ukážou, co firmware vašeho náramku opravdu umí.'],
-      ['Export', 'Všechna data jako JSON, kdykoli. Smazání všeho jedním klepnutím.'],
+      ['Trendy a postřehy', 'Spánek, klidový tep, HRV, kroky a teplota za 7, 30 a 90 dní a upozornění, když se něco vzdálí od vašeho obvyklého.'],
+      ['Ranní souhrn a widget', 'Každé ráno zotavení a spánek v oznámení, připomenutí večerky a widget na plochu, vše vzniká v telefonu.'],
+      ['Health Connect', 'Kroky, tep, HRV, okysličení, spánek a cvičení do Health Connect na Androidu a odtud do aplikací, které vyberete.'],
+      ['AI asistent, volitelný', 'S vlastním klíčem (OpenRouter, i bezplatné modely): zpráva za den nebo týden, nebo otázka k vašim datům.'],
+      ['Záloha a export', 'Soubor zálohy pro obnovu v novém telefonu, CSV pro Excel, JSON. Smazání všeho jedním klepnutím.'],
+      ['Čtyři vzhledy, šest jazyků', 'Světlý, tmavý, Neon nebo podle telefonu; čeština, angličtina, němčina, polština, španělština a hindština.'],
     ],
     priv: 'MOOP a aplikace výrobce',
     privHead: ['', 'MOOP', 'Aplikace výrobce'],
     privRows: [
       ['Účet', 'žádný', 'volitelný, s cloudovými službami'],
-      ['Zdravotní data na server', 'nikdy', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
-      ['Oprávnění na Androidu', 'zařízení v okolí', 'SMS, kontakty, výpis hovorů, poloha na pozadí, všechna oznámení'],
+      ['Zdravotní data na server', 'sám nikdy; vašemu poskytovateli AI jen když ho nastavíte a klepnete', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
+      ['Oprávnění na Androidu', 'zařízení v okolí; volitelně oznámení a Health Connect (jen zápis)', 'SMS, kontakty, výpis hovorů, poloha na pozadí, všechna oznámení'],
       ['Teplota kůže u Vitalu', 'ukazuje', 'skrývá'],
       ['Zdrojový kód', 'otevřený (MIT)', 'uzavřený'],
     ],
@@ -98,7 +106,7 @@ const T = {
       ['Otevřete MOOP v Chromu nebo Edgi', 'Na počítači, nebo na Androidu, kde si můžete nainstalovat i aplikaci z Google Play. Safari a Firefox Web Bluetooth neumějí.'],
       ['Klepněte na Připojit', 'Vyberte svůj náramek. První načtení trvá asi minutu.'],
     ],
-    status: 'Jsme na začátku', statusText: 'Webová aplikace funguje se skutečným náramkem WOWME Vital. Aplikace pro Android je na Google Play; aplikace pro iOS je napsaná, ale na telefonu ještě neběžela. MOOP neaktualizuje firmware a zatím nepředává oznámení.',
+    status: 'Kde MOOP je', statusText: 'Aplikace pro Android na Google Play i webová aplikace fungují se skutečným náramkem WOWME Vital, načítají ho na pozadí a posílají data do Health Connect. Aplikace pro iOS (s Apple Zdraví) je napsaná, ale zatím nevyšla. MOOP neaktualizuje firmware a zatím nepředává hovory a zprávy do náramku.',
     foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
     footLinks: [['Zásady ochrany soukromí', '/cs/privacy/'], ['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Poznámky k soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -139,7 +147,7 @@ ${alternates('')}
     <p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a><a class="btn" href="${PLAY}">${esc(t.play)}</a><a class="btn" href="${APP}/?demo">${esc(t.demo)}</a><a class="btn ghost" href="${REPO}">${esc(t.source)}</a></p>
   </div>
   <div class="phones">
-    ${['today', 'sleep', 'heart-rate'].map((n, i) => `<figure class="phone p${i}"><img src="/${n}.png" alt="${esc(t.shots[i])}" width="300" height="637" ${i ? 'loading="lazy"' : ''}><figcaption>${esc(t.shots[i])}</figcaption></figure>`).join('\n    ')}
+    ${['today', 'trends', 'sleep'].map((n, i) => `<figure class="phone p${i}"><img src="/${n}.png" alt="${esc(t.shots[i])}" width="300" height="600" ${i ? 'loading="lazy"' : ''}><figcaption>${esc(t.shots[i])}</figcaption></figure>`).join('\n    ')}
   </div>
 </section>
 <section class="wrap"><h2>${esc(t.why)}</h2><div class="grid3">${t.whys.map(([a, b]) => `<article class="card"><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div></section>
