@@ -2,10 +2,10 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "portrait",
     "scheme": "moop",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "backgroundColor": "#05070D",
     "android": {
@@ -18,7 +18,16 @@
       "permissions": [
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN",
-        "android.permission.BLUETOOTH_CONNECT"
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.health.WRITE_STEPS",
+        "android.permission.health.WRITE_DISTANCE",
+        "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.WRITE_HEART_RATE",
+        "android.permission.health.WRITE_HEART_RATE_VARIABILITY",
+        "android.permission.health.WRITE_OXYGEN_SATURATION",
+        "android.permission.health.WRITE_SKIN_TEMPERATURE",
+        "android.permission.health.WRITE_SLEEP",
+        "android.permission.health.WRITE_EXERCISE"
       ]
     },
     "ios": {
@@ -48,6 +57,7 @@
           "bluetoothAlwaysPermission": "The app uses Bluetooth only to talk to your own band."
         }
       ],
+      "react-native-health-connect",
       [
         "expo-build-properties",
         {
@@ -57,7 +67,8 @@
             ],
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "useLegacyPackaging": true
+            "useLegacyPackaging": true,
+            "minSdkVersion": 26
           }
         }
       ]

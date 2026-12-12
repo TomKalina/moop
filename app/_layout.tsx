@@ -5,11 +5,12 @@ import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadTheme, takeReturnTo, useThemeChoice } from '@/src/state/appearance';
+import { loadHealth } from '@/src/state/health';
 import { init } from '@/src/state/store';
 import { applyTheme, C, resolveTheme } from '@/src/ui/theme';
 
 export default function RootLayout() {
-  useEffect(() => { void loadTheme(); void init(); }, []);
+  useEffect(() => { void loadTheme(); void loadHealth(); void init(); }, []);
   const name = resolveTheme(useThemeChoice(), useColorScheme());
   // before the children render, so they read the new colours; the key below remounts them
   applyTheme(name);

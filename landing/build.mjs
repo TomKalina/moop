@@ -163,7 +163,7 @@ ${alternates('')}
 
 const P = {
   en: {
-    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 10 December 2026',
+    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 12 December 2026',
     h1: 'Privacy policy',
     intro: 'MOOP is an app for reading your own fitness band. This policy covers the MOOP app for Android and iOS, the web app at app-moop.kaln.cz and this website.',
     sections: [
@@ -177,9 +177,11 @@ const P = {
         'Nothing, unless you send it yourself. The app makes no network request.',
         'When you tap Export, Share or Copy, the app hands a text (your data, a survey of your band\'s functions, or a communication log) to the app or person you choose.',
         'Your profile and goals are written to your own band when you save them.',
+        'Health Connect (Android, off until you turn it on in Me): after each read of the band the app writes steps, distance, energy, heart rate, heart rate variability, blood oxygen, skin temperature, sleep and workouts of the last 7 days to Health Connect, a store on your phone. Nothing goes to the internet; you choose in Health Connect which other apps may read the data. Turning it off stops sending; what was sent stays in Health Connect until you delete it there.',
       ]],
       ['Permissions', [
         'Android: "Nearby devices" (Bluetooth scan and connect), used only to find and talk to your band. On Android 11 and older the system ties Bluetooth scanning to the location permission; MOOP does not read your location.',
+        'Android, only if you turn Health Connect on: permission to write the data types listed above to Health Connect. MOOP asks for no permission to read from Health Connect.',
         'iOS: Bluetooth, for the same purpose.',
         'The web app asks the browser for one Bluetooth device, which you pick yourself.',
       ]],
@@ -195,7 +197,7 @@ const P = {
     ],
   },
   cs: {
-    lang: 'cs', home: '/cs/', other: ['English', '/privacy/'], title: 'Zásady ochrany soukromí · MOOP', updated: 'Poslední změna: 10. prosince 2026',
+    lang: 'cs', home: '/cs/', other: ['English', '/privacy/'], title: 'Zásady ochrany soukromí · MOOP', updated: 'Poslední změna: 12. prosince 2026',
     h1: 'Zásady ochrany soukromí',
     intro: 'MOOP je aplikace, kterou čtete svůj vlastní fitness náramek. Tyto zásady platí pro aplikaci MOOP pro Android a iOS, pro webovou aplikaci na app-moop.kaln.cz a pro tento web.',
     sections: [
@@ -209,9 +211,11 @@ const P = {
         'Nic, pokud to sami neodešlete. Aplikace nedělá žádný síťový dotaz.',
         'Když klepnete na Export, Sdílet nebo Kopírovat, aplikace předá text (vaše data, průzkum funkcí náramku nebo záznam komunikace) aplikaci nebo člověku, kterého si vyberete.',
         'Profil a cíle se po uložení zapíšou do vašeho náramku.',
+        'Health Connect (Android, vypnuté, dokud ho nezapnete v záložce Já): po každém načtení náramku aplikace zapíše kroky, vzdálenost, energii, tep, variabilitu tepu, kyslík v krvi, teplotu kůže, spánek a cvičení za posledních 7 dní do Health Connect, úložiště ve vašem telefonu. Nic nejde na internet; v Health Connect si vyberete, které další aplikace smějí data číst. Vypnutím se posílání zastaví; co už bylo odesláno, zůstane v Health Connect, dokud to tam nesmažete.',
       ]],
       ['Oprávnění', [
         'Android: „Zařízení v okolí“ (hledání a připojení přes Bluetooth), jen k nalezení náramku a komunikaci s ním. Na Androidu 11 a starším systém váže hledání přes Bluetooth na oprávnění k poloze; MOOP polohu nečte.',
+        'Android, jen pokud zapnete Health Connect: oprávnění zapisovat výše uvedené druhy dat do Health Connect. Ke čtení z Health Connect si MOOP o oprávnění neříká.',
         'iOS: Bluetooth, ke stejnému účelu.',
         'Webová aplikace žádá prohlížeč o jedno zařízení Bluetooth, které si sami vyberete.',
       ]],
