@@ -13,6 +13,9 @@ CO DOSTAJESZ
 • Eksport wszystkich danych w dowolnej chwili
 • Trendy z 7, 30 i 90 dni oraz opcjonalny asystent AI z twoim własnym kluczem
 • Health Connect, odczyt w tle i kopia zapasowa
+• Poranne podsumowanie, przypomnienie o śnie i widżet na ekran główny
+• Pomiar automatyczny według Ciebie: jak często opaska mierzy tętno, HRV, tlen we krwi i stres
+• Eksport do Excela (CSV)
 • Polski, angielski, czeski, niemiecki, hiszpański i hindi
 
 ZGODNE OPASKI

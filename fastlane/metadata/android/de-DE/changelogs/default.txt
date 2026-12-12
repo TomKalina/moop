@@ -1,1 +1,1 @@
-Neu: Morgenübersicht und Schlafenszeit-Erinnerung, ein Widget (Erholung, Schlaf, Schritte), Export für Excel (CSV), einfachere KI-Einrichtung mit kostenlosem Modell, flüssigerer Abgleich und Absturzberichte.
+Neu: Trends über 7, 30 und 90 Tage, automatische Messung nach Ihrer Wahl (Puls, HRV, Blutsauerstoff, Stress), Morgenübersicht und Schlafenszeit-Erinnerung, ein Widget, Export für Excel (CSV), optionaler KI-Assistent mit eigenem Schlüssel, Health Connect, Backup, Animationen und Gesten (zwischen Tagen wischen), flüssigerer Abgleich und Absturzberichte.

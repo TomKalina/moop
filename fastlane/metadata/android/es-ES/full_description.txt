@@ -13,6 +13,9 @@ QUÉ OBTIENES
 • Exporta todos tus datos cuando quieras
 • Tendencias de 7, 30 y 90 días y un asistente de IA opcional con tu propia clave
 • Health Connect, lectura en segundo plano y copia de seguridad
+• Resumen matutino, recordatorio para ir a dormir y un widget para la pantalla de inicio
+• Medición automática a tu gusto: cada cuánto mide la pulsera el pulso, la HRV, el oxígeno en sangre y el estrés
+• Exportación para Excel (CSV)
 • Español, inglés, checo, alemán, polaco e hindi
 
 PULSERAS COMPATIBLES

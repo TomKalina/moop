@@ -1,1 +1,1 @@
-Novinky: ranní souhrn a připomenutí večerky, widget na plochu (zotavení, spánek, kroky), export pro Excel (CSV), snazší nastavení AI s bezplatným modelem, plynulejší synchronizace a hlášení pádů.
+Novinky: trendy za 7, 30 a 90 dní, automatické měření podle vás (tep, HRV, kyslík, stres), ranní souhrn a připomenutí večerky, widget na plochu, export pro Excel (CSV), volitelný AI asistent s vlastním klíčem, Health Connect, záloha, animace a gesta (švihnutím mezi dny), plynulejší synchronizace a hlášení pádů.

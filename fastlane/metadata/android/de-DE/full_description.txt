@@ -13,6 +13,9 @@ DAS BEKOMMST DU
 • Exportiere jederzeit alle deine Daten
 • Trends über 7, 30 und 90 Tage und ein optionaler KI-Assistent mit deinem eigenen Schlüssel
 • Health Connect, Auslesen im Hintergrund und Backup
+• Morgendliche Zusammenfassung, Schlafenszeit-Erinnerung und ein Widget für den Startbildschirm
+• Automatische Messung nach Ihrer Wahl: wie oft das Band Puls, HRV, Blutsauerstoff und Stress misst
+• Export für Excel (CSV)
 • Deutsch, Englisch, Tschechisch, Polnisch, Spanisch und Hindi
 
 KOMPATIBLE ARMBÄNDER

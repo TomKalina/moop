@@ -13,6 +13,9 @@ CO DOSTANETE
 • Export všech dat kdykoli
 • Trendy za 7, 30 a 90 dní a volitelný AI asistent s vaším vlastním klíčem
 • Health Connect, načítání na pozadí a záloha
+• Ranní souhrn, připomenutí večerky a widget na plochu
+• Automatické měření podle vás: jak často náramek měří tep, HRV, kyslík v krvi a stres
+• Export pro Excel (CSV)
 • Česky, anglicky, německy, polsky, španělsky a hindsky
 
 PODPOROVANÉ NÁRAMKY
