@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { dayKey } from '@/src/data/model';
+import { compare, series, TREND_METRICS, type TrendMetric } from '@/src/data/trends';
+import { useApp } from '@/src/state/store';
+import { Bars, Line, WeekBars } from '@/src/ui/charts';
+import { LOCALE, t } from '@/src/ui/i18n';
+import { Card, Kicker, Screen, Seg } from '@/src/ui/kit';
+import { C, S } from '@/src/ui/theme';
+
+// amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
+const META: Record<TrendMetric, { title: string; unit: string; color: () => string; decimals: number; lowerIsBetter?: boolean; line?: boolean }> = {
+  sleep: { title: 'Sleep', unit: 'h', color: () => C.deep, decimals: 1 },
+  sleepScore: { title: 'Sleep score', unit: '', color: () => C.violet, decimals: 0 },
+  resting: { title: 'Resting heart rate', unit: 'bpm', color: () => C.hr, decimals: 0, lowerIsBetter: true, line: true },
+  hrv: { title: 'HRV', unit: 'ms', color: () => C.hrv, decimals: 0, line: true },
+  steps: { title: 'Steps', unit: '', color: () => C.steps, decimals: 0 },
+  temp: { title: 'Skin temperature', unit: '°C', color: () => C.temp, decimals: 1, line: true },
+};
+const PERIODS = [7, 30, 90] as const;
+
+/** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
+export default function Trends() {
+  const data = useApp((s) => s.data);
+  const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
+  const end = dayKey(Date.now());
+  const fmt = (v: number, decimals: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
+  return (
+    <Screen title={t('Trends')} back>
+      <Seg label={t('Period')} value={days} options={PERIODS.map((p) => ({ value: p, label: t('{n} days', { n: p }) }))} onChange={setDays} />
+      {TREND_METRICS.map((m) => {
+        const meta = META[m];
+        const s = series(data, m, end, days);
+        if (!s.some((x) => x.value !== null)) return null;
+        const { now, before } = compare(data, m, end, days);
+        const diff = now !== null && before !== null ? now - before : null;
+        const better = diff === null || Math.abs(diff) < 10 ** -meta.decimals ? null : (diff > 0) !== !!meta.lowerIsBetter;
+        return (
+          <Card key={m}>
+            <Kicker color={meta.color()}>{t(meta.title)}</Kicker>
+            <View style={[S.row, { alignItems: 'baseline', marginTop: 4 }]}>
+              <Text style={S.big}>{now !== null ? fmt(now, meta.decimals) : '–'}</Text>
+              <Text style={S.unit}>{meta.unit} · {t('average')}</Text>
+            </View>
+            {diff !== null ? (
+              <Text style={[S.dim, better !== null && { color: better ? C.ok : C.warn }]}>
+                {`${diff > 0 ? '+' : ''}${fmt(diff, meta.decimals)} ${meta.unit} ${t('against the {n} days before', { n: days })}`}
+              </Text>
+            ) : null}
+            {meta.line
+              ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} label={t(meta.title)} />
+              : days === 7
+              ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={meta.color()} label={t(meta.title)} />
+              : <Bars values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} label={t(meta.title)} />}
+          </Card>
+        );
+      })}
+      <Text style={[S.dim, { marginTop: 8 }]}>{t('Computed on this device from what the band stored. Days without data are left out of the averages.')}</Text>
+    </Screen>
+  );
+}

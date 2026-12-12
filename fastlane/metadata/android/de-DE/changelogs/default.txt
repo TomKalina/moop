@@ -1,0 +1,1 @@
+Neu: Trends über 7, 30 und 90 Tage mit Hinweisen auf Heute; Auslesen im Hintergrund alle paar Stunden; Backup und Wiederherstellung; eine Einführung beim ersten Start; Deutsch, Polnisch und Spanisch; ein optionaler KI-Assistent mit eigenem Schlüssel.

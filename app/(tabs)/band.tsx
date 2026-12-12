@@ -1,10 +1,13 @@
 // The band itself: connection, battery, find it, alarms, settings, the survey of functions, power and the log.
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+
+import { applyBackground, backgroundAvailable, backgroundWanted, setBackgroundWanted } from '@/src/state/background';
 
 import { BLE_KIND, canRemember, connect, connectAny, connectDemo, disconnect, find, resync, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
-import { ago, Btn, Card, Item, Screen } from '@/src/ui/kit';
+import { ago, Btn, Card, Item, Screen, Toggle } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 export default function Band() {
@@ -15,6 +18,11 @@ export default function Band() {
   const demo = useApp((s) => s.demo);
   const on = conn === 'on';
   const goScan = (r: 'ok' | 'scan') => { if (r === 'scan') router.push('/scan'); };
+  const hasBand = !!b.id && b.id !== 'sim';
+  const [bg, setBg] = useState<boolean | null>(null);
+  useEffect(() => { void backgroundWanted().then(setBg); }, []);
+  // a band connected for the first time starts the schedule
+  useEffect(() => { void applyBackground(hasBand).catch(() => {}); }, [hasBand]);
   return (
     <Screen title={t('Band')}>
       <Card>
@@ -47,6 +55,15 @@ export default function Band() {
           </>
         ) : null}
       </Card>
+      {backgroundAvailable && bg !== null ? (
+        <Card>
+          <View style={S.between}>
+            <Text style={[S.h2, { flex: 1 }]}>{t('Read in the background')}</Text>
+            <Toggle label={t('Read in the background')} value={bg} onChange={(v) => { setBg(v); void setBackgroundWanted(v, hasBand).catch(() => {}); }} />
+          </View>
+          <Text style={S.dim}>{t('Every few hours, also with MOOP closed, the phone reads the band and passes the data on to Health Connect if that is on. Android picks the exact time to save battery.')}</Text>
+        </Card>
+      ) : null}
       <View style={S.list}>
         <Item first disabled={!on} title={finding ? t('Stop finding') : t('Find the band')} sub={finding ? t('The band is vibrating') : t('The band starts to vibrate')} onPress={() => void find(!finding)} />
         <Item title={t('Alarms')} sub={b.alarms ? t('{n} on', { n: b.alarms.filter((a) => a.on).length }) : t('read from the band')} onPress={() => router.push('/alarms')} />

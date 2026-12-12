@@ -1,1 +1,1 @@
-Health Connect now writes your data (0.3.0 stopped with an error). The menu leaves room for the phone's bottom bar and is easier to read.
+New: trends over 7, 30 and 90 days with remarks on Today; background reading every few hours; backup and restore; a first-run guide; German, Polish and Spanish; an optional AI assistant with your own key (OpenRouter and others).

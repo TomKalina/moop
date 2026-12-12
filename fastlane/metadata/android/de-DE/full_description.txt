@@ -1,0 +1,29 @@
+MOOP ist eine Offline-Begleit-App für MoYoung-Fitnessarmbänder ohne Display, etwa das WOWME Vital und seine Schwestermodelle.
+
+Sie spricht direkt über Bluetooth mit deinem Armband und speichert alles auf deinem Handy. Kein Konto, keine Cloud, kein Abo. MOOP stellt keine Netzwerkanfragen, außer dem optionalen KI-Assistenten, der nur mit deinem eigenen Schlüssel läuft und eine Zusammenfassung nur sendet, wenn du tippst.
+
+DAS BEKOMMST DU
+• Heute: Ringe für Erholung, Schlaf und Aktivität
+• Schlafphasen, Schlafwert, Effizienz und Nickerchen
+• Herzfrequenz, HRV und Blutsauerstoff mit Tagesdiagrammen
+• Hauttemperatur jede Nacht, verglichen mit deinem eigenen Normalwert
+• Trainings mit Herzfrequenzzonen
+• Wecker, Herzfrequenzalarm, Bewegungserinnerung, Armband finden
+• Funktionserkundung: Sieh, was die Firmware deines Armbands wirklich kann
+• Exportiere jederzeit alle deine Daten
+• Trends über 7, 30 und 90 Tage und ein optionaler KI-Assistent mit deinem eigenen Schlüssel
+• Health Connect, Auslesen im Hintergrund und Backup
+• Deutsch, Englisch, Tschechisch, Polnisch, Spanisch und Hindi
+
+KOMPATIBLE ARMBÄNDER
+Eine Open-Source-Alternative zur App Da Halo. Getestet mit dem WOWME Vital (Alza). Die folgenden Armbänder nutzen dieselbe Hardware und dasselbe Protokoll, sollten also ebenfalls funktionieren, wurden aber noch nicht getestet:
+Zebronics Zeb-Fit S3 und S4, URBAN ARC Pro, ARC Go und ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 und B23.
+Vollständige Liste mit über 100 Modellen: moop.kaln.cz/devices
+
+VOR DEM VERBINDEN
+Beende zuerst die Hersteller-App erzwungen: Sie belegt das Armband, und nichts anderes kann es erreichen.
+
+OPEN SOURCE
+Der Code und die Protokolldokumentation sind öffentlich: github.com/TomKalina/moop
+
+MOOP ist ein unabhängiges Projekt. Es ist nicht mit MoYoung oder einem Verkäufer dieser Armbänder verbunden. Es ist kein Medizinprodukt: Alle Werte sind Näherungswerte und keine medizinische Beratung.

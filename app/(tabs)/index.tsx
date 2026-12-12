@@ -4,9 +4,10 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { connectDemo, useApp } from '@/src/state/store';
+import { connectAny, connectDemo, useApp } from '@/src/state/store';
 import { dayKey } from '@/src/data/model';
 import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
+import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport } from '@/src/ui/kit';
@@ -16,6 +17,20 @@ const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
 // the text under the number has to stay inside the innermost ring
 const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
+/** One numbered step of the first-run guide. */
+function Step({ n, title, text, children }: { n: number; title: string; text: string; children?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.pillText, fontWeight: '700' }}>{n}</Text></View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[S.text, { fontWeight: '600' }]}>{title}</Text>
+        <Text style={S.dim}>{text}</Text>
+        {children ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>{children}</View> : null}
+      </View>
+    </View>
+  );
+}
+
 const STRESS_LABEL = { relaxed: 'relaxed', normal: 'normal', medium: 'raised', high: 'high' } as const;
 
 type Tile = [kind: string, title: string, color: string, value: string, unit: string, sub: string, chart: ReactNode];
@@ -41,13 +56,20 @@ export default function Today() {
   const m = night ? stageMinutes(night) : null;
   const go = (path: string) => () => router.push({ pathname: path as never, params: { d: day } });
   const napMin = naps.reduce((n, x) => n + stageMinutes(x).asleep, 0);
+  const notes = insights(data, day);
 
   return (
     <Screen title="MOOP" right={<ConnectionPill />}>
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
-          <Text style={S.h2}>{t('Start by connecting your band')}</Text>
-          <Text style={S.dim}>{t('Tap Connect and pick your band. The vendor\'s app must be force-stopped first, otherwise it holds the band and nothing else can reach it.')}</Text>
+          <Text style={S.h2}>{t('Getting started')}</Text>
+          <Step n={1} title={t('Stop the vendor\'s app')} text={t('Da Halo holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. Uninstalling it is even better.')} />
+          <Step n={2} title={t('Connect the band')} text={t('Keep the band close to the phone. The first reading takes about a minute.')}>
+            <Btn primary small label={t('Connect the band')} onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} />
+          </Step>
+          <Step n={3} title={t('Fill in your profile')} text={t('Height, weight and year of birth: the band counts distance and energy from them.')}>
+            <Btn small label={t('Profile')} onPress={() => router.push('/profile')} />
+          </Step>
           <Text style={[S.dim, { marginVertical: 8 }]}>{t('Your data stays on this device only.')}</Text>
           <Btn label={t('Try the demo without a band')} onPress={() => void connectDemo()} />
         </Card>
@@ -112,6 +134,16 @@ export default function Today() {
           </Card>
         ))}
       </View>
+
+      <Card onPress={() => router.push('/trends')} label={t('Trends')}>
+        <Kicker chevron>{t('Trends')}</Kicker>
+        {notes.length ? notes.map((n) => (
+          <View key={n.id} style={[S.row, { alignItems: 'flex-start', marginTop: 8 }]}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: n.tone === 'warn' ? C.warn : n.tone === 'good' ? C.ok : C.faint }} />
+            <Text style={[S.text, { flex: 1 }]}>{t(n.text, n.vars)}</Text>
+          </View>
+        )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days.')}</Text>}
+      </Card>
 
       <Card onPress={() => router.push('/workouts')} label={t('Workouts')}>
         <Kicker color={C.kcal} chevron>{t('Workouts')}</Kicker>

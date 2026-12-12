@@ -4,7 +4,11 @@
 
 - **Stays on the device.** Days, sleep, workouts, measurements, profile and goals are kept in the app's local storage
   (AsyncStorage: app-private storage on the phone, the browser's storage for the page on the web).
-- **No network.** MOOP has no server, no account, no telemetry and no update check. It makes no network request at all.
+- **No network, unless you add an AI key.** MOOP has no server, no account, no telemetry and no update check. The one exception
+  is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
+  any OpenAI-style API), and only when you tap a button, it sends a text summary of your last 14 days (profile without name,
+  daily sleep, resting heart rate, HRV, steps, skin temperature, workouts; no band name or address) to that provider. *What is
+  sent* shows the exact text first. The key stays in the phone's keystore. Remove the key and nothing is sent again.
 - **Leaves only when you say so.** *Me → Export all data* hands a JSON text to the system share sheet (phone) or the clipboard
   (browser). *Survey of functions* and *Communication log* can be shared the same way; they contain what your band answered,
   not your identity. On the web the survey does not show the band's Bluetooth address (the browser hides it).
@@ -12,6 +16,11 @@
   energy, heart rate, HRV, blood oxygen, skin temperature, sleep, workouts) to Health Connect after each read of the band.
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
   writes, it asks for no read permission. Every record has a fixed id, so sending the same day again replaces it.
+- **Background reading (Android, on by default).** Every few hours Android lets MOOP connect to your band and read it while the
+  app is closed. It talks only to the band over Bluetooth; nothing goes to the internet. *Band → Read in the background* turns it
+  off.
+- **Backup.** *Me → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
+  and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
 - **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
 

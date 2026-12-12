@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -58,6 +58,14 @@
         }
       ],
       "react-native-health-connect",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "MOOP does not read from Apple Health.",
+          "NSHealthUpdateUsageDescription": "MOOP writes the data of your band (steps, heart rate, blood oxygen, sleep, workouts) to Apple Health when you turn it on.",
+          "background": false
+        }
+      ],
       [
         "expo-build-properties",
         {

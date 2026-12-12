@@ -60,15 +60,16 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 
 | Screen | What it does |
 |---|---|
-| **Today** | Rings of recovery, sleep and activity; cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. |
+| **Today** | Rings of recovery, sleep and activity; cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. A first-run guide while no band is connected. |
+| **Trends** | Sleep, sleep score, resting heart rate, HRV, steps and skin temperature over 7, 30 and 90 days against the period before, and short remarks on Today (HRV or resting heart rate off your usual, a warm night, a shorter week of sleep). Computed on the device. |
 | **A value in detail** | The day's chart, lowest/average/highest, a week, heart rate zones, a measurement on request, the all-day measuring interval. |
 | **Sleep** | Hypnogram, stages, score, efficiency, naps, heart rate/HRV/SpO2 in sleep, chronotype, the band's own score. |
 | **Activity** | Steps, energy, active minutes against your goals, per half-hour. |
 | **Workouts** | Start, pause and end a workout on the band, follow it live; records with heart rate and zones; activities the band recognised by itself. |
-| **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. |
+| **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. On Android the band is also read in the background every few hours (on by default, can be turned off). |
 | **Survey of functions** | 84 read-only questions that show what your band's firmware answers. The way to add support for a new model. |
 | **Communication log** | Every command and reply, for debugging. |
-| **Me** | Profile and goals (written to the band), colour scheme, Health Connect on Android (write only, off by default), export of all data as JSON, delete everything. |
+| **Me** | Profile and goals (written to the band), colour scheme, Health Connect on Android (write only, off by default), a backup file and restoring from it (merged with what the phone holds), delete everything. |
 
 English, Czech and Hindi (machine translations, native review welcome). A demo mode with a simulated band needs no hardware.
 
@@ -87,7 +88,7 @@ band ──Bluetooth──▶ src/ble (phone: react-native-ble-manager · browse
                  app/ + src/ui (Expo Router screens, react-native-svg charts)
 ```
 
-Every arrow stays on your device. MOOP has no server and makes no network request.
+Every arrow stays on your device. MOOP has no server and makes no network request, except the optional AI assistant: with your own key (OpenRouter or any OpenAI-style API) it sends a summary of the last 14 days to that provider when you tap.
 
 ## Quickstart
 

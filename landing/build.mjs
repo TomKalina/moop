@@ -21,7 +21,7 @@ const T = {
     shots: ['Today: recovery, sleep and activity', 'Sleep stages and score', 'Heart rate through the day'],
     why: 'Why MOOP',
     whys: [
-      ['No account, no cloud', 'Nothing is uploaded. MOOP has no server and makes no network request. Your heart rate, sleep and temperature stay on your phone or in your browser.'],
+      ['No account, no cloud', 'Nothing is uploaded. MOOP has no server and makes no network request (only the optional AI assistant does, with your own key and when you tap). Your heart rate, sleep and temperature stay on your phone or in your browser.'],
       ['It shows what the vendor hides', 'The WOWME Vital measures skin temperature every night. The vendor\'s app does not show it. MOOP does, with the difference from your usual value.'],
       ['Math you can read', 'Recovery, sleep score and heart rate zones are computed on your device from documented formulas. Every number says where it comes from.'],
     ],
@@ -66,7 +66,7 @@ const T = {
     shots: ['Dnes: zotavení, spánek a aktivita', 'Fáze spánku a skóre', 'Tep během dne'],
     why: 'Proč MOOP',
     whys: [
-      ['Bez účtu, bez cloudu', 'Nic se nikam neposílá. MOOP nemá server a nedělá žádný síťový dotaz. Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči.'],
+      ['Bez účtu, bez cloudu', 'Nic se nikam neposílá. MOOP nemá server a nedělá žádný síťový dotaz (jen volitelný AI asistent, s vaším vlastním klíčem a když klepnete). Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči.'],
       ['Ukáže, co výrobce skrývá', 'WOWME Vital měří každou noc teplotu kůže. Aplikace výrobce ji neukazuje. MOOP ano, i s odchylkou od vaší obvyklé hodnoty.'],
       ['Výpočty, které si můžete přečíst', 'Zotavení, skóre spánku a zóny tepu se počítají ve vašem zařízení podle popsaných vzorců. U každého čísla je uvedeno, odkud je.'],
     ],
@@ -163,7 +163,7 @@ ${alternates('')}
 
 const P = {
   en: {
-    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 12 December 2026',
+    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 12 December 2026 (AI assistant)',
     h1: 'Privacy policy',
     intro: 'MOOP is an app for reading your own fitness band. This policy covers the MOOP app for Android and iOS, the web app at app-moop.kaln.cz and this website.',
     sections: [
@@ -174,7 +174,8 @@ const P = {
         'All of it is health-related personal data. It is stored only in the app\'s private storage on your phone, or in your browser\'s storage for the web app.',
       ]],
       ['What leaves your device', [
-        'Nothing, unless you send it yourself. The app makes no network request.',
+        'Nothing, unless you send it yourself. The app makes no network request, with one exception you choose yourself:',
+        'AI assistant (optional, off until you enter your own key): when you tap a report or ask a question, the app sends a text summary of your last 14 days (sex, age, height, weight, daily sleep, resting heart rate, HRV, steps, skin temperature, workouts; no name, no band address) to the AI provider whose key you entered (OpenRouter by default). That provider processes it under its own terms; MOOP has no access to it. The app shows the exact text before you send. Remove the key to stop.',
         'When you tap Export, Share or Copy, the app hands a text (your data, a survey of your band\'s functions, or a communication log) to the app or person you choose.',
         'Your profile and goals are written to your own band when you save them.',
         'Health Connect (Android, off until you turn it on in Me): after each read of the band the app writes steps, distance, energy, heart rate, heart rate variability, blood oxygen, skin temperature, sleep and workouts of the last 7 days to Health Connect, a store on your phone. Nothing goes to the internet; you choose in Health Connect which other apps may read the data. Turning it off stops sending; what was sent stays in Health Connect until you delete it there.',
@@ -208,7 +209,8 @@ const P = {
         'Jsou to osobní údaje o zdraví. Ukládají se jen do soukromého úložiště aplikace v telefonu, u webové aplikace do úložiště prohlížeče.',
       ]],
       ['Co opouští vaše zařízení', [
-        'Nic, pokud to sami neodešlete. Aplikace nedělá žádný síťový dotaz.',
+        'Nic, pokud to sami neodešlete. Aplikace nedělá žádný síťový dotaz, s jedinou výjimkou, kterou si zvolíte sami:',
+        'AI asistent (volitelný, vypnutý, dokud nezadáte vlastní klíč): když klepnete na zprávu nebo položíte otázku, aplikace pošle textové shrnutí vašich posledních 14 dní (pohlaví, věk, výška, hmotnost, denní spánek, klidový tep, HRV, kroky, teplota kůže, cvičení; žádné jméno ani adresa náramku) poskytovateli AI, jehož klíč jste zadali (výchozí je OpenRouter). Ten je zpracuje podle svých podmínek; MOOP k nim přístup nemá. Aplikace vám přesný text ukáže před odesláním. Odebráním klíče posílání skončí.',
         'Když klepnete na Export, Sdílet nebo Kopírovat, aplikace předá text (vaše data, průzkum funkcí náramku nebo záznam komunikace) aplikaci nebo člověku, kterého si vyberete.',
         'Profil a cíle se po uložení zapíšou do vašeho náramku.',
         'Health Connect (Android, vypnuté, dokud ho nezapnete v záložce Já): po každém načtení náramku aplikace zapíše kroky, vzdálenost, energii, tep, variabilitu tepu, kyslík v krvi, teplotu kůže, spánek a cvičení za posledních 7 dní do Health Connect, úložiště ve vašem telefonu. Nic nejde na internet; v Health Connect si vyberete, které další aplikace smějí data číst. Vypnutím se posílání zastaví; co už bylo odesláno, zůstane v Health Connect, dokud to tam nesmažete.',
