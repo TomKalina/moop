@@ -457,6 +457,8 @@ export async function endTraining() {
 
 export const saveTag = (key: string, tag: DailyTag) => update((d) => ({ ...d, tags: { ...d.tags, [key]: tag } }));
 export const dismiss = () => set({ error: null, notice: null });
+/** Shows a notice in the banner of every screen until it is closed. */
+export const notify = (text: string) => set({ notice: text });
 export const today = () => dayKey(Date.now());
 
 /** Everything the app keeps, as JSON text (for the owner's own copy). */
