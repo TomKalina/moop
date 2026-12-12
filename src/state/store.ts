@@ -42,9 +42,22 @@ let state: State = {
   training: null, shutter: 0, notice: null, probe: { running: false, results: [] },
 };
 const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((fn) => fn());
+let emitTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * A sync folds hundreds of replies into the data, one by one; redrawing the screens after each of them froze the phone. While a
+ * sync runs, changes of the data and of its progress reach the screens at most every 300 ms; anything else (connection, errors,
+ * a measurement, live heart rate) and the end of the sync at once.
+ */
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
-  listeners.forEach((fn) => fn());
+  const progressOnly = state.sync !== null && Object.keys(patch).every((k) => k === 'data' || k === 'sync');
+  if (progressOnly) {
+    emitTimer ??= setTimeout(() => { emitTimer = null; emit(); }, 300);
+  } else {
+    if (emitTimer) { clearTimeout(emitTimer); emitTimer = null; }
+    emit();
+  }
   if (patch.data) scheduleSave();
 }
 export const getState = () => state;

@@ -1,7 +1,7 @@
 // Today: the chosen day in cards (rings of recovery, sleep and activity; then activity, sleep, heart rate, HRV, SpO2, stress,
 // body energy, skin temperature, workouts).
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { connectAny, connectDemo, useApp } from '@/src/state/store';
@@ -56,7 +56,8 @@ export default function Today() {
   const m = night ? stageMinutes(night) : null;
   const go = (path: string) => () => router.push({ pathname: path as never, params: { d: day } });
   const napMin = naps.reduce((n, x) => n + stageMinutes(x).asleep, 0);
-  const notes = insights(data, day);
+  // remarks look at four weeks of data: computed once per change, not on every redraw
+  const notes = useMemo(() => insights(data, day), [data, day]);
 
   return (
     <Screen title="MOOP" right={<ConnectionPill />}>
