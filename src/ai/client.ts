@@ -4,8 +4,25 @@
 export type AiSettings = { baseUrl: string; apiKey: string; model: string };
 
 export const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
-/** OpenRouter's router picks a model by itself; the owner can name any model of their provider instead. */
-export const DEFAULT_MODEL = 'openrouter/auto';
+/** OpenRouter's router among its free models; 'openrouter/auto' picks a paid one; any model of the provider can be named. */
+export const DEFAULT_MODEL = 'openrouter/free';
+export const isOpenRouter = (baseUrl: string) => /openrouter\.ai/i.test(baseUrl);
+
+/**
+ * Checks the key without sending any data: OpenRouter's /key (which also tells the spending limit), /models for other providers.
+ * Returns null when the key works, else the provider's message.
+ */
+export async function checkKey(s: Pick<AiSettings, 'baseUrl' | 'apiKey'>): Promise<string | null> {
+  const base = s.baseUrl.replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${base}/${isOpenRouter(base) ? 'key' : 'models'}`, { headers: { authorization: `Bearer ${s.apiKey.trim()}` } });
+    if (res.ok) return null;
+    const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    return body?.error?.message ?? `HTTP ${res.status}`;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
 
 export async function askAi(s: AiSettings, system: string, user: string): Promise<string> {
   const res = await fetch(`${s.baseUrl.replace(/\/+$/, '')}/chat/completions`, {

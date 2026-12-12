@@ -10,27 +10,13 @@ import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes,
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
 // the text under the number has to stay inside the innermost ring
 const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
-/** One numbered step of the first-run guide. */
-function Step({ n, title, text, children }: { n: number; title: string; text: string; children?: ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.pillText, fontWeight: '700' }}>{n}</Text></View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[S.text, { fontWeight: '600' }]}>{title}</Text>
-        <Text style={S.dim}>{text}</Text>
-        {children ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>{children}</View> : null}
-      </View>
-    </View>
-  );
-}
-
 const STRESS_LABEL = { relaxed: 'relaxed', normal: 'normal', medium: 'raised', high: 'high' } as const;
 
 type Tile = [kind: string, title: string, color: string, value: string, unit: string, sub: string, chart: ReactNode];

@@ -1,15 +1,16 @@
 // The optional AI assistant with the owner's own key: a report of the day or the week, or a question, answered by the provider the
 // owner chose. Nothing is sent until they set a key and tap a button; "What is sent" shows the exact text first.
+import { getStringAsync } from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
 
-import { askAi, type AiSettings, DEFAULT_BASE_URL, DEFAULT_MODEL } from '@/src/ai/client';
+import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, isOpenRouter } from '@/src/ai/client';
 import { type AiTask, dataSummary, systemPrompt, userPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { forgetAiKey, loadAi, saveAi } from '@/src/state/ai';
 import { useApp } from '@/src/state/store';
 import { LANG, t } from '@/src/ui/i18n';
-import { Btn, Card, Screen } from '@/src/ui/kit';
+import { Btn, Card, Item, Screen, Step } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 function Field({ label, value, onChange, secret, hint }: { label: string; value: string; onChange: (v: string) => void; secret?: boolean; hint?: string }) {
@@ -18,6 +19,53 @@ function Field({ label, value, onChange, secret, hint }: { label: string; value:
       <Text style={[S.dim, { marginBottom: 4 }]}>{label}</Text>
       <TextInput accessibilityLabel={label} style={S.input} value={value} onChangeText={onChange} secureTextEntry={secret} autoCapitalize="none" autoCorrect={false} placeholder={hint} placeholderTextColor={C.faint} />
     </View>
+  );
+}
+
+const MODELS = [
+  { id: 'openrouter/free', title: 'Free', sub: 'OpenRouter picks one of its free models. Costs nothing; free models may keep what you send.' },
+  { id: 'openrouter/auto', title: 'Automatic', sub: 'OpenRouter picks the best model for the question; paid from your OpenRouter credit.' },
+];
+
+/** The guided setup: account, key, a check of the key that sends no data, the model; another provider under "Advanced". */
+function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings) => void; done: () => void }) {
+  const [advanced, setAdvanced] = useState(!isOpenRouter(cfg.baseUrl));
+  const [check, setCheck] = useState<'idle' | 'busy' | 'ok' | { error: string }>('idle');
+  const [customModel, setCustomModel] = useState(!MODELS.some((m) => m.id === cfg.model));
+  const edit = (patch: Partial<AiSettings>) => { setCfg({ ...cfg, ...patch }); setCheck('idle'); };
+  const verify = async () => { setCheck('busy'); const error = await checkKey(cfg); setCheck(error ? { error } : 'ok'); };
+  return (
+    <Card>
+      <Text style={S.h2}>{t('Set up the AI assistant')}</Text>
+      <Step n={1} title={t('Create an OpenRouter account')} text={t('OpenRouter gives one key for many AI models, free ones included. Sign up with e-mail or Google.')}>
+        <Btn small label={t('Open OpenRouter')} onPress={() => void Linking.openURL('https://openrouter.ai/')} />
+      </Step>
+      <Step n={2} title={t('Create a key')} text={t('In OpenRouter: Keys → Create key, name it MOOP. A credit limit of 0 keeps the key to free models.')}>
+        <Btn small label={t('Open the keys page')} onPress={() => void Linking.openURL('https://openrouter.ai/keys')} />
+      </Step>
+      <Step n={3} title={t('Paste the key here')} text={t('It starts with sk-or-. It stays in this device\'s keystore.')} />
+      <TextInput accessibilityLabel={t('API key')} style={[S.input, { marginTop: 8 }]} value={cfg.apiKey} onChangeText={(apiKey) => edit({ apiKey })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="sk-or-…" placeholderTextColor={C.faint} />
+      <View style={[S.row, { marginTop: 8 }]}>
+        <Btn small style={{ flex: 1 }} label={t('Paste')} onPress={() => void getStringAsync().then((v) => edit({ apiKey: v.trim() })).catch(() => {})} />
+        <Btn small style={{ flex: 1 }} disabled={!cfg.apiKey.trim() || check === 'busy'} label={check === 'busy' ? t('Checking…') : t('Test the key')} onPress={() => void verify()} />
+      </View>
+      {check === 'ok' ? <Text style={[S.dim, { marginTop: 6, color: C.ok }]}>{t('The key works. Nothing of your data was sent for the test.')}</Text>
+        : typeof check === 'object' ? <Text style={[S.dim, { marginTop: 6, color: C.danger }]}>{check.error}</Text> : null}
+      <Step n={4} title={t('Pick a model')} text={t('You can change it later.')} />
+      <View style={[S.list, { marginTop: 8 }]}>
+        {MODELS.map((m, i) => (
+          <Item key={m.id} first={i === 0} title={t(m.title)} sub={`${m.id} · ${t(m.sub)}`} onPress={() => { setCustomModel(false); edit({ model: m.id }); }}
+            right={<Text style={{ color: C.text, fontSize: 18, minWidth: 18 }}>{!customModel && cfg.model === m.id ? '✓' : ''}</Text>} />
+        ))}
+        <Item title={t('Another model')} sub={t('Any model name of your provider, e.g. anthropic/… or google/…')} onPress={() => setCustomModel(true)}
+          right={<Text style={{ color: C.text, fontSize: 18, minWidth: 18 }}>{customModel ? '✓' : ''}</Text>} />
+      </View>
+      {customModel ? <Field label={t('Model')} value={cfg.model} onChange={(model) => edit({ model })} hint={DEFAULT_MODEL} /> : null}
+      <Text style={[S.dim, { marginTop: 6 }]}>{t('Free models are run by providers that may store or use what you send. For health data a paid model that keeps nothing is the safer choice.')}</Text>
+      <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={advanced ? t('Hide advanced') : t('Advanced: another provider')} onPress={() => setAdvanced(!advanced)} />
+      {advanced ? <Field label={t('API address')} value={cfg.baseUrl} onChange={(baseUrl) => edit({ baseUrl })} hint={DEFAULT_BASE_URL} /> : null}
+      <Btn primary style={{ marginTop: 12 }} disabled={!cfg.apiKey.trim() || !cfg.baseUrl.trim() || !cfg.model.trim()} label={t('Save and start')} onPress={() => void saveAi(cfg).then(done)} />
+    </Card>
   );
 }
 
@@ -52,17 +100,7 @@ export default function Ai() {
         <Text style={S.dim}>{t('For advanced users: MOOP has no AI of its own. With your own key from an AI provider (OpenRouter or any service with an OpenAI-style API), a summary of your last 14 days goes to that provider when you tap a button, and the answer comes back here. The provider\'s terms and prices apply; MOOP sees neither.')}</Text>
       </Card>
       {editing ? (
-        <Card>
-          <Text style={S.h2}>{t('Your provider')}</Text>
-          <Field label={t('API address')} value={cfg.baseUrl} onChange={(baseUrl) => setCfg({ ...cfg, baseUrl })} hint={DEFAULT_BASE_URL} />
-          <Field label={t('API key')} value={cfg.apiKey} onChange={(apiKey) => setCfg({ ...cfg, apiKey })} secret hint="sk-or-…" />
-          <Field label={t('Model')} value={cfg.model} onChange={(model) => setCfg({ ...cfg, model })} hint={DEFAULT_MODEL} />
-          <Text style={[S.dim, { marginVertical: 6 }]}>{t('The key stays in this device\'s keystore. "openrouter/auto" lets OpenRouter pick a model; you can name any model of your provider instead.')}</Text>
-          <View style={S.row}>
-            <Btn primary style={{ flex: 1 }} disabled={!cfg.apiKey.trim() || !cfg.baseUrl.trim() || !cfg.model.trim()} label={t('Save')} onPress={() => void saveAi(cfg).then(() => setEditing(false))} />
-            <Btn style={{ flex: 1 }} label={t('Get a key at OpenRouter')} onPress={() => void Linking.openURL('https://openrouter.ai/keys')} />
-          </View>
-        </Card>
+        <Setup cfg={cfg} setCfg={setCfg} done={() => setEditing(false)} />
       ) : (
         <>
           <Card>

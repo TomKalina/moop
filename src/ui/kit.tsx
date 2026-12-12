@@ -102,6 +102,20 @@ export function Item({ title, sub, onPress, right, first, disabled }: { title: s
   return onPress ? <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={style}>{body}</Pressable> : <View style={style}>{body}</View>;
 }
 
+/** One numbered step of a guide (first start, AI setup). */
+export function Step({ n, title, text, children }: { n: number; title: string; text: string; children?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.pillText, fontWeight: '700' }}>{n}</Text></View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[S.text, { fontWeight: '600' }]}>{title}</Text>
+        <Text style={S.dim}>{text}</Text>
+        {children ? <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>{children}</View> : null}
+      </View>
+    </View>
+  );
+}
+
 export function Stat({ label, value }: { label: string; value: string }) {
   return <View style={S.stat}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
 }
