@@ -417,6 +417,45 @@ export const setTiming = (kind: TimingKind, n: number) =>
     if (!r) update((d) => ({ ...d, band: { ...d.band, timing: { ...d.band.timing, [kind]: n } } }));
   });
 
+/** Skin temperature measured through the day (on) or only in sleep / not at all, as the band allows. */
+export const setTempTiming = (on: boolean) =>
+  act(async (b) => {
+    await b.tell(cmd.setTempTiming(on));
+    if (!(await b.ask(cmd.tempState(), { tries: 1 }))) update((d) => ({ ...d, band: { ...d.band, tempMode: on ? 2 : 0 } }));
+  });
+
+/** Whether the band has an all-day temperature switch: it answered with off (0) or all day (2), not sleep only (1). */
+export const dayTemp = (band: Data['band']) => band.tempMode === 0 || band.tempMode === 2;
+
+/** Intervals in 5-minute units (0 = off) and the temperature switch of each measuring profile. */
+export const MEASURE_PROFILES = {
+  off: { hr: 0, hrv: 0, spo2: 0, stress: 0, temp: false },
+  saver: { hr: 6, hrv: 0, spo2: 12, stress: 0, temp: false },
+  balanced: { hr: 2, hrv: 6, spo2: 12, stress: 6, temp: true },
+  max: { hr: 1, hrv: 2, spo2: 2, stress: 2, temp: true },
+} as const;
+export type MeasureProfile = keyof typeof MEASURE_PROFILES;
+
+/** The profile the band's current settings match, or null when the owner set them their own way. */
+export function measureProfileOf(band: Data['band']): MeasureProfile | null {
+  if (!Object.keys(band.timing).length && !dayTemp(band)) return null;
+  for (const [name, p] of Object.entries(MEASURE_PROFILES) as [MeasureProfile, (typeof MEASURE_PROFILES)[MeasureProfile]][]) {
+    const kinds = (['hr', 'hrv', 'spo2', 'stress'] as const).filter((k) => band.timing[k] !== undefined && band.timing[k] !== 255);
+    if (kinds.every((k) => band.timing[k] === p[k]) && (!dayTemp(band) || (band.tempMode === 2) === p.temp)) return name;
+  }
+  return null;
+}
+
+/** Sets every all-day measurement the band answered to; heart rate the band measures continuously stays as it is. */
+export async function applyMeasureProfile(name: MeasureProfile) {
+  const p = MEASURE_PROFILES[name];
+  const b = state.data.band;
+  for (const k of ['hr', 'hrv', 'spo2', 'stress'] as const) {
+    if (b.timing[k] !== undefined && b.timing[k] !== 255) await setTiming(k, p[k]);
+  }
+  if (dayTemp(b)) await setTempTiming(p.temp);
+}
+
 const setAndRead = (write: Uint8Array, read: Uint8Array, optimistic: (d: Data) => Data) =>
   act(async (b) => {
     await b.tell(write);

@@ -3,9 +3,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { measure, setTiming, stopMeasure, useApp } from '@/src/state/store';
+import { measure, stopMeasure, useApp } from '@/src/state/store';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
 import { addDays, dayKey } from '@/src/data/model';
+import { TimingBox } from '@/src/ui/measuring';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
@@ -21,7 +22,6 @@ const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?
   strength: { title: 'Body energy', unit: '%', min: 0, max: 100, about: 'An estimate of your energy reserve computed by the band: sleep refills it, strain and stress drain it.' },
   temp: { title: 'Skin temperature', unit: '°C', spot: 'temp', about: 'Skin temperature at the wrist, measured at night. It is lower than body temperature and changes with the surroundings, so the difference from your usual value says more than the number itself.' },
 };
-const INTERVALS = [5, 10, 15, 20, 25, 30, 60];
 
 function MeasureBox({ kind, unit }: { kind: SpotKind; unit: string }) {
   const m = useApp((s) => s.measure);
@@ -38,28 +38,6 @@ function MeasureBox({ kind, unit }: { kind: SpotKind; unit: string }) {
         : <><Text style={[S.big, { fontSize: 44 }]}>{seconds} s</Text><Text style={S.dim}>{t('Measuring. Keep your hand still.')}</Text></>}
       <Btn label={mine.value || mine.failed || timedOut ? t('Done') : t('Cancel')} onPress={() => void stopMeasure()} />
     </View>
-  );
-}
-
-function TimingBox({ kind }: { kind: TimingKind }) {
-  const n = useApp((s) => s.data.band.timing[kind]);
-  const spo2Mode = useApp((s) => s.data.band.spo2Mode);
-  const off = useApp((s) => s.conn) !== 'on';
-  if (n === undefined) return <Text style={S.dim}>{kind === 'stress' ? t('This band measures stress only on request.') : t('The all-day setting shows after the band is read.')}</Text>;
-  if (kind === 'hr' && n === 255) return <Text style={S.dim}>{t('This band measures heart rate continuously; there is no interval to set.')}</Text>;
-  if (kind === 'spo2' || kind === 'stress') {
-    return (
-      <>
-        <Seg label={t('All-day measuring')} value={n > 0 ? 1 : 0} options={[{ value: 1, label: t('On') }, { value: 0, label: t('Off') }]} onChange={(v) => { if (!off) void setTiming(kind, v ? 12 : 0); }} />
-        <Text style={[S.dim, { marginTop: 6 }]}>{off ? `${t('Can be changed only with the band connected.')} ` : ''}{n > 0 && n < 255 ? `${t('The band measures every {n} min', { n: n * 5 })}${kind === 'spo2' && spo2Mode === 1 ? `, ${t('only in sleep')}` : ''}.` : ''}</Text>
-      </>
-    );
-  }
-  return (
-    <>
-      <Seg label={t('All-day measuring')} value={n * 5} options={[...INTERVALS.map((v) => ({ value: v, label: `${v} min` })), { value: 0, label: t('Off') }]} onChange={(v) => { if (!off) void setTiming(kind, v / 5); }} />
-      <Text style={[S.dim, { marginTop: 6 }]}>{off ? `${t('Can be changed only with the band connected.')} ` : ''}{t('A shorter interval drains the battery faster.')}</Text>
-    </>
   );
 }
 
