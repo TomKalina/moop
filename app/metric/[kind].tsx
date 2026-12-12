@@ -91,8 +91,8 @@ export default function Metric() {
           <>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Stat label={t('Average')} value={`${round(st.avg)} ${meta.unit}`} />
-              <Stat label={t('Lowest')} value={round(st.min)} />
-              <Stat label={t('Highest')} value={round(st.max)} />
+              <Stat label={t('Lowest')} value={`${round(st.min)} ${meta.unit}`} />
+              <Stat label={t('Highest')} value={`${round(st.max)} ${meta.unit}`} />
             </View>
             <View style={{ marginTop: 12 }}>
               {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} label={t(meta.title)} />}

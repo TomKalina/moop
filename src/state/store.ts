@@ -121,6 +121,8 @@ export async function init() {
   }
   saved = data;
   set({ data, ready: true, demo });
+  // the home screen widget shows the stored numbers at once, not only after the next read of the band
+  if (!demo) void updateWidget(data).catch(() => {});
   if (demo) await connectDemo();
   else {
     void autoConnect();

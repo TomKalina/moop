@@ -22,6 +22,14 @@ function Field({ label, value, onChange, secret, hint }: { label: string; value:
   );
 }
 
+/** The providers' messages are short English codes; say what they mean and what to do. */
+function friendly(message: string) {
+  if (/user not found|authenticat|unauthori|invalid.*key|no auth|\b401\b/i.test(message)) return t('The provider did not accept this key. Check that it was copied whole, or create a new key (step 2).');
+  if (/network|failed to fetch|timeout|load failed/i.test(message)) return t('No connection to the AI provider. Check the internet connection and try again.');
+  if (/credit|insufficient|\b402\b|quota|rate limit|\b429\b/i.test(message)) return t('The provider refused because of credit or too many requests. Try again later or pick the free model.');
+  return t('The provider answered: {message}', { message });
+}
+
 const MODELS = [
   { id: 'openrouter/free', title: 'Free', sub: 'OpenRouter picks one of its free models. Costs nothing; free models may keep what you send.' },
   { id: 'openrouter/auto', title: 'Automatic', sub: 'OpenRouter picks the best model for the question; paid from your OpenRouter credit.' },
@@ -46,11 +54,11 @@ function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings)
       <Step n={3} title={t('Paste the key here')} text={t('It starts with sk-or-. It stays in this device\'s keystore.')} />
       <TextInput accessibilityLabel={t('API key')} style={[S.input, { marginTop: 8 }]} value={cfg.apiKey} onChangeText={(apiKey) => edit({ apiKey })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="sk-or-…" placeholderTextColor={C.faint} />
       <View style={[S.row, { marginTop: 8 }]}>
-        <Btn small style={{ flex: 1 }} label={t('Paste')} onPress={() => void getStringAsync().then((v) => edit({ apiKey: v.trim() })).catch(() => {})} />
+        <Btn small style={{ flex: 1 }} label={t('Paste from clipboard')} onPress={() => void getStringAsync().then((v) => edit({ apiKey: v.trim() })).catch(() => {})} />
         <Btn small style={{ flex: 1 }} disabled={!cfg.apiKey.trim() || check === 'busy'} label={check === 'busy' ? t('Checking…') : t('Test the key')} onPress={() => void verify()} />
       </View>
       {check === 'ok' ? <Text style={[S.dim, { marginTop: 6, color: C.ok }]}>{t('The key works. Nothing of your data was sent for the test.')}</Text>
-        : typeof check === 'object' ? <Text style={[S.dim, { marginTop: 6, color: C.danger }]}>{check.error}</Text> : null}
+        : typeof check === 'object' ? <Text style={[S.dim, { marginTop: 6, color: C.danger }]}>{friendly(check.error)}</Text> : null}
       <Step n={4} title={t('Pick a model')} text={t('You can change it later.')} />
       <View style={[S.list, { marginTop: 8 }]}>
         {MODELS.map((m, i) => (
@@ -88,7 +96,7 @@ export default function Ai() {
     try {
       setAnswer(await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendly(e instanceof Error ? e.message : String(e)));
     } finally {
       setBusy(false);
     }
@@ -97,7 +105,7 @@ export default function Ai() {
   return (
     <Screen title={t('AI assistant')} back>
       <Card>
-        <Text style={S.dim}>{t('For advanced users: MOOP has no AI of its own. With your own key from an AI provider (OpenRouter or any service with an OpenAI-style API), a summary of your last 14 days goes to that provider when you tap a button, and the answer comes back here. The provider\'s terms and prices apply; MOOP sees neither.')}</Text>
+        <Text style={S.dim}>{t('Optional. An AI service of your choice answers questions about your data. Set it up once below; nothing is sent until you tap a button.')}</Text>
       </Card>
       {editing ? (
         <Setup cfg={cfg} setCfg={setCfg} done={() => setEditing(false)} />

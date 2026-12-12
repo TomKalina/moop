@@ -30,7 +30,7 @@ export function Screen({ title, back, right, children }: { title: string; back?:
         {children}
         {syncing ? (
           <View style={[S.banner, { borderColor: C.ok, backgroundColor: C.okBg }]} accessibilityLiveRegion="polite">
-            <View style={S.between}><Text style={S.dim}>{t(syncing.label)}</Text><Text style={S.dim}>{syncing.done}/{syncing.total}</Text></View>
+            <View style={S.between}><Text style={[S.dim, { flex: 1 }]} numberOfLines={1}>{t('Reading the band')} · {t(syncing.label)}</Text><Text style={S.dim}>{syncing.done}/{syncing.total}</Text></View>
             <View style={{ height: 4, backgroundColor: C.line, borderRadius: 2, marginTop: 6, overflow: 'hidden' }}><View style={{ height: 4, backgroundColor: C.ok, width: `${(syncing.done / Math.max(1, syncing.total)) * 100}%` }} /></View>
           </View>
         ) : null}

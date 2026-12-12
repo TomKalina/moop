@@ -50,7 +50,7 @@ export default function Today() {
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
           <Text style={S.h2}>{t('Getting started')}</Text>
-          <Step n={1} title={t('Stop the vendor\'s app')} text={t('Da Halo holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. Uninstalling it is even better.')} />
+          <Step n={1} title={t('Stop the vendor\'s app')} text={t('The band\'s own app (for the WOWME Vital it is Da Halo) holds the band, and then nothing else can reach it. On Android: Settings → Apps → Da Halo → Force stop. That only closes it; nothing is deleted.')} />
           <Step n={2} title={t('Connect the band')} text={t('Keep the band close to the phone. The first reading takes about a minute.')}>
             <Btn primary small label={t('Connect the band')} onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} />
           </Step>
@@ -96,8 +96,8 @@ export default function Today() {
             <View style={S.between}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
             <Text style={S.dim}>{clock(night.start)} – {clock(night.end)}{napMin ? ` · ${t('naps')} ${hm(napMin)}` : ''}</Text>
             <Shares parts={[
-              { label: t('Deep'), value: m.deep, color: C.deep }, { label: t('Light'), value: m.light, color: C.light },
-              { label: 'REM', value: m.rem, color: C.rem }, { label: t('Awake'), value: m.awake, color: C.awake },
+              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
+              { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) }, { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) },
             ]} />
           </>
         ) : <Text style={S.dim}>{napMin ? `${t('Only naps')}: ${hm(napMin)}` : day < today ? t('The band has no sleep for this night') : t('Sleep shows after you wake up and the band is read')}</Text>}

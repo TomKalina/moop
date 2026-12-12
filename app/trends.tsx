@@ -10,15 +10,25 @@ import { Card, Kicker, Screen, Seg } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 // amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
-const META: Record<TrendMetric, { title: string; unit: string; color: () => string; decimals: number; lowerIsBetter?: boolean; line?: boolean }> = {
-  sleep: { title: 'Sleep', unit: 'h', color: () => C.deep, decimals: 1 },
-  sleepScore: { title: 'Sleep score', unit: '', color: () => C.violet, decimals: 0 },
-  resting: { title: 'Resting heart rate', unit: 'bpm', color: () => C.hr, decimals: 0, lowerIsBetter: true, line: true },
-  hrv: { title: 'HRV', unit: 'ms', color: () => C.hrv, decimals: 0, line: true },
-  steps: { title: 'Steps', unit: '', color: () => C.steps, decimals: 0 },
+// `better`: which way is good ('up', 'down'), or none where the direction says nothing by itself (skin temperature)
+const META: Record<TrendMetric, { title: string; unit: string; color: () => string; decimals: number; lowerIsBetter?: boolean; line?: boolean; better?: 'up' | 'down' }> = {
+  sleep: { title: 'Sleep', unit: 'h', color: () => C.deep, decimals: 1, better: 'up' },
+  sleepScore: { title: 'Sleep score', unit: '', color: () => C.violet, decimals: 0, better: 'up' },
+  resting: { title: 'Resting heart rate', unit: 'bpm', color: () => C.hr, decimals: 0, lowerIsBetter: true, line: true, better: 'down' },
+  hrv: { title: 'HRV', unit: 'ms', color: () => C.hrv, decimals: 0, line: true, better: 'up' },
+  steps: { title: 'Steps', unit: '', color: () => C.steps, decimals: 0, better: 'up' },
   temp: { title: 'Skin temperature', unit: '°C', color: () => C.temp, decimals: 1, line: true },
 };
 const PERIODS = [7, 30, 90] as const;
+
+/** The last value against the period's average in words: better, worse or about the same. */
+function verdict(latest: number, avg: number, meta: { unit: string; decimals: number; better?: 'up' | 'down' }) {
+  const v = `${latest.toLocaleString(LOCALE, { maximumFractionDigits: meta.decimals })}${meta.unit ? ` ${meta.unit}` : ''}`;
+  if (!meta.better) return t('Latest {v}', { v });
+  const d = latest - avg;
+  if (Math.abs(d) <= Math.max(Math.abs(avg) * 0.03, 10 ** -meta.decimals)) return t('Latest {v}: about your average', { v });
+  return (d < 0) === (meta.better === 'down') ? t('Latest {v}: better than your average', { v }) : t('Latest {v}: worse than your average', { v });
+}
 
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
@@ -34,6 +44,7 @@ export default function Trends() {
         const s = series(data, m, end, days);
         if (!s.some((x) => x.value !== null)) return null;
         const { now, before } = compare(data, m, end, days);
+        const latest = [...s].reverse().find((x) => x.value !== null)?.value ?? null;
         const diff = now !== null && before !== null ? now - before : null;
         const better = diff === null || Math.abs(diff) < 10 ** -meta.decimals ? null : (diff > 0) !== !!meta.lowerIsBetter;
         return (
@@ -43,6 +54,8 @@ export default function Trends() {
               <Text style={S.big}>{now !== null ? fmt(now, meta.decimals) : '–'}</Text>
               <Text style={S.unit}>{meta.unit} · {t('average')}</Text>
             </View>
+            {latest !== null && now !== null ? <Text style={[S.text, { marginTop: 4 }]}>{verdict(latest, now, meta)}</Text> : null}
+            {meta.better ? <Text style={S.dim}>{meta.better === 'down' ? t('Lower is better.') : t('Higher is better.')}</Text> : null}
             {diff !== null ? (
               <Text style={[S.dim, better !== null && { color: better ? C.ok : C.warn }]}>
                 {`${diff > 0 ? '+' : ''}${fmt(diff, meta.decimals)} ${meta.unit} ${t('against the {n} days before', { n: days })}`}

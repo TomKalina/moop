@@ -1,0 +1,16 @@
+{
+  "personas": {
+    "jana": "Jana, 34, office worker from Brno. Bought the WOWME Vital band at Alza last week because it was cheap and has no subscription. Uses her phone for Instagram and banking, never installed anything technical. Reads Czech. Impatient: if something takes more than a few taps she gives up.",
+    "petr": "Petr, 62, retired teacher. His daughter gave him the band. He only cares about how he sleeps and his heart rate. Reads Czech slowly and carefully, does not know words like HRV or SpO2, is afraid of breaking something by tapping the wrong button.",
+    "rahul": "Rahul, 27, software tester in Pune. Bought a Zebronics band of the same family. Reads Hindi and English, his phone is set to Hindi. Curious and quick, likes data and wants to compare weeks; knows what HRV is."
+  },
+  "tasks": [
+    { "id": "T1", "start": "/", "demo": false, "ideal": 1, "goal": "You just installed the app. Find out what you must do before the app can reach your band, then look around the app with sample data without a band.", "success": "Can name the step 'stop/force-stop the vendor app (Da Halo)' AND opened the demo." },
+    { "id": "T2", "start": "/", "demo": true, "ideal": 1, "goal": "How long did you sleep last night, and how much of it was deep sleep (in minutes)?", "success": "States the hours and the deep sleep minutes as the app shows them." },
+    { "id": "T3", "start": "/", "demo": true, "ideal": 3, "goal": "Is your resting heart rate better or worse than over the past month?", "success": "Reaches the trend of resting heart rate and states a direction or the average with the comparison." },
+    { "id": "T4", "start": "/", "demo": true, "ideal": 2, "goal": "You are getting a new phone next week. Make sure you will not lose your data.", "success": "Finds and taps the backup (Save a backup)." },
+    { "id": "T5", "start": "/", "demo": true, "ideal": 2, "goal": "The dark screen tires your eyes. Make the app light.", "success": "Light mode is selected." },
+    { "id": "T6", "start": "/", "demo": true, "ideal": 5, "goal": "You want an AI to give you advice from your data. Your friend gave you this OpenRouter key: <a test key given in the prompt> . Set it up and check if the key works.", "success": "Reached the AI assistant, pasted the key and ran the key test (the test will say the key is invalid; noticing that is fine)." },
+    { "id": "T7", "start": "/", "demo": true, "ideal": 2, "goal": "Does your band measure blood oxygen during the day too, or only at night?", "success": "Finds where the app tells how and when the band measures blood oxygen." }
+  ]
+}

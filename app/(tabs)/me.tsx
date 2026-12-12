@@ -85,6 +85,13 @@ function exportCsv(data: Parameters<typeof daysCsv>[0]) {
   return saveFile(`moop-days-${new Date().toISOString().slice(0, 10)}.csv`, daysCsv(data, { sep: decimalComma ? ';' : ',', decimalComma }), 'text/csv');
 }
 
+/** Saves the backup file and says where it went and how to use it, since saving alone shows nothing. */
+async function backup(demo: boolean, show: (text: string) => void) {
+  const file = `moop-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  await saveFile(file, exportData());
+  show(`${demo ? `${t('Demo: the file holds made-up data.')} ` : ''}${t('The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file })}`);
+}
+
 async function restore(show: (text: string) => void) {
   try {
     const text = await pickFile();
@@ -97,6 +104,7 @@ async function restore(show: (text: string) => void) {
 
 export default function Me() {
   const data = useApp((s) => s.data);
+  const demo = useApp((s) => s.demo);
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState('');
   const theme = useThemeChoice();
@@ -122,9 +130,10 @@ export default function Me() {
         <Text style={S.h2}>{t('My data')}</Text>
         <Text style={[S.dim, { marginBottom: 10 }]}>{t('On this device: {d} days, {s} sleep records and {w} workouts. Nothing is sent to any server unless you use the AI assistant.', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })}</Text>
         <Btn label={t('Export for Excel (CSV)')} onPress={() => void exportCsv(data)} />
-        <Btn style={{ marginTop: 10 }} label={t('Save a backup')} onPress={() => void saveFile(`moop-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData())} />
+        <Btn style={{ marginTop: 10 }} label={t('Save a backup')} onPress={() => void backup(demo, setNote)} />
         <Btn style={{ marginTop: 10 }} label={t('Restore from a backup')} onPress={() => void restore(setNote)} />
         {note ? <Text style={[S.dim, { marginTop: 8 }]}>{note}</Text> : null}
+        <View style={{ height: 1, backgroundColor: C.line, marginTop: 18, marginBottom: 8 }} />
         {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>
           : <Btn danger style={{ marginTop: 10 }} label={t('Delete the data on this device')} onPress={() => setSure(true)} />}
       </Card>
