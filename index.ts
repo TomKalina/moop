@@ -13,7 +13,10 @@ if (Platform.OS === 'android') {
     const file = new File(Paths.document, 'moop-crash.txt');
     if (file.exists) {
       crashed = true;
-      (require('./src/crash') as typeof import('./src/crash')).showCrash(file, file.textSync());
+      const text = file.textSync();
+      // shown once: the next start is the app again, even if the owner never taps a button here
+      try { file.delete(); } catch { /* the screen offers it again */ }
+      (require('./src/crash') as typeof import('./src/crash')).showCrash(file, text);
     }
   } catch {
     crashed = false;

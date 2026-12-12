@@ -36,7 +36,7 @@ function CrashReport({ file, text }: { file: File; text: string }) {
       <Button label={copied ? t('Copied') : t('Copy the report')} onPress={() => void setStringAsync(report).then(() => setCopied(true)).catch(() => {})} />
       <Button label={t('Share the report')} onPress={() => void Share.share({ message: report }).catch(() => {})} />
       {gone ? <Text style={{ color: '#36C2B4', fontSize: 15 }}>{t('Done. Close MOOP and open it again.')}</Text>
-        : <Button label={t('Delete the report and continue')} onPress={() => { try { file.delete(); } catch { /* already gone */ } setGone(true); }} />}
+        : <Button label={t('Delete the report and continue')} onPress={() => { try { if (file.exists) file.delete(); } catch { /* already gone */ } setGone(true); }} />}
       <View style={{ borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.05)', padding: 12 }}>
         <Text selectable style={{ color: '#A9B3C4', fontFamily: 'monospace', fontSize: 10 }}>{report.slice(0, 8000)}</Text>
       </View>
