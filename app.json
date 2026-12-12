@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -76,7 +76,8 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "useLegacyPackaging": true,
-            "minSdkVersion": 26
+            "minSdkVersion": 26,
+            "extraProguardRules": "# WorkManager (background read) builds its Room database by reflection; R8 removed the constructor and the app closed at start (0.4.0-0.4.2)\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.** { *; }\n"
           }
         }
       ],
