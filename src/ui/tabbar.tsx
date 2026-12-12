@@ -9,7 +9,8 @@ import { C } from './theme.ts';
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 12) }}>
-      <View accessibilityRole="tablist" style={[{ flexDirection: 'row', maxWidth: 560, width: '100%', alignSelf: 'center', backgroundColor: C.glass, borderColor: C.line, borderWidth: 1, borderRadius: 32, padding: 6, gap: 4, boxShadow: C.dark ? '0 10px 30px rgba(0,0,0,0.55)' : '0 10px 30px rgba(15,23,42,0.16)' }, Platform.OS === 'web' && ({ backdropFilter: 'blur(20px) saturate(160%)' } as object)]}>
+      <View accessibilityRole="tablist" style={[{ flexDirection: 'row', maxWidth: 560, width: '100%', alignSelf: 'center', // the phone has no blur behind the bar, so there it is nearly solid
+        backgroundColor: Platform.OS === 'web' ? C.glass : C.glassSolid, borderColor: C.line, borderWidth: 1, borderRadius: 32, padding: 6, gap: 4, boxShadow: C.dark ? '0 10px 30px rgba(0,0,0,0.55)' : '0 10px 30px rgba(15,23,42,0.16)' }, Platform.OS === 'web' && ({ backdropFilter: 'blur(20px) saturate(160%)' } as object)]}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const title = descriptors[route.key].options.title ?? route.name;

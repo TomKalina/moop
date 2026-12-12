@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch as RNSwitch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey } from '../data/model.ts';
@@ -15,9 +15,11 @@ export function Screen({ title, back, right, children }: { title: string; back?:
   const notice = useApp((s) => s.notice);
   const syncing = useApp((s) => s.sync);
   const demo = useApp((s) => s.demo);
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={S.screen} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
+      {/* the floating menu sits above the phone's own bottom bar, so the content keeps room for both */}
+      <ScrollView contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
             {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable> : null}

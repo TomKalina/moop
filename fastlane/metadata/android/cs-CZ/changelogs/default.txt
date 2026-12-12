@@ -1,1 +1,1 @@
-Health Connect: zapněte ho v záložce Já a kroky, tep, HRV, okysličení, teplota kůže, spánek a cvičení půjdou do Health Connect ve vašem telefonu. Nic nejde na internet. Systémový vzhled teď sleduje telefon.
+Health Connect teď data opravdu zapisuje (0.3.0 skončila chybou). Menu nechává místo pro spodní lištu telefonu a je čitelnější.
