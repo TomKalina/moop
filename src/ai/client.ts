@@ -4,8 +4,8 @@
 export type AiSettings = { baseUrl: string; apiKey: string; model: string };
 
 export const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
-/** OpenRouter's router among its free models; 'openrouter/auto' picks a paid one; any model of the provider can be named. */
-export const DEFAULT_MODEL = 'openrouter/free';
+/** OpenRouter picks the model for the question (paid from the owner's credit); 'openrouter/free' keeps to its free models; any model of the provider can be named. */
+export const DEFAULT_MODEL = 'openrouter/auto';
 export const isOpenRouter = (baseUrl: string) => /openrouter\.ai/i.test(baseUrl);
 
 /**

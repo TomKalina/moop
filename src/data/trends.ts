@@ -1,6 +1,6 @@
 // Trends over weeks and months, and short remarks on what changed. Everything is computed here on the device from what the band
 // stored; no model, no server. Pure, so the tests run it under node.
-import { addDays, type Data } from './model.ts';
+import { addDays, type Data, dayKey } from './model.ts';
 import { scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
 
 export type TrendMetric = 'sleep' | 'sleepScore' | 'resting' | 'hrv' | 'steps' | 'temp';
@@ -8,8 +8,28 @@ export const TREND_METRICS: TrendMetric[] = ['sleep', 'sleepScore', 'resting', '
 
 type TrendData = Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>;
 
+/**
+ * The values of the days before yesterday, remembered: the trends screen asks for some 1,600 of them and each costs a summary
+ * of the day, which on a phone took most of a second at every redraw. An entry is reused only while its day, the sleep list and
+ * the profile are the same objects (the data is never changed in place), so it is never stale; the live counters count only today.
+ */
+let cacheOf: { sleep: unknown; profile: unknown } | null = null;
+const cache = new Map<string, { day: unknown; values: Partial<Record<TrendMetric, number | null>> }>();
+
 /** One metric's value for one day, or null when the band has nothing for it. Sleep in hours, temperature in °C. */
 export function valueOf(data: TrendData, key: string, metric: TrendMetric): number | null {
+  if (key >= dayKey(Date.now() - 2 * 86_400_000)) return compute(data, key, metric);
+  if (!cacheOf || cacheOf.sleep !== data.sleep || cacheOf.profile !== data.profile) {
+    cache.clear();
+    cacheOf = { sleep: data.sleep, profile: data.profile };
+  }
+  let entry = cache.get(key);
+  if (!entry || entry.day !== data.days[key]) { entry = { day: data.days[key], values: {} }; cache.set(key, entry); }
+  if (!(metric in entry.values)) entry.values[metric] = compute(data, key, metric);
+  return entry.values[metric] ?? null;
+}
+
+function compute(data: TrendData, key: string, metric: TrendMetric): number | null {
   if (metric === 'sleep') {
     const night = sleepOf(data, key).night;
     return night ? Math.round((stageMinutes(night).asleep / 60) * 10) / 10 : null;

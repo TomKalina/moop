@@ -8,7 +8,7 @@ import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, isOp
 import { type AiTask, dataSummary, systemPrompt, userPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { forgetAiKey, loadAi, saveAi } from '@/src/state/ai';
-import { useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen, Step } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
@@ -31,8 +31,8 @@ function friendly(message: string) {
 }
 
 const MODELS = [
-  { id: 'openrouter/free', title: 'Free', sub: 'OpenRouter picks one of its free models. Costs nothing; free models may keep what you send.' },
   { id: 'openrouter/auto', title: 'Automatic', sub: 'OpenRouter picks the best model for the question; paid from your OpenRouter credit.' },
+  { id: 'openrouter/free', title: 'Free', sub: 'OpenRouter picks one of its free models. Costs nothing; free models may keep what you send.' },
 ];
 
 /** The guided setup: account, key, a check of the key that sends no data, the model; another provider under "Advanced". */
@@ -78,7 +78,7 @@ function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings)
 }
 
 export default function Ai() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const [cfg, setCfg] = useState<AiSettings | null>(null);
   const [editing, setEditing] = useState(false);
   const [question, setQuestion] = useState('');

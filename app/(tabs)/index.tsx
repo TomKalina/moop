@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { dayKey } from '@/src/data/model';
 import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
@@ -26,7 +27,7 @@ function Big({ value, unit }: { value: string | number; unit?: string }) {
 }
 
 export default function Today() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const conn = useApp((s) => s.conn);
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { addDays, dayKey } from '@/src/data/model';
 import { summarize } from '@/src/data/scores';
 import { Bars, Rings, WeekBars } from '@/src/ui/charts';
@@ -12,7 +12,7 @@ import { C, S } from '@/src/ui/theme';
 
 export default function Activity() {
   const p = useLocalSearchParams<{ d?: string }>();
-  const data = useApp((s) => s.data);
+  const data = useData();
   const today = dayKey(Date.now());
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];

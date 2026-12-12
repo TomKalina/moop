@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import { dayKey } from '@/src/data/model';
 import { compare, series, TREND_METRICS, type TrendMetric } from '@/src/data/trends';
-import { useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { Bars, Line, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Card, Kicker, Screen, Seg } from '@/src/ui/kit';
@@ -32,7 +32,7 @@ function verdict(latest: number, avg: number, meta: { unit: string; decimals: nu
 
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const end = dayKey(Date.now());
   const fmt = (v: number, decimals: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });

@@ -44,27 +44,35 @@ let state: State = {
   training: null, shutter: 0, notice: null, probe: { running: false, results: [] },
 };
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((fn) => fn());
+/** What the screens see: `state`, except that during a sync new data reaches them only now and then (see `set`). */
+let view: State = state;
+let viewDataAt = 0;
+const DATA_EVERY_MS = 4000;
+function publish(withData: boolean) {
+  view = withData || view.data === state.data ? state : { ...state, data: view.data };
+  if (withData) viewDataAt = Date.now();
+  listeners.forEach((fn) => { try { fn(); } catch (e) { console.warn('screen update failed', e); } });
+}
 let emitTimer: ReturnType<typeof setTimeout> | null = null;
 /**
- * A sync folds hundreds of replies into the data, one by one; redrawing the screens after each of them froze the phone. While a
- * sync runs, changes of the data and of its progress reach the screens at most once a second; anything else (connection, errors,
- * a measurement, live heart rate) and the end of the sync at once.
+ * A sync folds hundreds of replies into the data, one by one, and every new data redraws every open screen with its charts and
+ * trends; that froze the phone. While a sync runs, its progress reaches the screens at most once a second and the data at most
+ * every four seconds; anything else (connection, errors, a measurement, live heart rate) and the end of the sync at once.
  */
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
   const progressOnly = state.sync !== null && Object.keys(patch).every((k) => k === 'data' || k === 'sync');
   if (progressOnly) {
-    emitTimer ??= setTimeout(() => { emitTimer = null; emit(); }, 1000);
+    emitTimer ??= setTimeout(() => { emitTimer = null; publish(Date.now() - viewDataAt >= DATA_EVERY_MS); }, 1000);
   } else {
     if (emitTimer) { clearTimeout(emitTimer); emitTimer = null; }
-    emit();
+    publish(true);
   }
   if (patch.data) scheduleSave();
 }
 export const getState = () => state;
 export function useApp<T>(select: (s: State) => T): T {
-  return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => select(state));
+  return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => select(view));
 }
 const update = (change: (d: Data) => Data) => { const next = change(state.data); if (next !== state.data) set({ data: next }); };
 
@@ -261,8 +269,8 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   else if (state.conn === 'off') await autoConnect();
   if (!(await waitFor(() => state.conn !== 'connecting', 30_000)) || state.conn === 'off') return 'skipped';
   await waitFor(() => state.data.band.lastSync !== before || state.conn === 'off', 180_000);
-  await waitFor(() => !healthBusy(), 60_000);
   await extras;
+  await waitFor(() => !healthBusy(), 60_000);
   await flushSave();
   if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
   return 'read';
@@ -328,6 +336,12 @@ export function disconnect() {
 
 /** The notification and widget work of the last sync; a background read waits for it before the app is put away. */
 let extras: Promise<unknown> = Promise.resolve();
+/** Resolves when the screen has a moment free (at most a second later; without a screen, as in a background read, by then). */
+const afterInteractions = () =>
+  new Promise<void>((r) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => setTimeout(r, 200), { timeout: 1000 });
+    else setTimeout(r, 500);
+  });
 
 export async function sync(mode: SyncMode = 'full') {
   const b = band;
@@ -345,8 +359,16 @@ export async function sync(mode: SyncMode = 'full') {
     }, mode);
     // the made-up data of the demo never goes to Health Connect, notifications or the widget
     if (!state.demo) {
-      afterSync(state.data);
-      extras = Promise.all([notifyAfterSync(state.data), updateWidget(state.data)]).catch(() => {});
+      // after the screens have drawn the new data, and one after the other, so that none of it lands in the same moment
+      const data = state.data;
+      extras = (async () => {
+        await afterInteractions();
+        for (const job of [() => notifyAfterSync(data), () => updateWidget(data)]) {
+          await job().catch(() => {});
+          await afterInteractions();
+        }
+        afterSync(data);
+      })();
     }
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e) });

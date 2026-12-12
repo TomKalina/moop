@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { measure, stopMeasure, useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
 import { addDays, dayKey } from '@/src/data/model';
 import { TimingBox } from '@/src/ui/measuring';
@@ -48,7 +49,7 @@ export default function Metric() {
   const decimals = kind === 'temp' ? 1 : 0;
   const round = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   const meta = META[kind];
-  const data = useApp((s) => s.data);
+  const data = useData();
   const today = dayKey(Date.now());
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { addDays, dayKey } from '@/src/data/model';
 import { CHRONOTYPE, duringSleep, scoreOfDay, sleepGoalHours, sleepOf, stageMinutes } from '@/src/data/scores';
 import { Hypnogram, Rings, Shares, WeekBars } from '@/src/ui/charts';
@@ -14,7 +14,7 @@ const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 
 
 export default function Sleep() {
   const p = useLocalSearchParams<{ d?: string }>();
-  const data = useApp((s) => s.data);
+  const data = useData();
   const [day, setDay] = useState(p.d ?? dayKey(Date.now()));
   const { night, naps } = sleepOf(data, day);
   const score = scoreOfDay(data, day);

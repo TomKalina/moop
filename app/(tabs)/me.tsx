@@ -12,6 +12,7 @@ import { pickFile, saveFile } from '@/src/state/files';
 import { notifyAvailable, setBedtime, setMorning, useNotify } from '@/src/state/notify';
 import { widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { ago, Btn, Card, Item, num, Screen, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
@@ -28,7 +29,7 @@ const THEMES: Record<ThemeChoice, [string, string]> = {
 
 /** Android only: sending the band's data on to Health Connect, from where the owner shares it with other apps. */
 function HealthCard() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const demo = useApp((s) => s.demo);
   const h = useHealth();
   return (
@@ -56,7 +57,7 @@ function HealthCard() {
 /** Picks a backup file and merges it in; the outcome is shown under the buttons. */
 /** The morning summary, the bedtime reminder and the home screen widget (phone only). */
 function NotifyCard() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const n = useNotify();
   const [refused, setRefused] = useState(false);
   const at = reminderTime(data, Date.now());
@@ -106,7 +107,7 @@ async function restore(show: (text: string) => void) {
 }
 
 export default function Me() {
-  const data = useApp((s) => s.data);
+  const data = useData();
   const demo = useApp((s) => s.demo);
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState('');
