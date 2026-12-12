@@ -465,4 +465,5 @@ export const pl: Record<string, string> = {
   "sleep {t}": "sen {t}",
   "score {n}": "wynik {n}",
   "Good morning": "Dzień dobry",
+  "Widget: hold your finger on the home screen → Widgets → MOOP.": "Widżet: przytrzymaj palec na ekranie głównym → Widżety → MOOP.",
 };

@@ -465,4 +465,5 @@ export const hi: Record<string, string> = {
   "sleep {t}": "नींद {t}",
   "score {n}": "स्कोर {n}",
   "Good morning": "सुप्रभात",
+  "Widget: hold your finger on the home screen → Widgets → MOOP.": "विजेट: होम स्क्रीन पर उंगली दबाए रखें → विजेट → MOOP।",
 };

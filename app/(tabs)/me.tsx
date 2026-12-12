@@ -10,7 +10,7 @@ import { daysCsv } from '@/src/data/csv';
 import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
 import { notifyAvailable, setBedtime, setMorning, useNotify } from '@/src/state/notify';
-import { pinWidget, widgetAvailable } from '@/src/widget';
+import { widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { ago, Btn, Card, Item, num, Screen, Toggle } from '@/src/ui/kit';
@@ -74,7 +74,7 @@ function NotifyCard() {
       </View>
       {refused ? <Text style={[S.dim, { marginTop: 8, color: C.danger }]}>{t('Android did not allow notifications for MOOP. Allow them in the system settings.')}</Text> : null}
       <Text style={[S.dim, { marginTop: 8 }]}>{t('Made on this phone; nothing is sent.')}</Text>
-      {widgetAvailable ? <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('Add the widget to the home screen')} onPress={() => void pinWidget()} /> : null}
+      {widgetAvailable ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Widget: hold your finger on the home screen → Widgets → MOOP.')}</Text> : null}
     </Card>
   );
 }
