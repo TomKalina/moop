@@ -417,4 +417,10 @@ export const de: Record<string, string> = {
   "Change the provider": "Anbieter ändern",
   "Remove the key": "Schlüssel entfernen",
   "Writes steps, heart rate, blood oxygen, sleep and workouts to Apple Health on this iPhone after each read of the band. Nothing goes to the internet.": "Schreibt nach jedem Auslesen des Armbands Schritte, Herzfrequenz, Blutsauerstoff, Schlaf und Trainings in Apple Health auf diesem iPhone. Nichts geht ins Internet.",
+  "MOOP stopped working": "MOOP funktioniert nicht mehr",
+  "Sending this report helps to fix it. It holds the error, the app version and the phone model, no health data. MOOP does not send it by itself: your e-mail app opens and you decide.": "Wenn du diesen Bericht sendest, hilft das, den Fehler zu beheben. Er enthält den Fehler, die App-Version und das Handymodell, keine Gesundheitsdaten. MOOP sendet ihn nicht selbst: Deine E-Mail-App öffnet sich und du entscheidest.",
+  "Send the report by e-mail": "Bericht per E-Mail senden",
+  "Share the report": "Bericht teilen",
+  "Done. Close MOOP and open it again.": "Fertig. Schließe MOOP und öffne es erneut.",
+  "Delete the report and continue": "Bericht löschen und fortfahren",
 };

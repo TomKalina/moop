@@ -1,8 +1,29 @@
-// The background read has to be defined before anything else runs: Android may start the app's JavaScript only for it, with no
-// screen and so without the root layout. If loading it fails, the app still starts and the root layout shows the error.
-try {
-  require('./src/state/background');
-} catch (e) {
-  (globalThis as { moopStartupError?: unknown }).moopStartupError = e;
+// Start-up, in this order:
+// 1. A crash report from the last run (Android, plugins/with-crash-log.js) is shown instead of the app, so the owner can send it
+//    even when the app cannot start at all.
+// 2. The background read is defined before anything else runs: Android may start the app's JavaScript only for it, with no
+//    screen and so without the root layout. If loading it fails, the app still starts and the root layout shows the error.
+// 3. The app.
+import { Platform } from 'react-native';
+
+let crashed = false;
+if (Platform.OS === 'android') {
+  try {
+    const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
+    const file = new File(Paths.document, 'moop-crash.txt');
+    if (file.exists) {
+      crashed = true;
+      (require('./src/crash') as typeof import('./src/crash')).showCrash(file, file.textSync());
+    }
+  } catch {
+    crashed = false;
+  }
 }
-require('expo-router/entry');
+if (!crashed) {
+  try {
+    require('./src/state/background');
+  } catch (e) {
+    (globalThis as { moopStartupError?: unknown }).moopStartupError = e;
+  }
+  require('expo-router/entry');
+}
