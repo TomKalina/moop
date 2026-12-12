@@ -1,1 +1,1 @@
-Health Connect: turn it on under Me and your steps, heart rate, HRV, blood oxygen, skin temperature, sleep and workouts go to Health Connect on your phone. Nothing goes to the internet. The System scheme now follows the phone.
+Health Connect now writes your data (0.3.0 stopped with an error). The menu leaves room for the phone's bottom bar and is easier to read.

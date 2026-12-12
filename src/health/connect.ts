@@ -9,5 +9,5 @@ export const healthAvailable = false;
 export const healthStatus = async (): Promise<HealthStatus> => 'missing';
 export const askHealth = async (): Promise<HealthType[]> => [];
 export const grantedHealth = async (): Promise<HealthType[]> => [];
-export const writeHealth = async (_records: HealthConnectRecord[]) => {};
+export const writeHealth = async (_records: HealthConnectRecord[]): Promise<{ written: number; failed: string[] }> => ({ written: 0, failed: [] });
 export const openHealthSettings = () => {};

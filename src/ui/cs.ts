@@ -364,4 +364,5 @@ export const cs: Record<string, string> = {
   "Update Health Connect from Google Play first.": "Nejdřív aktualizujte Health Connect z Google Play.",
   "Health Connect is not on this phone. Install it from Google Play.": "Health Connect v tomto telefonu není. Nainstalujte ho z Google Play.",
   "No permission was given, so nothing is sent.": "Oprávnění nebylo uděleno, takže se nic neposílá.",
+  "Health Connect did not take: {types}": "Health Connect nepřijal: {types}",
 };

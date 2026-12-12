@@ -7,7 +7,8 @@ import type { Data } from '../data/model.ts';
 import { askHealth, grantedHealth, healthAvailable, healthStatus, writeHealth } from '../health/connect';
 import { healthRecords } from '../health/records.ts';
 
-export type HealthState = { on: boolean; busy: boolean; lastAt?: number; lastCount?: number; error?: string };
+/** `refused`: the record types Health Connect did not take at the last send. */
+export type HealthState = { on: boolean; busy: boolean; lastAt?: number; lastCount?: number; error?: string; refused?: string[] };
 
 const KEY = 'moop-health';
 let state: HealthState = { on: false, busy: false };
@@ -29,13 +30,12 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Writes the last week to Health Connect, only the types the owner allowed. */
 export async function sendToHealth(data: Data) {
   if (!healthAvailable || state.busy) return;
-  set({ busy: true, error: undefined });
+  set({ busy: true, error: undefined, refused: undefined });
   try {
     const types = await grantedHealth();
     if (!types.length) { set({ busy: false, error: 'Health Connect has no permission from MOOP. Turn it on again.' }); return; }
-    const records = healthRecords(data, Date.now(), types);
-    await writeHealth(records);
-    set({ busy: false, lastAt: Date.now(), lastCount: records.length });
+    const { written, failed } = await writeHealth(healthRecords(data, Date.now(), types));
+    set({ busy: false, lastAt: Date.now(), lastCount: written, refused: failed.length ? failed : undefined });
   } catch (e) {
     set({ busy: false, error: message(e) });
   }

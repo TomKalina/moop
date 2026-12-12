@@ -57,12 +57,13 @@ function dayRecords(d: Day, c: Context, usualTemp: number | null, now: number): 
   if (d.totals && d.totals.distance > 0 && upTo > t0) {
     out.push({ recordType: 'Distance', distance: { value: d.totals.distance, unit: 'meters' }, startTime: iso(t0), endTime: iso(upTo), metadata: meta(c, `distance-${d.date}`) });
   }
-  const hr = d.hr.flatMap((v, i) => (v > 0 ? [{ time: iso(t0 + i * FIVE_MIN), beatsPerMinute: v, at: t0 + i * FIVE_MIN }] : []));
+  const hr = d.hr.flatMap((v, i) => (v > 0 && v <= 300 ? [{ time: iso(t0 + i * FIVE_MIN), beatsPerMinute: v, at: t0 + i * FIVE_MIN }] : []));
   if (hr.length) {
     out.push({ recordType: 'HeartRate', samples: hr.map(({ time, beatsPerMinute }) => ({ time, beatsPerMinute })), startTime: iso(hr[0].at), endTime: iso(hr[hr.length - 1].at + 1000), metadata: meta(c, `hr-${d.date}`) });
   }
   d.hrv.forEach((v, i) => {
-    if (v > 0) out.push({ recordType: 'HeartRateVariabilityRmssd', heartRateVariabilityMillis: v, time: iso(t0 + i * FIVE_MIN), metadata: meta(c, `hrv-${d.date}-${i}`) });
+    // Health Connect accepts 1–200 ms
+    if (v >= 1 && v <= 200) out.push({ recordType: 'HeartRateVariabilityRmssd', heartRateVariabilityMillis: v, time: iso(t0 + i * FIVE_MIN), metadata: meta(c, `hrv-${d.date}-${i}`) });
   });
   d.spo2.forEach((v, i) => {
     if (v >= 70 && v <= 100) out.push({ recordType: 'OxygenSaturation', percentage: v, time: iso(t0 + i * FIVE_MIN), metadata: meta(c, `spo2-${d.date}-${i}`) });

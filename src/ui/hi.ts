@@ -364,4 +364,5 @@ export const hi: Record<string, string> = {
   "Update Health Connect from Google Play first.": "पहले Google Play से Health Connect अपडेट करें।",
   "Health Connect is not on this phone. Install it from Google Play.": "इस फ़ोन पर Health Connect नहीं है। इसे Google Play से इंस्टॉल करें।",
   "No permission was given, so nothing is sent.": "अनुमति नहीं दी गई, इसलिए कुछ नहीं भेजा जाता।",
+  "Health Connect did not take: {types}": "Health Connect ने स्वीकार नहीं किया: {types}",
 };

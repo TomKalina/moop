@@ -36,6 +36,7 @@ function HealthCard() {
       <Text style={S.dim}>{t('Writes steps, heart rate, HRV, blood oxygen, skin temperature, sleep and workouts to Health Connect on this phone after each read of the band. From there you choose which apps may read them. Nothing goes to the internet.')}</Text>
       {h.on && h.lastAt ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Last sent {when}: {n} records', { when: ago(h.lastAt), n: h.lastCount ?? 0 })}</Text> : null}
       {h.error ? <Text style={[S.dim, { marginTop: 8, color: C.danger }]}>{t(h.error)}</Text> : null}
+      {h.refused?.length ? <Text style={[S.dim, { marginTop: 8, color: C.danger }]}>{t('Health Connect did not take: {types}', { types: h.refused.join(', ') })}</Text> : null}
       {h.on ? (
         <View style={[S.row, { marginTop: 10 }]}>
           <Btn small style={{ flex: 1 }} label={h.busy ? t('Sending…') : t('Send now')} disabled={h.busy} onPress={() => void sendToHealth(data)} />

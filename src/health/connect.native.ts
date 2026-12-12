@@ -32,10 +32,28 @@ export async function grantedHealth(): Promise<HealthType[]> {
   return allowed(await getGrantedPermissions());
 }
 
-/** Writes the records in batches (Health Connect takes a limited number per call). */
-export async function writeHealth(records: HealthConnectRecord[]) {
+/**
+ * Writes the records one type at a time and in batches: one call takes records of a single type, and only so many. A type that
+ * fails (an older Health Connect without skin temperature, say) does not stop the others; it comes back in `failed`.
+ */
+export async function writeHealth(records: HealthConnectRecord[]): Promise<{ written: number; failed: string[] }> {
   await initialize();
-  for (let i = 0; i < records.length; i += 500) await insertRecords(records.slice(i, i + 500));
+  const byType = new Map<string, HealthConnectRecord[]>();
+  for (const r of records) {
+    const list = byType.get(r.recordType);
+    if (list) list.push(r); else byType.set(r.recordType, [r]);
+  }
+  let written = 0;
+  const failed: string[] = [];
+  for (const [type, list] of byType) {
+    try {
+      for (let i = 0; i < list.length; i += 500) await insertRecords(list.slice(i, i + 500));
+      written += list.length;
+    } catch {
+      failed.push(type);
+    }
+  }
+  return { written, failed };
 }
 
 export const openHealthSettings = () => openHealthConnectSettings();
