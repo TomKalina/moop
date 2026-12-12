@@ -1,0 +1,65 @@
+// Sending the band's data to Health Connect: off until the owner turns it on, then after every read of the band. Kept under its
+// own key, outside the band data. Nothing leaves the phone: Health Connect is a store on the device.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+
+import type { Data } from '../data/model.ts';
+import { askHealth, grantedHealth, healthAvailable, healthStatus, writeHealth } from '../health/connect';
+import { healthRecords } from '../health/records.ts';
+
+export type HealthState = { on: boolean; busy: boolean; lastAt?: number; lastCount?: number; error?: string };
+
+const KEY = 'moop-health';
+let state: HealthState = { on: false, busy: false };
+const listeners = new Set<() => void>();
+const set = (patch: Partial<HealthState>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+  const { on, lastAt, lastCount } = state;
+  void AsyncStorage.setItem(KEY, JSON.stringify({ on, lastAt, lastCount })).catch(() => {});
+};
+
+export const loadHealth = () =>
+  AsyncStorage.getItem(KEY).then((v) => { if (v) { state = { ...state, ...JSON.parse(v), busy: false }; listeners.forEach((fn) => fn()); } }).catch(() => {});
+
+export const useHealth = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => state);
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Writes the last week to Health Connect, only the types the owner allowed. */
+export async function sendToHealth(data: Data) {
+  if (!healthAvailable || state.busy) return;
+  set({ busy: true, error: undefined });
+  try {
+    const types = await grantedHealth();
+    if (!types.length) { set({ busy: false, error: 'Health Connect has no permission from MOOP. Turn it on again.' }); return; }
+    const records = healthRecords(data, Date.now(), types);
+    await writeHealth(records);
+    set({ busy: false, lastAt: Date.now(), lastCount: records.length });
+  } catch (e) {
+    set({ busy: false, error: message(e) });
+  }
+}
+
+/** Turning it on asks Android for the permissions and sends the last week at once. */
+export async function enableHealth(data: Data) {
+  if (!healthAvailable) return;
+  try {
+    const status = await healthStatus();
+    if (status !== 'ok') { set({ error: status === 'update' ? 'Update Health Connect from Google Play first.' : 'Health Connect is not on this phone. Install it from Google Play.' }); return; }
+    const types = await askHealth();
+    if (!types.length) { set({ on: false, error: 'No permission was given, so nothing is sent.' }); return; }
+    set({ on: true, error: undefined });
+    await sendToHealth(data);
+  } catch (e) {
+    set({ error: message(e) });
+  }
+}
+
+/** Stops sending. What is already in Health Connect stays there; the owner deletes it in Health Connect. */
+export const disableHealth = () => set({ on: false, error: undefined });
+
+/** Called by the store after each read of the band. */
+export function afterSync(data: Data) {
+  if (state.on) void sendToHealth(data);
+}

@@ -68,7 +68,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 | **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. |
 | **Survey of functions** | 84 read-only questions that show what your band's firmware answers. The way to add support for a new model. |
 | **Communication log** | Every command and reply, for debugging. |
-| **Me** | Profile and goals (written to the band), export of all data as JSON, delete everything. |
+| **Me** | Profile and goals (written to the band), colour scheme, Health Connect on Android (write only, off by default), export of all data as JSON, delete everything. |
 
 English, Czech and Hindi (machine translations, native review welcome). A demo mode with a simulated band needs no hardware.
 

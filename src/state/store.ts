@@ -12,6 +12,7 @@ import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
+import { afterSync } from './health.ts';
 
 export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
 export type TrainingNow = { type: number; state: 'running' | 'paused'; startedAt: number; pausedMs: number; pausedAt?: number; hr: number[]; startSteps: number };
@@ -281,6 +282,8 @@ export async function sync(mode: SyncMode = 'full') {
       stopped: () => stopSync,
       optionalMs: state.demo ? 300 : undefined,
     }, mode);
+    // the made-up data of the demo never goes to Health Connect
+    if (!state.demo) afterSync(state.data);
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e) });
   } finally {

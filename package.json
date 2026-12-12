@@ -1,6 +1,6 @@
 {
   "name": "moop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "export:web": "expo export -p web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs",
+    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs src/health/*.test.mjs",
     "landing": "node landing/build.mjs"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-ble-manager": "13.0.3",
+    "react-native-health-connect": "5.2.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
