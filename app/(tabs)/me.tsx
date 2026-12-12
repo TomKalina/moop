@@ -6,9 +6,13 @@ import { Platform, Text, View } from 'react-native';
 import { healthAvailable, healthName, openHealthSettings } from '@/src/health/connect';
 import { setTheme, useThemeChoice } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
+import { daysCsv } from '@/src/data/csv';
+import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
+import { notifyAvailable, setBedtime, setMorning, useNotify } from '@/src/state/notify';
+import { pinWidget, widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
-import { t } from '@/src/ui/i18n';
+import { LOCALE, t } from '@/src/ui/i18n';
 import { ago, Btn, Card, Item, num, Screen, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
 
@@ -50,6 +54,37 @@ function HealthCard() {
 }
 
 /** Picks a backup file and merges it in; the outcome is shown under the buttons. */
+/** The morning summary, the bedtime reminder and the home screen widget (phone only). */
+function NotifyCard() {
+  const data = useApp((s) => s.data);
+  const n = useNotify();
+  const [refused, setRefused] = useState(false);
+  const at = reminderTime(data, Date.now());
+  const time = n.bedtimeAt ?? `${at.hour}:${String(at.minute).padStart(2, '0')}`;
+  return (
+    <Card>
+      <Text style={S.h2}>{t('Notifications')}</Text>
+      <View style={[S.between, { marginTop: 6 }]}>
+        <View style={{ flex: 1 }}><Text style={S.text}>{t('Morning summary')}</Text><Text style={S.dim}>{t('Recovery, sleep and score after the first read of the band in the morning.')}</Text></View>
+        <Toggle label={t('Morning summary')} value={n.morning} onChange={(on) => void setMorning(on).then((ok) => setRefused(!ok))} />
+      </View>
+      <View style={[S.between, { marginTop: 12 }]}>
+        <View style={{ flex: 1 }}><Text style={S.text}>{t('Bedtime reminder')}</Text><Text style={S.dim}>{t('Every day at {time}, 30 minutes before your usual bedtime from the last nights.', { time })}</Text></View>
+        <Toggle label={t('Bedtime reminder')} value={n.bedtime} onChange={(on) => void setBedtime(on, data).then((ok) => setRefused(!ok))} />
+      </View>
+      {refused ? <Text style={[S.dim, { marginTop: 8, color: C.danger }]}>{t('Android did not allow notifications for MOOP. Allow them in the system settings.')}</Text> : null}
+      <Text style={[S.dim, { marginTop: 8 }]}>{t('Made on this phone; nothing is sent.')}</Text>
+      {widgetAvailable ? <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('Add the widget to the home screen')} onPress={() => void pinWidget()} /> : null}
+    </Card>
+  );
+}
+
+/** CSV for Excel: where the decimal mark is a comma, Excel wants ';' between the fields. */
+function exportCsv(data: Parameters<typeof daysCsv>[0]) {
+  const decimalComma = (1.5).toLocaleString(LOCALE).includes(',');
+  return saveFile(`moop-days-${new Date().toISOString().slice(0, 10)}.csv`, daysCsv(data, { sep: decimalComma ? ';' : ',', decimalComma }), 'text/csv');
+}
+
 async function restore(show: (text: string) => void) {
   try {
     const text = await pickFile();
@@ -82,10 +117,12 @@ export default function Me() {
         ))}
       </View>
       {healthAvailable ? <HealthCard /> : null}
+      {notifyAvailable ? <NotifyCard /> : null}
       <Card>
         <Text style={S.h2}>{t('My data')}</Text>
         <Text style={[S.dim, { marginBottom: 10 }]}>{t('On this device: {d} days, {s} sleep records and {w} workouts. Nothing is sent to any server unless you use the AI assistant.', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })}</Text>
-        <Btn label={t('Save a backup')} onPress={() => void saveFile(`moop-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData())} />
+        <Btn label={t('Export for Excel (CSV)')} onPress={() => void exportCsv(data)} />
+        <Btn style={{ marginTop: 10 }} label={t('Save a backup')} onPress={() => void saveFile(`moop-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData())} />
         <Btn style={{ marginTop: 10 }} label={t('Restore from a backup')} onPress={() => void restore(setNote)} />
         {note ? <Text style={[S.dim, { marginTop: 8 }]}>{note}</Text> : null}
         {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>

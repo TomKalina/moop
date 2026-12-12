@@ -1,1 +1,1 @@
-Nowości: trendy z 7, 30 i 90 dni z uwagami na ekranie Dziś; odczyt w tle co kilka godzin; kopia zapasowa i przywracanie; przewodnik przy pierwszym uruchomieniu; niemiecki, polski i hiszpański; opcjonalny asystent AI z własnym kluczem.
+Nowości: poranne podsumowanie i przypomnienie o śnie, widżet (regeneracja, sen, kroki), eksport do Excela (CSV), łatwiejsza konfiguracja AI z darmowym modelem, płynniejsza synchronizacja i raporty awarii.

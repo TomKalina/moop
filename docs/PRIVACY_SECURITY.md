@@ -19,6 +19,10 @@
 - **Background reading (Android, on by default).** Every few hours Android lets MOOP connect to your band and read it while the
   app is closed. It talks only to the band over Bluetooth; nothing goes to the internet. *Band → Read in the background* turns it
   off.
+- **Notifications and widget.** The morning summary and the bedtime reminder are local notifications made on the phone; the
+  widget draws numbers saved on the phone. The notification library (expo-notifications) ships the Firebase Cloud Messaging
+  SDK for push messages; MOOP has no Firebase configuration and never asks for a push token, so it stays inactive and sends
+  nothing.
 - **Backup.** *Me → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
   and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
 - **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there

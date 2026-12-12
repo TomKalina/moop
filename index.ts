@@ -25,6 +25,8 @@ if (Platform.OS === 'android') {
 if (!crashed) {
   try {
     require('./src/state/background');
+    // the home screen widget draws itself with MOOP closed too (Android; a no-op elsewhere)
+    (require('./src/widget') as typeof import('./src/widget')).registerWidget();
   } catch (e) {
     (globalThis as { moopStartupError?: unknown }).moopStartupError = e;
   }

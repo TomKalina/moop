@@ -1,1 +1,1 @@
-Novinky: trendy za 7, 30 a 90 dní s postřehy na záložce Dnes; načítání na pozadí každých pár hodin; záloha a obnovení; průvodce prvním spuštěním; němčina, polština a španělština; volitelný AI asistent s vlastním klíčem (OpenRouter a další).
+Novinky: ranní souhrn a připomenutí večerky, widget na plochu (zotavení, spánek, kroky), export pro Excel (CSV), snazší nastavení AI s bezplatným modelem, plynulejší synchronizace a hlášení pádů.

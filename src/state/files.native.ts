@@ -3,11 +3,11 @@
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
-export async function saveFile(name: string, text: string) {
+export async function saveFile(name: string, text: string, mimeType = 'application/json') {
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
   await file.write(text);
-  await shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: name });
+  await shareAsync(file.uri, { mimeType, dialogTitle: name });
 }
 
 /** The text of a file the owner picks, or null if they cancel. */

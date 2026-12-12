@@ -13,6 +13,8 @@ import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
+import { loadNotify, notifyAfterSync } from './notify';
+import { updateWidget } from '../widget';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
 export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
@@ -245,7 +247,7 @@ const waitFor = async (ok: () => boolean, ms: number) => { for (const end = Date
  */
 export async function backgroundSync(): Promise<'read' | 'skipped'> {
   // without a screen the root layout never ran: load the Health Connect choice here
-  await Promise.all([init(), loadHealth()]);
+  await Promise.all([init(), loadHealth(), loadNotify()]);
   const id = state.data.band.id;
   if (state.demo || !id || id === 'sim') return 'skipped';
   // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
@@ -255,6 +257,7 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   if (!(await waitFor(() => state.conn !== 'connecting', 30_000)) || state.conn === 'off') return 'skipped';
   await waitFor(() => state.data.band.lastSync !== before || state.conn === 'off', 180_000);
   await waitFor(() => !healthBusy(), 60_000);
+  await extras;
   await flushSave();
   if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
   return 'read';
@@ -312,6 +315,9 @@ export function disconnect() {
   band?.disconnect();
 }
 
+/** The notification and widget work of the last sync; a background read waits for it before the app is put away. */
+let extras: Promise<unknown> = Promise.resolve();
+
 export async function sync(mode: SyncMode = 'full') {
   const b = band;
   if (!b || state.sync || state.probe.running) return;
@@ -325,8 +331,11 @@ export async function sync(mode: SyncMode = 'full') {
       stopped: () => stopSync,
       optionalMs: state.demo ? 300 : undefined,
     }, mode);
-    // the made-up data of the demo never goes to Health Connect
-    if (!state.demo) afterSync(state.data);
+    // the made-up data of the demo never goes to Health Connect, notifications or the widget
+    if (!state.demo) {
+      afterSync(state.data);
+      extras = Promise.all([notifyAfterSync(state.data), updateWidget(state.data)]).catch(() => {});
+    }
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e) });
   } finally {

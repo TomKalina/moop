@@ -1,7 +1,7 @@
 // Backup files in the browser: a download, and the browser's file chooser. The phone has files.native.ts with the same exports.
 
-export async function saveFile(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export async function saveFile(name: string, text: string, mimeType = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

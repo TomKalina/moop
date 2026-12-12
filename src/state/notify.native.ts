@@ -1,0 +1,81 @@
+// Local notifications (expo-notifications): the morning summary after the first read of the band with last night's sleep, and a
+// daily bedtime reminder before the usual time of falling asleep. Both made on the phone; nothing is sent. Off until the owner
+// turns them on (Me → Notifications), which asks Android for the permission.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { useSyncExternalStore } from 'react';
+
+import { digest, hoursMinutes, reminderTime } from '../data/digest.ts';
+import type { Data } from '../data/model.ts';
+import { t } from '../ui/i18n.ts';
+
+export type NotifyState = { morning: boolean; bedtime: boolean; lastMorning?: string; bedtimeAt?: string; bedtimeId?: string };
+
+export const notifyAvailable = true;
+const KEY = 'moop-notify';
+const CHANNEL = 'moop';
+let state: NotifyState = { morning: false, bedtime: false };
+const listeners = new Set<() => void>();
+const set = (patch: Partial<NotifyState>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+  void AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
+};
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+});
+
+export const loadNotify = () =>
+  AsyncStorage.getItem(KEY).then((v) => { if (v) { state = { ...state, ...JSON.parse(v) }; listeners.forEach((fn) => fn()); } }).catch(() => {});
+export const useNotify = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => state);
+
+async function allowed() {
+  await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'MOOP', importance: Notifications.AndroidImportance.DEFAULT });
+  const now = await Notifications.getPermissionsAsync();
+  return now.granted || (await Notifications.requestPermissionsAsync()).granted;
+}
+
+/** Turning it on asks for the permission; false when the owner refuses. */
+export async function setMorning(on: boolean) {
+  if (on && !(await allowed())) return false;
+  set({ morning: on });
+  return true;
+}
+
+/** Schedules (or moves) the daily reminder to the time from the last nights; cancels it when off. */
+export async function setBedtime(on: boolean, data: Data) {
+  if (state.bedtimeId) await Notifications.cancelScheduledNotificationAsync(state.bedtimeId).catch(() => {});
+  if (!on) { set({ bedtime: false, bedtimeId: undefined, bedtimeAt: undefined }); return true; }
+  if (!(await allowed())) return false;
+  const { hour, minute } = reminderTime(data, Date.now());
+  const id = await Notifications.scheduleNotificationAsync({
+    content: { title: t('Time to wind down'), body: t('Your usual bedtime is in 30 minutes. Put the phone away and keep the band on.') },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
+  });
+  set({ bedtime: true, bedtimeId: id, bedtimeAt: `${hour}:${String(minute).padStart(2, '0')}` });
+  return true;
+}
+
+/**
+ * After each read of the band (also in the background): the morning summary once a day, between 5:00 and 12:00, as soon as last
+ * night's sleep is there; and the bedtime reminder follows the usual bedtime when that moved.
+ */
+export async function notifyAfterSync(data: Data) {
+  const now = Date.now();
+  const g = digest(data, now);
+  const hour = new Date(now).getHours();
+  if (state.morning && state.lastMorning !== g.key && hour >= 5 && hour < 12 && g.sleepMin !== null) {
+    const parts = [
+      g.recovery !== null ? t('Recovery {n} %', { n: g.recovery }) : null,
+      t('sleep {t}', { t: hoursMinutes(g.sleepMin) }),
+      g.score !== null ? t('score {n}', { n: g.score }) : null,
+    ].filter(Boolean);
+    set({ lastMorning: g.key });
+    await Notifications.scheduleNotificationAsync({ content: { title: t('Good morning'), body: parts.join(' · ') }, trigger: null }).catch(() => {});
+  }
+  if (state.bedtime) {
+    const { hour: h, minute } = reminderTime(data, now);
+    if (state.bedtimeAt !== `${h}:${String(minute).padStart(2, '0')}`) await setBedtime(true, data).catch(() => {});
+  }
+}
