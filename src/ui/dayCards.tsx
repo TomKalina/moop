@@ -119,7 +119,7 @@ export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
   return (
     <Card>
       <Kicker color={C.coral}>{t('Do you like MOOP?')}</Kicker>
-      <Text style={[S.text, { marginTop: 4 }]}>{t('MOOP is free, with no ads and no subscription, and it stays that way. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.')}</Text>
+      <Text style={[S.text, { marginTop: 4 }]}>{t('MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('If MOOP is useful to you, you can send a small gift. Thank you!')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
         <Btn small primary label={t('Support MOOP')} onPress={() => void Linking.openURL(supportUrl())} />

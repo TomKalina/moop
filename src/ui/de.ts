@@ -471,7 +471,7 @@ export const de: Record<string, string> = {
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Die Sicherungsdatei {file} ist bereit. Leg sie in Drive ab oder schick sie dir per E-Mail; auf dem neuen Handy öffne Ich → Aus Backup wiederherstellen.",
   "Lower is better.": "Niedriger ist besser.",
   "Do you like MOOP?": "Gefällt Ihnen MOOP?",
-  "MOOP is free, with no ads and no subscription, and it stays that way. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.": "MOOP ist kostenlos, ohne Werbung und ohne Abo, und das bleibt so. Ich sammle für die iPhone-Version: Apple verlangt 99 USD pro Jahr für die Veröffentlichung.",
+  "MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.": "MOOP ist kostenlos, ohne Werbung und ohne Abo. Ich sammle für die iPhone-Version: Apple verlangt 99 USD pro Jahr für die Veröffentlichung.",
   "If MOOP is useful to you, you can send a small gift. Thank you!": "Wenn MOOP Ihnen hilft, können Sie ein kleines Geschenk schicken. Danke!",
   "Not now": "Jetzt nicht",
   "Support MOOP": "MOOP unterstützen",

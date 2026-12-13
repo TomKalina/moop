@@ -111,7 +111,7 @@ Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.
 
 ## Support MOOP
 
-MOOP is free and stays free: no ads, no subscription, no account. The iPhone version is written, but publishing it costs
+MOOP is free: no ads, no subscription, no account. The iPhone version is written, but publishing it costs
 99 USD a year for Apple's developer program. If MOOP is useful to you, a small gift on
 **[GitHub Sponsors](https://github.com/sponsors/TomKalina)** pays for it; anything beyond the goal pays the next year.
 
