@@ -1,14 +1,15 @@
 // Shared pieces of the screens: the page frame, cards, buttons, small controls, formatting.
 import { router, useScrollToTop } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, Switch as RNSwitch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, RefreshControl, type ScrollViewInstance, Switch as RNSwitch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey } from '../data/model.ts';
 import { LOCALE, t } from './i18n.ts';
+import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { C, S } from './theme.ts';
@@ -17,11 +18,26 @@ import { C, S } from './theme.ts';
  * `onRefresh`: pulling the screen down runs it (Today reads the band). `onSwipe`: a horizontal swipe goes to the previous (right)
  * or next (left) day; vertical scrolling wins over it.
  */
-export function Screen({ title, back, right, children, onRefresh, onSwipe }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void }) {
+/**
+ * `tabs`: a screen of the bottom menu. Its scrolling moves the floating bar out of the way going down (so it covers no card
+ * while reading) and brings it back going up, near the top and at the end; screens without the bar leave it alone.
+ */
+export function Screen({ title, back, right, children, onRefresh, onSwipe, tabs }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void; tabs?: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
   // a tap on the tab that is already open scrolls its screen back to the top
   const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll as Parameters<typeof useScrollToTop>[0]);
+  const reduced = useReducedMotion();
+  const lastY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    const y = Math.max(0, e.contentOffset.y);
+    const dy = y - lastY.value;
+    lastY.value = y;
+    const atEnd = y + e.layoutMeasurement.height >= e.contentSize.height - 1;
+    if (y < 40 || atEnd) barHidden.value = withTiming(0, { duration: 200 });
+    else if (dy > 6) barHidden.value = withTiming(1, { duration: 220 });
+    else if (dy < -6) barHidden.value = withTiming(0, { duration: 200 });
+  });
   const pan = Gesture.Pan().enabled(!!onSwipe).activeOffsetX([-40, 40]).failOffsetY([-20, 20]).runOnJS(true)
     .onEnd((e) => { if (Math.abs(e.translationX) > 80 && Math.abs(e.velocityX) > 200) { tick(); onSwipe?.(e.translationX > 0 ? -1 : 1); } });
   const error = useApp((s) => s.error);
@@ -33,7 +49,7 @@ export function Screen({ title, back, right, children, onRefresh, onSwipe }: { t
     <SafeAreaView style={S.screen} edges={['top', 'left', 'right']}>
       {/* the floating menu sits above the phone's own bottom bar, so the content keeps room for both */}
       <GestureDetector gesture={pan}>
-      <ScrollView ref={scroll} contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled"
+      <Animated.ScrollView ref={scroll as never} onScroll={tabs && !reduced ? onScroll : undefined} scrollEventThrottle={16} contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={C.text} colors={[C.violet]} progressBackgroundColor={C.card2} onRefresh={() => { setRefreshing(true); void onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}>
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
@@ -52,7 +68,7 @@ export function Screen({ title, back, right, children, onRefresh, onSwipe }: { t
         {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: C.dangerBg }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: C.warnBg }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
-      </ScrollView>
+      </Animated.ScrollView>
       </GestureDetector>
     </SafeAreaView>
   );

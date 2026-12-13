@@ -66,7 +66,7 @@ export default function Today() {
   const notes = useMemo(() => insights(data, day), [data, day]);
 
   return (
-    <Screen title="MOOP" right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
+    <Screen tabs title="MOOP" right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
           <Text style={S.h2}>{t('Getting started')}</Text>

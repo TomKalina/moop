@@ -116,7 +116,7 @@ export default function Me() {
   const theme = useThemeChoice();
   const p = data.profile;
   return (
-    <Screen title={t('Me')}>
+    <Screen tabs title={t('Me')}>
       <View style={S.list}>
         <Item first title={t('Profile')} sub={`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`} onPress={() => router.push('/profile')} />
         <Item title={t('Daily goals')} sub={`${num(data.goals.steps)} ${t('steps')}, ${data.goals.kcal} kcal, ${data.goals.minutes} min`} onPress={() => router.push('/goals')} />

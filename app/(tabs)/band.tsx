@@ -24,7 +24,7 @@ export default function Band() {
   // a band connected for the first time starts the schedule
   useEffect(() => { void applyBackground(hasBand).catch(() => {}); }, [hasBand]);
   return (
-    <Screen title={t('Band')}>
+    <Screen tabs title={t('Band')}>
       <Card>
         <View style={S.between}>
           <View style={{ flex: 1 }}>

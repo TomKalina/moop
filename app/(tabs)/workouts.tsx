@@ -47,7 +47,7 @@ export default function Workouts() {
   const options = (types?.length ? types : DEFAULT_TYPES).filter((x) => (x < 30 || x > 34) && knownSport(x)).slice(0, 24);
   const low = battery !== undefined && battery <= 5;
   return (
-    <Screen title={t('Workouts')}>
+    <Screen tabs title={t('Workouts')}>
       {training ? <Live /> : (
         <Card>
           <Text style={S.h2}>{t('Start a workout')}</Text>
