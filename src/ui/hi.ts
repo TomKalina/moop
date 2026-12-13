@@ -470,6 +470,8 @@ export const hi: Record<string, string> = {
   "Demo: the file holds made-up data.": "डेमो: फ़ाइल में काल्पनिक डेटा है।",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "बैकअप फ़ाइल {file} तैयार है। इसे Drive में रखें या खुद को ईमेल करें; नए फ़ोन पर मैं → बैकअप से वापस लाएँ खोलें।",
   "Lower is better.": "कम होना बेहतर है।",
+  "The model used up its answer length before it wrote anything (it thinks a lot). Try again, or pick another model.": "मॉडल ने कुछ लिखने से पहले ही उत्तर की लंबाई खत्म कर दी (वह बहुत सोचता है)। फिर से कोशिश करें या कोई दूसरा मॉडल चुनें।",
+  "The model sent an empty answer. Try again, or pick another model.": "मॉडल ने खाली उत्तर भेजा। फिर से कोशिश करें या कोई दूसरा मॉडल चुनें।",
   "Do you like MOOP?": "क्या आपको MOOP पसंद है?",
   "MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.": "MOOP मुफ़्त है, बिना विज्ञापन और बिना सदस्यता के। मैं iPhone संस्करण के लिए जुटा रहा हूँ: Apple इसे प्रकाशित करने के लिए 99 USD सालाना लेता है।",
   "If MOOP is useful to you, you can send a small gift. Thank you!": "अगर MOOP आपके काम आता है, तो आप एक छोटा उपहार भेज सकते हैं। धन्यवाद!",

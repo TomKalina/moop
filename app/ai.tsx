@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
 
-import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, isOpenRouter } from '@/src/ai/client';
+import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
 import { type AiTask, dataSummary, systemPrompt, userPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { forgetAiKey, loadAi, saveAi } from '@/src/state/ai';
@@ -24,7 +24,13 @@ function Field({ label, value, onChange, secret, hint }: { label: string; value:
 }
 
 /** The providers' messages are short English codes; say what they mean and what to do. */
-function friendly(message: string) {
+function friendly(e: unknown) {
+  if (e instanceof EmptyAnswer) {
+    return e.reason === 'length'
+      ? t('The model used up its answer length before it wrote anything (it thinks a lot). Try again, or pick another model.')
+      : t('The model sent an empty answer. Try again, or pick another model.');
+  }
+  const message = e instanceof Error ? e.message : String(e);
   if (/user not found|authenticat|unauthori|invalid.*key|no auth|\b401\b/i.test(message)) return t('The provider did not accept this key. Check that it was copied whole, or create a new key (step 2).');
   if (/network|failed to fetch|timeout|load failed/i.test(message)) return t('No connection to the AI provider. Check the internet connection and try again.');
   if (/credit|insufficient|\b402\b|quota|rate limit|\b429\b/i.test(message)) return t('The provider refused because of credit or too many requests. Try again later or pick the free model.');
@@ -100,7 +106,7 @@ export default function Ai() {
     try {
       setAnswer(await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question)));
     } catch (e) {
-      setError(friendly(e instanceof Error ? e.message : String(e)));
+      setError(friendly(e));
     } finally {
       setBusy(false);
     }

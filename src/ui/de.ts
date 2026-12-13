@@ -470,6 +470,8 @@ export const de: Record<string, string> = {
   "Demo: the file holds made-up data.": "Demo: Die Datei enthält erfundene Daten.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Die Sicherungsdatei {file} ist bereit. Leg sie in Drive ab oder schick sie dir per E-Mail; auf dem neuen Handy öffne Ich → Aus Backup wiederherstellen.",
   "Lower is better.": "Niedriger ist besser.",
+  "The model used up its answer length before it wrote anything (it thinks a lot). Try again, or pick another model.": "Das Modell hat seine Antwortlänge verbraucht, bevor es etwas geschrieben hat (es denkt viel nach). Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
+  "The model sent an empty answer. Try again, or pick another model.": "Das Modell hat eine leere Antwort gesendet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
   "Do you like MOOP?": "Gefällt Ihnen MOOP?",
   "MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.": "MOOP ist kostenlos, ohne Werbung und ohne Abo. Ich sammle für die iPhone-Version: Apple verlangt 99 USD pro Jahr für die Veröffentlichung.",
   "If MOOP is useful to you, you can send a small gift. Thank you!": "Wenn MOOP Ihnen hilft, können Sie ein kleines Geschenk schicken. Danke!",

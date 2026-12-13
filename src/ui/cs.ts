@@ -470,6 +470,8 @@ export const cs: Record<string, string> = {
   "Demo: the file holds made-up data.": "Ukázka: soubor obsahuje vymyšlená data.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Soubor zálohy {file} je připravený. Uložte si ho na Disk nebo pošlete sobě e-mailem; v novém telefonu otevřete Já → Obnovit ze zálohy.",
   "Lower is better.": "Nižší je lepší.",
+  "The model used up its answer length before it wrote anything (it thinks a lot). Try again, or pick another model.": "Model vyčerpal délku odpovědi dřív, než cokoli napsal (hodně přemýšlí). Zkuste to znovu, nebo zvolte jiný model.",
+  "The model sent an empty answer. Try again, or pick another model.": "Model poslal prázdnou odpověď. Zkuste to znovu, nebo zvolte jiný model.",
   "Do you like MOOP?": "Líbí se vám MOOP?",
   "MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.": "MOOP je zdarma, bez reklam a bez předplatného. Sbírám na verzi pro iPhone: Apple si za její vydání účtuje 99 USD ročně.",
   "If MOOP is useful to you, you can send a small gift. Thank you!": "Pokud vám MOOP pomáhá, můžete poslat malý dar. Děkuji!",

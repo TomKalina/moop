@@ -24,7 +24,20 @@ export async function checkKey(s: Pick<AiSettings, 'baseUrl' | 'apiKey'>): Promi
   }
 }
 
+/** The provider's answer had no text: `length` when the model spent its whole budget (on thinking, mostly). */
+export class EmptyAnswer extends Error {
+  readonly reason: string | null;
+  constructor(reason: string | null) { super(`empty answer${reason ? ` (${reason})` : ''}`); this.reason = reason; }
+}
+
+type Part = { type?: string; text?: string };
+type Completion = {
+  error?: { message?: string };
+  choices?: { finish_reason?: string | null; message?: { content?: string | Part[] | null } }[];
+};
+
 export async function askAi(s: AiSettings, system: string, user: string): Promise<string> {
+  const openRouter = isOpenRouter(s.baseUrl);
   const res = await fetch(`${s.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -34,11 +47,22 @@ export async function askAi(s: AiSettings, system: string, user: string): Promis
       'HTTP-Referer': 'https://moop.kaln.cz',
       'X-Title': 'MOOP',
     },
-    body: JSON.stringify({ model: s.model, max_tokens: 700, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    body: JSON.stringify({
+      model: s.model,
+      // room for a "thinking" model's reasoning as well as the answer: "openrouter/auto" often picks one, and with a small
+      // budget it thought until the limit and answered nothing
+      max_tokens: 4000,
+      // OpenRouter only (other providers may refuse an unknown field): keep the thinking short
+      ...(openRouter ? { reasoning: { effort: 'low' } } : {}),
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    }),
   });
-  const body = (await res.json().catch(() => null)) as { error?: { message?: string }; choices?: { message?: { content?: string } }[] } | null;
-  if (!res.ok) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
-  const text = body?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('The provider gave no answer.');
+  const body = (await res.json().catch(() => null)) as Completion | null;
+  if (!res.ok || body?.error) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
+  const choice = body?.choices?.[0];
+  const content = choice?.message?.content;
+  // a plain string, or (some providers) a list of parts
+  const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map((p) => p.text ?? '').join('') : '';
+  if (!text.trim()) throw new EmptyAnswer(choice?.finish_reason ?? null);
   return text.trim();
 }
