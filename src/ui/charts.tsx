@@ -1,10 +1,10 @@
 // Charts in react-native-svg, the same on the phone and on the web: bars per half-hour, a line of 5-minute values, the night's
 // stages, the three rings of the day, a week of bars. Holding a finger on a bar, line or night chart shows the exact value.
-import { memo, type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode, useEffect, useId, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Platform, Text, View } from 'react-native';
-import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { stageRuns } from '../data/scores.ts';
 import { tick } from './haptics.ts';
@@ -19,6 +19,30 @@ const Axis = ({ y }: { y: number }) => (
   <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
 );
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
+
+/** 0 → 1 once, when a chart first shows (0.7 s, easing out); at once when the phone asks for reduced motion. */
+function useEntrance() {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => { if (!reduced) p.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }); }, [p, reduced]);
+  return p;
+}
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+/** Shows its part of a chart through a window that opens upwards (bars grow) or to the right (a line draws itself). */
+function Sweep({ w, h, up, children }: { w: number; h: number; up?: boolean; children: ReactNode }) {
+  // an id without the colons of useId, which break url(#…) in the browser
+  const id = `sweep${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const p = useEntrance();
+  const props = useAnimatedProps(() => (up ? { y: h * (1 - p.value), width: w, height: h * p.value } : { y: 0, width: w * p.value, height: h }));
+  return (
+    <>
+      <Defs><ClipPath id={id}><AnimatedRect x={0} y={0} width={w} height={h} animatedProps={props} /></ClipPath></Defs>
+      <G clipPath={`url(#${id})`}>{children}</G>
+    </>
+  );
+}
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 /** The start of a slot of a day's values: 48 half-hours or 288 five-minute slots; other lengths have no time. */
@@ -106,7 +130,7 @@ function BarsView({ values, color, height = 110, max, label, axis = true, unit, 
       <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
           <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
-          {values.map((v, i) => (v > 0 ? <Rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (v / top) * (H - 4)} height={(v / top) * (H - 4)} rx={1.5} fill={color} /> : null))}
+          <Sweep w={W} h={H} up>{values.map((v, i) => (v > 0 ? <Rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (v / top) * (H - 4)} height={(v / top) * (H - 4)} rx={1.5} fill={color} /> : null))}</Sweep>
           {axis ? <Axis y={height - 3} /> : null}
         </Svg>
       </View>
@@ -145,8 +169,10 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
         {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
-        {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
-        {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
+        <Sweep w={W} h={height}>
+          {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
+          {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
+        </Sweep>
         {axis ? <Axis y={height - 3} /> : null}
       </Svg>
     </View>
@@ -169,11 +195,11 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
     <Scrub count={total} bars describe={(i) => (stages[i] ? `${clockAt(i)} · ${name[stages[i]] ?? ''}` : null)}>
     <View style={box(h)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${h}`}>
-        {stageRuns(stages).map(([s, n], i) => {
+        <Sweep w={W} h={h}>{stageRuns(stages).map(([s, n], i) => {
           const px = (at / total) * W;
           at += n;
           return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={stageColor(s)} />;
-        })}
+        })}</Sweep>
         <SvgText x={0} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint}>{fmt(start)}</SvgText>
         <SvgText x={W} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
       </Svg>
@@ -232,16 +258,29 @@ export function WeekBars({ items, color, label, unit, decimals }: { items: { key
     <Scrub count={items.length} bars describe={describe}>
     <View style={box(110)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} 110`}>
-        {items.map((it, i) => (
+        <Sweep w={W} h={80} up>{items.map((it, i) => (
           <G key={it.key}>
             {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={3} fill={color} /> : null}
             <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: digits(it.value) }) : ''}</SvgText>
-            <SvgText x={i * bw + bw / 2} y={94} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>
           </G>
-        ))}
+        ))}</Sweep>
+        {items.map((it, i) => <SvgText key={it.key} x={i * bw + bw / 2} y={94} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>)}
       </Svg>
     </View>
     </Scrub>
+  );
+}
+
+/** The split bar; it opens to the right when it first shows. */
+function SharesBar({ parts }: { parts: { label: string; value: number; color: string }[] }) {
+  const p = useEntrance();
+  const open = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
+  return (
+    <View style={{ height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: C.line, marginVertical: 8 }}>
+      <Animated.View style={[{ flexDirection: 'row', height: 14, gap: 2, overflow: 'hidden' }, open]}>
+        {parts.map((x) => <View key={x.label} style={{ flex: x.value, backgroundColor: x.color }} />)}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -255,9 +294,7 @@ export function Shares({ parts, legendOnly }: { parts: { label: string; value: n
         <Scrub count={shown.length} describe={(i) => `${shown[i].label}${shown[i].text ? ` ${shown[i].text}` : ''} · ${Math.round((shown[i].value / total) * 100)} %`}
           pick={(f) => { let acc = 0; for (let i = 0; i < shown.length; i++) { acc += shown[i].value / total; if (f <= acc) return i; } return shown.length - 1; }}
           place={(i) => (shown.slice(0, i).reduce((n, p) => n + p.value, 0) + shown[i].value / 2) / total}>
-          <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: C.line, marginVertical: 8, gap: 2 }}>
-            {shown.map((p) => <View key={p.label} style={{ flex: p.value, backgroundColor: p.color }} />)}
-          </View>
+          <SharesBar parts={shown} />
         </Scrub>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
