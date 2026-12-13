@@ -1,6 +1,7 @@
 // The home screen widget on Android (TodayWidget.tsx, expo-widgets): after each read of the band the app hands it the numbers.
 import { digest } from '../data/digest.ts';
 import type { Data } from '../data/model.ts';
+import { sleepGoalHours } from '../data/scores.ts';
 import { LOCALE, t } from '../ui/i18n.ts';
 import TodayWidget from './TodayWidget';
 
@@ -10,11 +11,16 @@ export const registerWidget = () => {};
 
 export async function updateWidget(data: Data) {
   const d = digest(data, Date.now());
+  const goalMin = sleepGoalHours(new Date().getFullYear() - data.profile.birthYear) * 60;
+  // a no-break space keeps a number and its unit on one line
   TodayWidget.updateSnapshot({
-    recovery: d.recovery !== null ? `${d.recovery} %` : '–',
-    sleep: d.sleepMin !== null ? `${Math.floor(d.sleepMin / 60)}:${String(Math.round(d.sleepMin % 60)).padStart(2, '0')}` : '–',
+    recovery: d.recovery !== null ? `${d.recovery}\u00a0%` : '–',
+    sleep: d.sleepMin !== null ? `${Math.floor(d.sleepMin / 60)}\u00a0h\u00a0${Math.round(d.sleepMin % 60)}` : '–',
     steps: d.steps.toLocaleString(LOCALE),
-    recoveryLabel: t('Recovery'), sleepLabel: t('Sleep'), stepsLabel: t('Steps'),
+    recoveryShare: (d.recovery ?? 0) / 100,
+    sleepShare: (d.sleepMin ?? 0) / goalMin,
+    stepsShare: d.stepsGoal ? d.steps / d.stepsGoal : 0,
+    recoveryLabel: t('Recovery').toUpperCase(), sleepLabel: t('Sleep').toUpperCase(), stepsLabel: t('Steps').toUpperCase(),
   });
 }
 

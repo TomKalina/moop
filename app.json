@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.4",
+    "version": "0.5.5",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -102,7 +102,7 @@
               "android": {
                 "minWidth": 180,
                 "minHeight": 80,
-                "targetCellWidth": 3,
+                "targetCellWidth": 4,
                 "targetCellHeight": 1,
                 "resizeMode": "both",
                 "initialLayout": "./src/widget/TodayWidget.tsx"
