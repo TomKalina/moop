@@ -246,3 +246,18 @@ export function CountUp({ value, style, format = (n: number) => num(n) }: { valu
   }, [value, reduced]);
   return <Text style={style}>{format(Math.round(shown))}</Text>;
 }
+
+/** A delete that asks once more in place: the first tap shows what happens and Yes / No. */
+export function ConfirmDelete({ label, note, onDelete }: { label: string; note: string; onDelete: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Btn small danger label={label} style={{ alignSelf: 'flex-start', marginVertical: 6 }} onPress={() => setAsking(true)} />;
+  return (
+    <View style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg }]}>
+      <Text style={S.text}>{note}</Text>
+      <View style={[S.row, { marginTop: 8 }]}>
+        <Btn small danger label={t('Yes, delete')} onPress={() => { setAsking(false); onDelete(); }} />
+        <Btn small label={t('No')} onPress={() => setAsking(false)} />
+      </View>
+    </View>
+  );
+}

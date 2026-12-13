@@ -1,1 +1,1 @@
-Aplikacja offline dla opasek MoYoung bez ekranu. Bez konta i chmury.
+Sen, regeneracja i tętno z opasek WOWME Vital i MoYoung. W pełni offline.

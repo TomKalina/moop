@@ -1,1 +1,1 @@
-Offline app for screenless MoYoung bands. No account, no cloud, your data.
+Sleep, recovery & heart rate for WOWME Vital and MoYoung bands. Fully offline.

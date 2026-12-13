@@ -43,15 +43,19 @@ export function mergeBackup(current: Data, backup: Data): Data {
     const b = days[k];
     if (!b || (d.syncedAt ?? 0) >= (b.syncedAt ?? 0)) days[k] = d;
   }
+  // what was deleted on either side stays deleted
+  const removed = [...new Set([...(backup.removed ?? []), ...(current.removed ?? [])])];
+  const kept = <T extends { start: number }>(xs: T[]) => xs.filter((x) => !removed.includes(x.start));
   return {
     ...current,
     days,
-    sleep: byStart(backup.sleep, current.sleep),
-    workouts: byStart(backup.workouts, current.workouts),
+    sleep: kept(byStart(backup.sleep, current.sleep)),
+    workouts: kept(byStart(backup.workouts, current.workouts)),
     spots: [...new Map([...backup.spots, ...current.spots].map((s) => [`${s.kind}@${s.at}`, s])).values()].sort((a, b) => a.at - b.at),
     tags: { ...backup.tags, ...current.tags },
     profile: current.managed ? current.profile : backup.profile,
     goals: current.managed ? current.goals : backup.goals,
     managed: current.managed || backup.managed,
+    removed,
   };
 }

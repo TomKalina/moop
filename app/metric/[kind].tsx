@@ -53,6 +53,7 @@ export default function Metric() {
   const round = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   const meta = META[kind];
   const data = useData();
+  const demo = useApp((s) => s.demo);
   const today = dayKey(Date.now());
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];
@@ -88,7 +89,7 @@ export default function Metric() {
         <Card>
           <Text style={S.h2}>{t('Heart rate zones')}</Text>
           <Text style={S.dim}>{t('By the maximum heart rate 220 − age = {max}. One reading counts as 5 minutes.', { max: 220 - age })}</Text>
-          {!data.managed ? <Text style={[S.dim, { color: C.warn }]}>{t('The zones use the default age {age} until you fill in your profile (Me → Profile).', { age })}</Text> : null}
+          {!data.managed && !demo ? <Text style={[S.dim, { color: C.warn }]}>{t('The zones use the default age {age} until you fill in your profile (Me → Profile).', { age })}</Text> : null}
           <Shares parts={hrZones(values, age).map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} />
         </Card>
       ) : null}

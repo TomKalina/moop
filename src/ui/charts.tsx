@@ -115,7 +115,7 @@ function Scrub({ count, bars, describe, pick, place, fixed, children }: {
 const describeSlot = (values: readonly number[], unit: string | undefined, slots: ((i: number) => string) | undefined, decimals = 0) => (i: number) => {
   const when = slots ? slots(i) : slotTime(i, values.length);
   const v = values[i];
-  const value = v > 0 ? `${fmtValue(v, decimals)}${unit ? ` ${unit}` : ''}` : '–';
+  const value = v > 0 ? `${fmtValue(v, decimals)}${unit ? ` ${unit}` : ''}` : t('no data');
   return when ? `${when} · ${value}` : value;
 };
 
@@ -163,12 +163,18 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
     gap++;
   });
   if (run === 1 && real.length) { const i = values.length - gap; dots.push([x(i), y(values[i])]); }
+  const gaps: [number, number][] = [];
+  for (let i = 0, last = -1; i < values.length; i++) {
+    if (values[i] > 0) { if (last >= 0 && i - last > 12) gaps.push([last, i]); last = i; }
+  }
   return (
     <Scrub count={values.length} describe={describeSlot(values, unit, slots, decimals)}>
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
         {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
+        {/* gaps of an hour or more between readings: the band was off the wrist or not measuring; shaded, not drawn as a line */}
+        {gaps.map(([a, b]) => <Rect key={a} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={H} fill={C.track} />)}
         <Sweep w={W} h={height}>
           {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
           {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}

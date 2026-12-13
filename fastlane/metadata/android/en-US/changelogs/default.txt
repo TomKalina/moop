@@ -1,1 +1,6 @@
-New: the day's strain and tonight's sleep need, a habit journal, trends over 7, 30 and 90 days, automatic measuring you set yourself (heart rate, HRV, blood oxygen, stress), morning summary and bedtime reminder, two home screen widgets, colours from your wallpaper, sharing the day as a picture, values under your finger on the charts, export for Excel (CSV), an optional AI assistant, Health Connect, backup, animations and gestures (swipe between days), a smoother sync.
+New in this version:
+• Strain of the day and tonight's sleep need
+• Habit journal: see what goes with your sleep
+• AI assistant as a chat, with an "About me" section
+• Two widgets, weekly summary, colours from your wallpaper
+• Values under your finger on every chart, calmer sync

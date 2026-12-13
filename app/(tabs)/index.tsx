@@ -12,7 +12,7 @@ import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes,
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, JournalCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
+import { AiCard, BatteryCard, JournalCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
@@ -82,6 +82,7 @@ export default function Today() {
         </Card>
       ) : null}
       {hasBand || Object.keys(data.days).length ? <GestureTip /> : null}
+      <BatteryCard data={data} demo={demo} />
       <DayNav day={day} onChange={setDay} />
       {hasBand ? <Text style={[S.dim, { textAlign: 'center', marginBottom: 4 }]}>{conn === 'on' ? t('Band connected') : t('Band not connected')} · {t('read')} {ago(data.band.lastSync)}{data.band.battery !== undefined ? ` · ${t('battery')} ${Math.min(100, data.band.battery)} %` : ''}</Text> : null}
 

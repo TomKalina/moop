@@ -1,32 +1,47 @@
-MOOP ist eine Offline-Begleit-App für MoYoung-Fitnessarmbänder ohne Display, etwa das WOWME Vital und seine Schwestermodelle.
+MOOP macht aus Ihrem Fitnessband ohne Display – WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore und über 100 weiteren MoYoung-Modellen – einen privaten Tracker für Schlaf und Erholung. Sie sehen Ihre Erholung, Schlafphasen, Herzfrequenz, HRV, Blutsauerstoff, Hauttemperatur und die Belastung des Tages, mit Trends über 7, 30 und 90 Tage. Alles bleibt auf Ihrem Smartphone: kein Konto, keine Cloud, kein Abo.
 
-Sie spricht direkt über Bluetooth mit deinem Armband und speichert alles auf deinem Handy. Kein Konto, keine Cloud, kein Abo. MOOP stellt keine Netzwerkanfragen, außer dem optionalen KI-Assistenten, der nur mit deinem eigenen Schlüssel läuft und eine Zusammenfassung nur sendet, wenn du tippst.
+Funktioniert mit Bändern, die mit der App Da Halo verkauft werden.
 
-DAS BEKOMMST DU
-• Heute: Ringe für Erholung, Schlaf und Aktivität
-• Schlafphasen, Schlafwert, Effizienz und Nickerchen
-• Herzfrequenz, HRV und Blutsauerstoff mit Tagesdiagrammen
-• Hauttemperatur jede Nacht, verglichen mit deinem eigenen Normalwert
-• Trainings mit Herzfrequenzzonen
-• Wecker, Herzfrequenzalarm, Bewegungserinnerung, Armband finden
-• Funktionserkundung: Sieh, was die Firmware deines Armbands wirklich kann
-• Exportiere jederzeit alle deine Daten
-• Trends über 7, 30 und 90 Tage und ein optionaler KI-Assistent mit deinem eigenen Schlüssel
-• Health Connect, Auslesen im Hintergrund und Backup
-• Morgendliche Zusammenfassung, Schlafenszeit-Erinnerung und ein Widget für den Startbildschirm
-• Automatische Messung nach Ihrer Wahl: wie oft das Band Puls, HRV, Blutsauerstoff und Stress misst
-• Export für Excel (CSV)
-• Deutsch, Englisch, Tschechisch, Polnisch, Spanisch und Hindi
+HEUTE
+• Ringe für Erholung, Schlaf und Aktivität, eine Karte für jeden Wert, Tag für Tag
+• Die Belastung des Tages und wie viel Schlaf Sie heute Nacht brauchen
+• Finger auf ein Diagramm halten und den genauen Wert ablesen
 
-KOMPATIBLE ARMBÄNDER
-Eine Open-Source-Alternative zur App Da Halo. Getestet mit dem WOWME Vital (Alza). Die folgenden Armbänder nutzen dieselbe Hardware und dasselbe Protokoll, sollten also ebenfalls funktionieren, wurden aber noch nicht getestet:
-Zebronics Zeb-Fit S3 und S4, URBAN ARC Pro, ARC Go und ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 und B23.
-Vollständige Liste mit über 100 Modellen: moop.kaln.cz/devices
+SCHLAF
+• Schlafphasen, Score, Effizienz und Nickerchen
+• Herzfrequenz, HRV und Blutsauerstoff im Schlaf, Ihr Chronotyp
+• Hauttemperatur jede Nacht, verglichen mit Ihrem üblichen Wert
+
+HERZ UND KÖRPER
+• Herzfrequenz, HRV, Blutsauerstoff und Stress im Tagesverlauf, mit Zonen
+• Automatische Messung nach Ihren Vorgaben: wie oft das Band welchen Wert misst
+• Am Band gestartete Trainings, live verfolgt, mit Herzfrequenzzonen
+
+GEWOHNHEITEN UND TRENDS
+• Ein Gewohnheitstagebuch: Kaffee, Alkohol, spätes Essen oder einen stressigen Tag abhaken und sehen, wie das mit Ihrem Schlaf und Ihrer Erholung zusammenhängt
+• Trends für Schlaf, Ruheherzfrequenz, HRV, Schritte und Temperatur, mit kurzen Hinweisen, wenn sich etwas ändert
+
+KI-ASSISTENT (OPTIONAL)
+• Chatten Sie über Ihre Daten mit vorgeschlagenen Fragen, tägliche und wöchentliche Berichte
+• Nur mit Ihrem eigenen Schlüssel (OpenRouter oder ein anderer Anbieter) und nur, wenn Sie fragen
+
+AUF IHREM SMARTPHONE
+• Zwei Widgets für den Startbildschirm, eine Morgenübersicht, eine Wochenübersicht und eine Erinnerung zur Schlafenszeit
+• Liest das Band alle paar Stunden im Hintergrund aus
+• Sendet Schritte, Herzfrequenz, HRV, Blutsauerstoff, Schlaf und Trainings an Health Connect, für die Apps, die daraus lesen
+• Sicherungsdatei, Export für Excel (CSV), alles mit einem Tippen löschen
+• Hell, dunkel, Neon oder Farben aus Ihrem Hintergrundbild; Deutsch, Englisch, Tschechisch, Polnisch, Spanisch und Hindi
+
+DATENSCHUTZ
+MOOP hat keinen Server und stellt selbst keine Netzwerkanfragen. Die einzige Ausnahme ist der optionale KI-Assistent: Er sendet eine Zusammenfassung Ihrer Daten an den Anbieter Ihrer Wahl, mit Ihrem eigenen Schlüssel und nur, wenn Sie fragen.
+
+KOMPATIBLE BÄNDER
+MOOP braucht eines dieser Bänder; die App selbst misst nichts. Entwickelt und getestet mit dem WOWME Vital (Alza). Die folgenden Bänder nutzen dieselbe Hardware und dasselbe Protokoll und sollten funktionieren, sind aber noch nicht getestet: Zebronics Zeb-Fit S3 und S4, URBAN ARC Pro, ARC Go und ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 und B23. Vollständige Liste: moop.kaln.cz/devices
 
 VOR DEM VERBINDEN
-Beende zuerst die Hersteller-App erzwungen: Sie belegt das Armband, und nichts anderes kann es erreichen.
+Erzwingen Sie zuerst das Beenden der Hersteller-App: Sie belegt das Band, und keine andere App kann darauf zugreifen.
 
 OPEN SOURCE
-Der Code und die Protokolldokumentation sind öffentlich: github.com/TomKalina/moop
+Code und Protokolldokumentation: github.com/TomKalina/moop. MOOP ist ein unabhängiges Projekt und steht in keiner Verbindung zu MoYoung oder zu Verkäufern dieser Bänder.
 
-MOOP ist ein unabhängiges Projekt. Es ist nicht mit MoYoung oder einem Verkäufer dieser Armbänder verbunden. Es ist kein Medizinprodukt: Alle Werte sind Näherungswerte und keine medizinische Beratung.
+MOOP ist kein Medizinprodukt und dient nicht der Diagnose, Behandlung, Heilung oder Vorbeugung von Krankheiten. Alle Werte sind Schätzungen. Wenden Sie sich für medizinischen Rat, Diagnose oder Behandlung an medizinisches Fachpersonal.

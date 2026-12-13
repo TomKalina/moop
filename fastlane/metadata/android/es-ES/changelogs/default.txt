@@ -1,1 +1,6 @@
-Novedades: esfuerzo del día y sueño necesario, un diario de hábitos, tendencias de 7, 30 y 90 días, medición automática a tu gusto (pulso, HRV, oxígeno, estrés), resumen matutino y recordatorio para dormir, dos widgets, colores del fondo de pantalla, compartir el día como imagen, valores con el dedo en los gráficos, exportación para Excel (CSV), asistente de IA opcional, Health Connect, copia de seguridad, animaciones y gestos (desliza entre días), sincronización más fluida.
+Novedades de esta versión:
+• Esfuerzo del día y sueño que necesitas esta noche
+• Diario de hábitos: mira qué se relaciona con tu sueño
+• Asistente de IA en forma de chat, con una sección «Sobre mí»
+• Dos widgets, resumen semanal, colores de tu fondo de pantalla
+• Valores bajo el dedo en todos los gráficos, sincronización más tranquila

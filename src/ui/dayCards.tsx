@@ -9,6 +9,8 @@ import { HABITS } from '../data/habits.ts';
 import type { Data } from '../data/model.ts';
 import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
+import { backgroundWanted } from '../state/background';
+import { batteryGuide, openBatterySettings } from '../state/battery';
 import { logNoHabits, setHabit } from '../state/store.ts';
 import { tick } from './haptics.ts';
 import { LANG, t } from './i18n.ts';
@@ -123,6 +125,34 @@ export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
       <Text style={[S.dim, { marginTop: 6 }]}>{t('If MOOP is useful to you, you can send a small gift. Thank you!')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
         <Btn small primary label={t('Support MOOP')} onPress={() => void Linking.openURL(supportUrl())} />
+        <Btn small label={t('Not now')} onPress={later} />
+      </View>
+    </Card>
+  );
+}
+
+const BATTERY_KEY = 'moop-battery-hidden-until';
+const STALE_MS = 8 * 3_600_000;
+
+/**
+ * When the band was not read for eight hours though reading in the background is on: Android most likely puts MOOP to sleep.
+ * Leads to the battery settings; "Not now" hides it for a week.
+ */
+export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
+  const [state, setState] = useState<{ wanted: boolean; hiddenUntil: number } | null>(null);
+  useEffect(() => {
+    void Promise.all([backgroundWanted(), AsyncStorage.getItem(BATTERY_KEY)]).then(([wanted, v]) => setState({ wanted, hiddenUntil: Number(v) || 0 })).catch(() => {});
+  }, []);
+  const last = data.band.lastSync;
+  if (!batteryGuide || demo || !state || !state.wanted || !data.band.id || !last || Date.now() < state.hiddenUntil || Date.now() - last < STALE_MS) return null;
+  const later = () => { const until = Date.now() + 7 * 86_400_000; setState({ ...state, hiddenUntil: until }); void AsyncStorage.setItem(BATTERY_KEY, String(until)).catch(() => {}); };
+  return (
+    <Card style={{ borderColor: C.warn }}>
+      <Kicker color={C.warn}>{t('Not read for {h} h', { h: Math.floor((Date.now() - last) / 3_600_000) })}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{t('Android probably puts MOOP to sleep in the background, so the band is not read.')}</Text>
+      <Text style={[S.dim, { marginTop: 6 }]}>{t('In the battery settings set MOOP to "Unrestricted" (or "Don\'t optimize"). On Xiaomi also allow Autostart, on Samsung remove MOOP from Sleeping apps.')}</Text>
+      <View style={[S.row, { marginTop: 10 }]}>
+        <Btn small primary label={t('Open battery settings')} onPress={() => void openBatterySettings()} />
         <Btn small label={t('Not now')} onPress={later} />
       </View>
     </Card>

@@ -1,1 +1,6 @@
-Novinky: zátěž dne a potřeba spánku, deník návyků a jejich vliv na spánek, trendy za 7, 30 a 90 dní, automatické měření podle vás (tep, HRV, kyslík, stres), ranní souhrn a připomenutí večerky, dva widgety na plochu, barvy podle tapety, sdílení dne jako obrázek, hodnoty podržením prstu na grafu, export pro Excel (CSV), volitelný AI asistent s vlastním klíčem, Health Connect, záloha, animace a gesta (švihnutím mezi dny), plynulejší synchronizace a hlášení pádů.
+Novinky v této verzi:
+• Zátěž dne a potřeba spánku na dnešní noc
+• Deník návyků: co souvisí s vaším spánkem
+• AI asistent jako chat, se sekcí „O mně“
+• Dva widgety, týdenní souhrn, barvy podle tapety
+• Hodnoty pod prstem na každém grafu, plynulejší synchronizace

@@ -86,6 +86,19 @@ function NotifyCard() {
   );
 }
 
+/** A new GitHub issue with what helps to find a problem: versions of the app, the system and the band's firmware. No address of
+ * the band, no data, no log (the communication log can be added by hand). */
+function issueUrl(band: { name?: string; firmware?: string }) {
+  const body = [
+    '**What happened?**', '', '', '**What did you expect?**', '', '',
+    '---',
+    `MOOP ${VERSION} · ${Platform.OS} ${String(Platform.Version)}`,
+    `Band: ${band.name ?? '?'} · firmware ${band.firmware ?? '?'}`,
+    'Tip: Band → Communication log → Share, and paste the log here if it helps.',
+  ].join('\n');
+  return `https://github.com/TomKalina/moop/issues/new?body=${encodeURIComponent(body)}`;
+}
+
 /** CSV for Excel: where the decimal mark is a comma, Excel wants ';' between the fields. */
 function exportCsv(data: Parameters<typeof daysCsv>[0]) {
   const decimalComma = (1.5).toLocaleString(LOCALE).includes(',');
@@ -127,6 +140,7 @@ export default function Me() {
         <Item title={t('AI assistant')} sub={t('Your own key: OpenRouter and others')} onPress={() => router.push('/ai')} />
         <Item title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />
         {/* to the web page, not to a payment: Google Play allows no other way of paying inside the app */}
+        <Item title={t('Report a problem')} sub={t('Opens a new issue on GitHub with the app and band version filled in')} onPress={() => void Linking.openURL(issueUrl(data.band))} />
         <Item title={t('Support MOOP')} sub={t('Help it come to iPhone: a small gift on GitHub Sponsors')} onPress={() => void Linking.openURL(supportUrl())} />
       </View>
       <Text style={[S.kicker, { marginTop: 12, marginLeft: 4 }]}>{t('Appearance')}</Text>

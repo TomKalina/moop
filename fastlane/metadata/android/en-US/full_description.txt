@@ -1,32 +1,47 @@
-MOOP is an offline companion app for screenless MoYoung fitness bands, such as the WOWME Vital and its sister models.
+MOOP turns your screenless fitness band – WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore and 100+ other MoYoung models – into a private sleep and recovery tracker. See your recovery, sleep stages, heart rate, HRV, blood oxygen, skin temperature and the day's strain, with trends over 7, 30 and 90 days. Everything stays on your phone: no account, no cloud, no subscription.
 
-It talks to your band directly over Bluetooth and keeps everything on your phone. No account, no cloud, no subscription. MOOP makes no network request, except the optional AI assistant, which only works with your own key and sends a summary only when you tap.
+Works with bands sold with the Da Halo app.
 
-WHAT YOU GET
-• Today: rings of recovery, sleep and activity
+TODAY
+• Rings of recovery, sleep and activity, a card for every value, day by day
+• The day's strain and how much sleep you need tonight
+• Hold a finger on any chart to read the exact value
+
+SLEEP
 • Sleep stages, score, efficiency and naps
-• Heart rate, HRV and blood oxygen with daily charts
-• Skin temperature every night, against your own baseline
-• Workouts with heart rate zones
-• Alarms, heart rate alert, move reminder, find the band
-• Survey of functions: see what your band's firmware really knows
-• Export all your data any time
-• Trends over 7, 30 and 90 days, and an optional AI assistant with your own key
-• Health Connect, background reading and backup
-• Morning summary and bedtime reminder, a home screen widget
-• Automatic measuring you set yourself: how often the band measures heart rate, HRV, blood oxygen and stress
-• Export for Excel (CSV)
-• English, Czech, German, Polish, Spanish and Hindi
+• Heart rate, HRV and blood oxygen during sleep, your chronotype
+• Skin temperature every night, against your own usual value
+
+HEART AND BODY
+• Heart rate, HRV, blood oxygen and stress through the day, with zones
+• Automatic measuring you set yourself: how often the band measures each value
+• Workouts started on the band, followed live, with heart rate zones
+
+HABITS AND TRENDS
+• A habit journal: tick coffee, alcohol, a late meal or a stressful day, and see how each goes with your sleep and recovery
+• Trends of sleep, resting heart rate, HRV, steps and temperature, with short notes when something changes
+
+AI ASSISTANT (OPTIONAL)
+• Chat about your data with suggested questions, daily and weekly reports
+• Works only with your own key (OpenRouter or another provider) and only when you ask
+
+ON YOUR PHONE
+• Two home screen widgets, a morning summary, a weekly summary and a bedtime reminder
+• Reads the band in the background every few hours
+• Sends steps, heart rate, HRV, blood oxygen, sleep and workouts to Health Connect, for the apps that read it
+• Backup file, export for Excel (CSV), delete everything with one tap
+• Light, dark, Neon or colours from your wallpaper; English, Czech, German, Polish, Spanish and Hindi
+
+PRIVACY
+MOOP has no server and makes no network request of its own. The only exception is the optional AI assistant, which sends a summary of your data to the provider you choose, with your own key, when you ask.
 
 COMPATIBLE BANDS
-An open-source alternative to the Da Halo app. Tested with the WOWME Vital (Alza). The following bands use the same hardware and the same protocol, so they should work too, but have not been tested yet:
-Zebronics Zeb-Fit S3 and S4, URBAN ARC Pro, ARC Go and ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 and B23.
-Full list of over 100 models: moop.kaln.cz/devices
+MOOP needs one of these bands; it does not measure anything by itself. Developed and tested with the WOWME Vital (Alza). The following use the same hardware and protocol and should work, but are not tested yet: Zebronics Zeb-Fit S3 and S4, URBAN ARC Pro, ARC Go and ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 and B23. Full list: moop.kaln.cz/devices
 
 BEFORE YOU CONNECT
 Force-stop the vendor's app first: it holds the band and nothing else can reach it.
 
 OPEN SOURCE
-The code and the protocol documentation are public: github.com/TomKalina/moop
+Code and protocol documentation: github.com/TomKalina/moop. MOOP is an independent project, not affiliated with MoYoung or any seller of these bands.
 
-MOOP is an independent project. It is not affiliated with MoYoung or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.
+MOOP is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. All values are estimates. Consult a healthcare professional for medical advice, diagnosis or treatment.

@@ -91,6 +91,11 @@ export type Data = {
   managed?: boolean;
   /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026). */
   schema?: number;
+  /**
+   * Starts of the nights and workouts the owner deleted. The band keeps about a week of them and every sync reads them again,
+   * so a deleted one is remembered here and not taken back; pruned after a month.
+   */
+  removed?: number[];
 };
 
 export const KEEP_DAYS = 400;
@@ -167,6 +172,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       case 'activity': live = { steps: e.steps, distanceM: e.distanceM, kcal: e.kcal, at: now }; break;
       case 'sleep': {
         const end = e.start + e.stages.length * 60_000;
+        if (data.removed?.includes(e.start)) break;
         const old = sleep.find((s) => s.start === e.start);
         const s: Sleep = { nap: false, ...old, start: e.start, end, stages: e.stages.map((x) => STAGE_CHAR[x]).join('') };
         sleep = [...sleep.filter((x) => x.start !== e.start), s].sort((a, b) => a.start - b.start);
@@ -207,6 +213,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
 
 /** A workout read from the band (or a detected activity) added once, by its start. */
 export function putWorkout(data: Data, w: Workout): Data {
+  if (data.removed?.includes(w.start)) return data;
   return { ...data, workouts: [...data.workouts.filter((x) => x.start !== w.start), w].sort((a, b) => a.start - b.start) };
 }
 
@@ -215,6 +222,14 @@ export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number
     start: a.start, end: a.end, seconds: Math.max(0, Math.round((a.end - a.start) / 1000)), type: a.type === 1 ? 252 : a.type === 2 ? 251 : 255,
     steps: a.steps, distanceM: 0, kcal: a.kcal, goalType: 0xff, goalValue: 0, hr, detected: true, zones, avgHr: a.hr,
   };
+}
+
+/** Deletes a night (or nap) or a workout by its start, and remembers it so the next sync does not bring it back. */
+export function removeEntry(data: Data, kind: 'sleep' | 'workout', start: number): Data {
+  const removed = [...new Set([...(data.removed ?? []), start])];
+  return kind === 'sleep'
+    ? { ...data, sleep: data.sleep.filter((s) => s.start !== start), removed }
+    : { ...data, workouts: data.workouts.filter((w) => w.start !== start), removed };
 }
 
 /** Marks the days a full sync read, so that a past day is not asked for again. */
@@ -231,6 +246,9 @@ export const dayComplete = (d: Day | undefined) => !!d?.syncedAt && d.syncedAt >
 export function prune(data: Data, now: number): Data {
   const oldest = dayKey(now - KEEP_DAYS * 86_400_000);
   const from = dayStart(oldest);
+  // a deleted entry is past the band's memory (about a week) after a month
+  const removedFrom = now - 30 * 86_400_000;
+  if (data.removed?.some((t) => t < removedFrom)) data = { ...data, removed: data.removed.filter((t) => t >= removedFrom) };
   if (!Object.keys(data.days).some((k) => k < oldest)) return data;
   return {
     ...data,

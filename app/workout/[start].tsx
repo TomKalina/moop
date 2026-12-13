@@ -1,11 +1,11 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { useApp } from '@/src/state/store';
+import { deleteEntry, useApp } from '@/src/state/store';
 import { hrZones, stats } from '@/src/data/scores';
 import { Line, Shares } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
-import { Card, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
+import { Card, ConfirmDelete, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 export default function Workout() {
@@ -30,6 +30,8 @@ export default function Workout() {
       {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
       {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
       {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
+      <ConfirmDelete label={t('Delete this workout')} note={t('The workout is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')}
+        onDelete={() => { deleteEntry('workout', w.start); router.back(); }} />
     </Screen>
   );
 }

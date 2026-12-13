@@ -1,32 +1,47 @@
-MOOP es una app offline para pulseras de actividad MoYoung sin pantalla, como la WOWME Vital y sus modelos hermanos.
+MOOP convierte tu pulsera de actividad sin pantalla – WOWME Vital, Zebronics Zeb-Fit, URBAN ARC, Pebble Qore y más de 100 modelos de MoYoung – en un monitor privado de sueño y recuperación. Consulta tu recuperación, fases del sueño, frecuencia cardiaca, HRV, oxígeno en sangre, temperatura de la piel y el esfuerzo del día, con tendencias de 7, 30 y 90 días. Todo se queda en tu móvil: sin cuenta, sin nube, sin suscripción.
 
-Se comunica con tu pulsera directamente por Bluetooth y guarda todo en tu teléfono. Sin cuenta, sin nube, sin suscripción. MOOP no hace ninguna petición de red, salvo el asistente de IA opcional, que solo funciona con tu propia clave y envía un resumen solo cuando tocas.
+Funciona con las pulseras que se venden con la app Da Halo.
 
-QUÉ OBTIENES
-• Hoy: anillos de recuperación, sueño y actividad
+HOY
+• Anillos de recuperación, sueño y actividad, una tarjeta para cada valor, día a día
+• El esfuerzo del día y cuánto sueño necesitas esta noche
+• Mantén el dedo sobre cualquier gráfico para ver el valor exacto
+
+SUEÑO
 • Fases del sueño, puntuación, eficiencia y siestas
-• Frecuencia cardíaca, HRV y oxígeno en sangre con gráficos diarios
-• Temperatura de la piel cada noche, frente a tu propia referencia
-• Entrenamientos con zonas de frecuencia cardíaca
-• Alarmas, alerta de frecuencia cardíaca, recordatorio de movimiento, buscar la pulsera
-• Análisis de funciones: mira lo que el firmware de tu pulsera sabe hacer de verdad
-• Exporta todos tus datos cuando quieras
-• Tendencias de 7, 30 y 90 días y un asistente de IA opcional con tu propia clave
-• Health Connect, lectura en segundo plano y copia de seguridad
-• Resumen matutino, recordatorio para ir a dormir y un widget para la pantalla de inicio
-• Medición automática a tu gusto: cada cuánto mide la pulsera el pulso, la HRV, el oxígeno en sangre y el estrés
-• Exportación para Excel (CSV)
-• Español, inglés, checo, alemán, polaco e hindi
+• Frecuencia cardiaca, HRV y oxígeno en sangre durante el sueño, tu cronotipo
+• Temperatura de la piel cada noche, frente a tu valor habitual
+
+CORAZÓN Y CUERPO
+• Frecuencia cardiaca, HRV, oxígeno en sangre y estrés a lo largo del día, con zonas
+• Medición automática a tu medida: cada cuánto mide la pulsera cada valor
+• Entrenamientos iniciados en la pulsera, seguidos en directo, con zonas de frecuencia cardiaca
+
+HÁBITOS Y TENDENCIAS
+• Un diario de hábitos: marca café, alcohol, una cena tardía o un día estresante y mira cómo se relaciona cada uno con tu sueño y tu recuperación
+• Tendencias de sueño, frecuencia cardiaca en reposo, HRV, pasos y temperatura, con notas breves cuando algo cambia
+
+ASISTENTE DE IA (OPCIONAL)
+• Chatea sobre tus datos con preguntas sugeridas, informes diarios y semanales
+• Solo con tu propia clave (OpenRouter u otro proveedor) y solo cuando tú preguntas
+
+EN TU MÓVIL
+• Dos widgets para la pantalla de inicio, un resumen matinal, un resumen semanal y un recordatorio para ir a dormir
+• Lee la pulsera en segundo plano cada pocas horas
+• Envía pasos, frecuencia cardiaca, HRV, oxígeno en sangre, sueño y entrenamientos a Health Connect, para las apps que lo leen
+• Archivo de copia de seguridad, exportación para Excel (CSV), borra todo con un toque
+• Claro, oscuro, Neon o colores de tu fondo de pantalla; español, inglés, checo, alemán, polaco e hindi
+
+PRIVACIDAD
+MOOP no tiene servidor y no hace ninguna solicitud de red por su cuenta. La única excepción es el asistente de IA opcional, que envía un resumen de tus datos al proveedor que elijas, con tu propia clave, cuando tú lo pides.
 
 PULSERAS COMPATIBLES
-Una alternativa de código abierto a la app Da Halo. Probada con la WOWME Vital (Alza). Las siguientes pulseras usan el mismo hardware y el mismo protocolo, así que también deberían funcionar, pero aún no se han probado:
-Zebronics Zeb-Fit S3 y S4, URBAN ARC Pro, ARC Go y ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 y B23.
-Lista completa de más de 100 modelos: moop.kaln.cz/devices
+MOOP necesita una de estas pulseras; la app no mide nada por sí sola. Desarrollada y probada con la WOWME Vital (Alza). Las siguientes usan el mismo hardware y protocolo y deberían funcionar, pero aún no se han probado: Zebronics Zeb-Fit S3 y S4, URBAN ARC Pro, ARC Go y ARC Go 2, Pebble Qore, Ice-Watch ICE smart band, Sekyo Flex, AILKIN Corvex, pTron Smartband, Toreto Fit-go, Gizmore 998, Heatz HW35, Astrum SB100N, ARMODD Pulse, Wee'Plug, AWEI H62, HainoTeko BS-4, Loft GB11, Dash Halo, OmniFit One, MoYoung B11, B20, B22 y B23. Lista completa: moop.kaln.cz/devices
 
 ANTES DE CONECTAR
-Primero fuerza la detención de la app del fabricante: retiene la pulsera y nada más puede conectarse a ella.
+Primero usa «Forzar detención» en la app del fabricante: mantiene ocupada la pulsera y ninguna otra app puede acceder a ella.
 
 CÓDIGO ABIERTO
-El código y la documentación del protocolo son públicos: github.com/TomKalina/moop
+Código y documentación del protocolo: github.com/TomKalina/moop. MOOP es un proyecto independiente, sin relación con MoYoung ni con ningún vendedor de estas pulseras.
 
-MOOP es un proyecto independiente. No tiene relación con MoYoung ni con ningún vendedor de estas pulseras. No es un dispositivo médico: todos los valores son aproximados y no son consejo médico.
+MOOP no es un producto sanitario y no diagnostica, trata, cura ni previene ninguna enfermedad. Todos los valores son estimaciones. Consulta a un profesional sanitario para obtener consejo médico, diagnóstico o tratamiento.

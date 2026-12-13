@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { deleteEntry } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { addDays, dayKey } from '@/src/data/model';
 import { CHRONOTYPE, duringSleep, scoreOfDay, sleepGoalHours, sleepOf, stageMinutes } from '@/src/data/scores';
 import { Hypnogram, Rings, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Btn, Card, clock, DayNav, hm, Screen, Stat, stepDay } from '@/src/ui/kit';
+import { Btn, Card, clock, ConfirmDelete, DayNav, hm, Screen, Stat, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 'Average sleep', poor: 'Poor sleep' } as const;
@@ -66,6 +67,7 @@ export default function Sleep() {
       <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} unit="h" label={t('Last 7 nights (hours)')} /></Card>
       {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')} ({t(['', 'goes to bed late and wakes late', 'in between', 'goes to bed early and wakes early'][ch.chronotype] ?? '')}){ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
       <Text style={S.dim}>{t('The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band\'s own score is shown separately.')}</Text>
+      {night ? <ConfirmDelete label={t('Delete this night')} note={t('The night is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')} onDelete={() => deleteEntry('sleep', night.start)} /> : null}
     </Screen>
   );
 }

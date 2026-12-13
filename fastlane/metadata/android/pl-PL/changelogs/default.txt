@@ -1,1 +1,6 @@
-Nowości: obciążenie dnia i potrzebny sen, dziennik nawyków i ich związek ze snem, trendy z 7, 30 i 90 dni, pomiar automatyczny według Ciebie (tętno, HRV, tlen, stres), poranne podsumowanie i przypomnienie o śnie, dwa widżety, kolory z tapety, udostępnianie dnia jako obrazu, wartości pod palcem na wykresach, eksport do Excela (CSV), opcjonalny asystent AI z własnym kluczem, Health Connect, kopia zapasowa, animacje i gesty (przesuwanie między dniami), płynniejsza synchronizacja i raporty awarii.
+Nowości w tej wersji:
+• Obciążenie dnia i zapotrzebowanie na sen tej nocy
+• Dziennik nawyków: zobacz, co wiąże się z Twoim snem
+• Asystent AI w formie czatu, z sekcją „O mnie”
+• Dwa widżety, podsumowanie tygodnia, kolory z Twojej tapety
+• Wartości pod palcem na każdym wykresie, spokojniejsza synchronizacja

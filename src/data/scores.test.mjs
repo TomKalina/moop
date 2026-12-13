@@ -80,3 +80,18 @@ test('recovery against the usual HRV and resting heart rate of earlier days', ()
   assert.equal(recoveryOf(data, '2026-12-10').score, 88);
   assert.equal(recoveryOf(data, '2026-12-09'), null, 'two earlier days are not enough');
 });
+
+test('a deleted night and workout do not come back from the band', async () => {
+  const { emptyData, fold, putWorkout, removeEntry } = await import('./model.ts');
+  const start = new Date('2026-12-11T23:00:00').getTime();
+  let d = fold(emptyData(), [{ type: 'sleep', start, stages: Array(400).fill(1) }], start);
+  d = putWorkout(d, { start, end: start + 3_600_000, seconds: 3600, type: 1, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [] });
+  assert.equal(d.sleep.length, 1);
+  d = removeEntry(removeEntry(d, 'sleep', start), 'workout', start);
+  assert.equal(d.sleep.length, 0);
+  assert.equal(d.workouts.length, 0);
+  d = fold(d, [{ type: 'sleep', start, stages: Array(400).fill(1) }], start);
+  d = putWorkout(d, { start, end: start + 3_600_000, seconds: 3600, type: 1, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [] });
+  assert.equal(d.sleep.length, 0);
+  assert.equal(d.workouts.length, 0);
+});

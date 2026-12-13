@@ -102,7 +102,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       const list = find(await optional(cmd.trainingList(), [1]), 'trainingList');
       for (const item of list?.items ?? []) {
         if (!live()) return;
-        if (ctx.data().workouts.some((w) => Math.abs(w.start - item.start) < 60_000)) continue;
+        if (ctx.data().workouts.some((w) => Math.abs(w.start - item.start) < 60_000) || ctx.data().removed?.includes(item.start)) continue;
         const t = find(await must(cmd.trainingDetails(item.id), [3, item.id]), 'training')?.training;
         if (!t) continue;
         const hr: number[] = [];
@@ -150,7 +150,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         if (det.nap) {
           const minutes = Math.max(0, Math.round((det.end - det.start) / 60_000));
           const nap: Sleep = { start: det.start, end: det.end, stages: 'l'.repeat(minutes), ...meta };
-          ctx.put((d) => ({ ...d, sleep: [...d.sleep.filter((s) => s.start !== nap.start), nap].sort((a, b) => a.start - b.start) }));
+          ctx.put((d) => (d.removed?.includes(nap.start) ? d : { ...d, sleep: [...d.sleep.filter((s) => s.start !== nap.start), nap].sort((a, b) => a.start - b.start) }));
           continue;
         }
         const stages = find(await must(querySleepStages(id), [id]), 'sleepStages');
@@ -177,7 +177,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       for (const id of list?.ids ?? []) {
         if (!live()) return;
         const a = find(await must(cmd.detected(id), [id]), 'detected')?.activity;
-        if (!a || ctx.data().workouts.some((w) => w.detected && w.start === a.start)) continue;
+        if (!a || ctx.data().workouts.some((w) => w.detected && w.start === a.start) || ctx.data().removed?.includes(a.start)) continue;
         const zones = find(await optional(cmd.detectedZones(id), [id]), 'detectedZones')?.minutes;
         const hr: number[] = [];
         for (let offset = 0, n = 0; offset <= 255 && n < 64; n++) {

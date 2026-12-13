@@ -11,7 +11,7 @@ import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/p
 import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
-import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
+import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, removeEntry } from '../data/model.ts';
 import { markLogged, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
@@ -101,7 +101,7 @@ async function save() {
   const deletes: string[] = [];
   for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
   for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
-  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
   saved = d;
   try {
     if (puts.length) await AsyncStorage.multiSet(puts);
@@ -125,7 +125,7 @@ export async function init() {
       const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
       for (const [k, v] of all) {
         if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
-        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema') (data as Record<string, unknown>)[k] = v ?? undefined;
+        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed') (data as Record<string, unknown>)[k] = v ?? undefined;
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
       if (all.size && !all.has('schema')) data.schema = 1;
@@ -512,6 +512,8 @@ export const deleteAlarm = (id: number) =>
 /** The goals are kept here and written to the band now and at every sync from now on. */
 /** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
+/** Deletes a wrong night or workout for good (model.ts removeEntry). */
+export const deleteEntry = (kind: 'sleep' | 'workout', start: number) => update((d) => removeEntry(d, kind, start));
 export const logNoHabits = (key: string) => update((d) => markLogged(d, key));
 
 export async function saveGoals(goals: Goals) {
