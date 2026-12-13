@@ -48,12 +48,17 @@ function Scrub({ count, bars, describe, pick, place, fixed, children }: {
     if (pick) return pick(f);
     return bars ? Math.min(count - 1, Math.floor(f * count)) : Math.round(f * (count - 1));
   };
-  // a thin bar (the shares) still takes a finger a little above and below it
-  const pan = Gesture.Pan().activateAfterLongPress(250).hitSlop({ top: 16, bottom: 16 }).runOnJS(true)
+  // Two ways in, whichever comes first: sliding the finger sideways over the chart (an up or down move is left to the page's
+  // scrolling), or holding it still for a quarter second. A thin bar (the shares) takes a finger a little above and below it.
+  const follow = (g: ReturnType<typeof Gesture.Pan>) => g.hitSlop({ top: 16, bottom: 16 }).runOnJS(true)
     .onStart((e) => { tick(); setAt(choose(e.x)); })
     // a tick per slot where slots are few (bars of a week, stages); a line of 288 points would buzz all the time
     .onUpdate((e) => { const i = choose(e.x); setAt((old) => { if (old !== i && count <= 60) tick(); return i; }); })
     .onFinalize(() => setAt(null));
+  const pan = Gesture.Race(
+    follow(Gesture.Pan().activeOffsetX([-8, 8]).failOffsetY([-12, 12])),
+    follow(Gesture.Pan().activateAfterLongPress(250)),
+  );
   const text = at === null ? null : describe(at);
   const frac = at === null ? 0 : place ? place(at) : bars ? (at + 0.5) / count : at / Math.max(1, count - 1);
   const left = frac * width;
@@ -216,12 +221,13 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
   );
 }
 
-export function WeekBars({ items, color, label, unit }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string }) {
+export function WeekBars({ items, color, label, unit, decimals }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string; decimals?: number }) {
+  const digits = (v: number) => decimals ?? (v < 30 ? 1 : 0);
   const top = Math.max(...items.map((i) => i.value), 1);
   const bw = W / items.length;
   const day = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short' });
   const date = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric' });
-  const describe = (i: number) => { const it = items[i]; return `${date(it.key)} · ${it.value > 0 ? `${fmtValue(it.value, it.value < 30 ? 1 : 0)}${unit ? ` ${unit}` : ''}` : '–'}`; };
+  const describe = (i: number) => { const it = items[i]; return `${date(it.key)} · ${it.value > 0 ? `${fmtValue(it.value, digits(it.value))}${unit ? ` ${unit}` : ''}` : '–'}`; };
   return (
     <Scrub count={items.length} bars describe={describe}>
     <View style={box(110)} accessible accessibilityRole="image" accessibilityLabel={label}>
@@ -229,7 +235,7 @@ export function WeekBars({ items, color, label, unit }: { items: { key: string; 
         {items.map((it, i) => (
           <G key={it.key}>
             {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={3} fill={color} /> : null}
-            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: it.value < 30 ? 1 : 0 }) : ''}</SvgText>
+            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: digits(it.value) }) : ''}</SvgText>
             <SvgText x={i * bw + bw / 2} y={94} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>
           </G>
         ))}
