@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadTheme, takeReturnTo, useThemeChoice } from '@/src/state/appearance';
 import { loadHealth } from '@/src/state/health';
 import { loadNotify } from '@/src/state/notify';
+import { startWorkoutNotice } from '@/src/state/workoutNotice';
 import { init, notify } from '@/src/state/store';
 import { applyTheme, C, resolveTheme } from '@/src/ui/theme';
 
@@ -31,6 +32,7 @@ function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
 export default function RootLayout() {
   useEffect(() => {
     void loadTheme(); void loadHealth(); void loadNotify(); void init();
+    startWorkoutNotice();
     // the background read failed to load (index.ts): the app runs without it and says why
     const e = (globalThis as { moopStartupError?: unknown }).moopStartupError;
     if (e) notify(`Background reading is off: ${e instanceof Error ? e.message : String(e)}`);

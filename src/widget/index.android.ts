@@ -3,6 +3,7 @@ import { digest } from '../data/digest.ts';
 import type { Data } from '../data/model.ts';
 import { sleepGoalHours } from '../data/scores.ts';
 import { LOCALE, t } from '../ui/i18n.ts';
+import RingWidget from './RingWidget';
 import TodayWidget from './TodayWidget';
 
 export const widgetAvailable = true;
@@ -22,6 +23,11 @@ export async function updateWidget(data: Data) {
     stepsShare: d.stepsGoal ? d.steps / d.stepsGoal : 0,
     recoveryLabel: t('Recovery').toUpperCase(), sleepLabel: t('Sleep').toUpperCase(), stepsLabel: t('Steps').toUpperCase(),
   });
+  RingWidget.updateSnapshot(d.recovery !== null
+    ? { value: String(d.recovery), share: d.recovery / 100, color: '#36C2B4', label: t('Recovery') }
+    : d.score !== null
+      ? { value: String(d.score), share: d.score / 100, color: '#8C6CE8', label: t('Sleep') }
+      : { value: '–', share: 0, color: '#36C2B4', label: 'MOOP' });
 }
 
 /** expo-widgets has no "pin to home screen" request; the owner adds it from the launcher's widget list. */

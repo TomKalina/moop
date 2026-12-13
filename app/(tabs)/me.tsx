@@ -25,6 +25,7 @@ const THEMES: Record<ThemeChoice, [string, string]> = {
   light: ['Light mode', 'White cards on a cool grey'],
   dark: ['Dark mode', 'Aurora: deep dark with glass cards'],
   neon: ['Neon', 'Pure black for OLED screens, vivid colours'],
+  wallpaper: ['From the wallpaper', 'Colours of your wallpaper (Material You), light or dark as the phone is set'],
 };
 
 /** Android only: sending the band's data on to Health Connect, from where the owner shares it with other apps. */

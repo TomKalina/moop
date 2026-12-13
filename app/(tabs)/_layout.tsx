@@ -1,10 +1,13 @@
 import { Tabs } from 'expo-router';
 
 import { t } from '@/src/ui/i18n';
+import { useQuickActions } from '@/src/ui/quick';
 import { TabBar } from '@/src/ui/tabbar';
 import { C } from '@/src/ui/theme';
 
 export default function TabsLayout() {
+  // here and not in the root layout: a quick action navigates, and the root layout must be mounted first
+  useQuickActions();
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg }, animation: 'shift' }}>
       <Tabs.Screen name="index" options={{ title: t('Today') }} />

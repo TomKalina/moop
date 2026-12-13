@@ -74,7 +74,7 @@ export default function Metric() {
               <Stat label={t('Highest')} value={`${round(st.max)} ${meta.unit}`} />
             </View>
             <View style={{ marginTop: 12 }}>
-              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} label={t(meta.title)} />}
+              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} unit={meta.unit} label={t(meta.title)} />}
             </View>
             {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
             {kind === 'hr' && sum.restingHr ? <Text style={S.dim}>{t('Resting heart rate')}: {sum.restingHr} bpm{d?.restingHr ? '' : ` (${t('estimate from the night')})`}</Text> : null}

@@ -27,7 +27,7 @@ export default function Workout() {
         <Stat label={t('Highest')} value={String(st?.max ?? '–')} />
         <Stat label={t('Lowest')} value={String(st?.min ?? '–')} />
       </View>
-      {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} label={t('Heart rate during the workout')} /></Card> : null}
+      {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
       {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
       {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
     </Screen>

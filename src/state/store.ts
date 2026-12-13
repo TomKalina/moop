@@ -13,6 +13,7 @@ import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
+import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
@@ -71,6 +72,8 @@ function set(patch: Partial<State>) {
   if (patch.data) scheduleSave();
 }
 export const getState = () => state;
+/** Calls `fn` after every change the screens see (outside React: the workout notification). */
+export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export function useApp<T>(select: (s: State) => T): T {
   return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => select(view));
 }
@@ -172,6 +175,7 @@ function onEvents(events: BandEvent[]) {
       set({ liveHr: e.bpm, ...(t?.state === 'running' ? { training: { ...t, hr: [...t.hr, e.bpm] } } : {}) });
     } else if (e.type === 'shutter') set({ shutter: state.shutter + 1 });
     else if (e.type === 'goalReached') {
+      if (AppState.currentState === 'active') success();
       set({ notice: 'You reached a goal of the day.' });
       void band?.tell(cmd.goalDone(e.goal)).catch(() => {});
     } else if (e.type === 'sedentary') set({ notice: 'The band reminds you: time to move.' });
@@ -373,6 +377,8 @@ export async function sync(mode: SyncMode = 'full') {
   } catch (e) {
     set({ error: e instanceof Error ? e.message : String(e) });
   } finally {
+    // felt only when the owner watches: not for a read in the background
+    if (AppState.currentState === 'active' && state.conn === 'on' && !state.error && Date.now() - started > 3000) success();
     set({ sync: null });
     note(`read took ${Date.now() - started} ms`);
   }

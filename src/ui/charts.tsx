@@ -1,12 +1,14 @@
 // Charts in react-native-svg, the same on the phone and on the web: bars per half-hour, a line of 5-minute values, the night's
-// stages, the three rings of the day, a week of bars.
-import { memo, type ReactNode, useEffect } from 'react';
+// stages, the three rings of the day, a week of bars. Holding a finger on a bar, line or night chart shows the exact value.
+import { memo, type ReactNode, useEffect, useState } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Platform, Text, View } from 'react-native';
 import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { stageRuns } from '../data/scores.ts';
-import { LOCALE } from './i18n.ts';
+import { tick } from './haptics.ts';
+import { LOCALE, t } from './i18n.ts';
 import { C } from './theme.ts';
 
 const W = 320;
@@ -18,22 +20,79 @@ const Axis = ({ y }: { y: number }) => (
 );
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
 
-function BarsView({ values, color, height = 110, max, label, axis = true }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean }) {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** The start of a slot of a day's values: 48 half-hours or 288 five-minute slots; other lengths have no time. */
+const slotTime = (i: number, count: number) => {
+  const step = count === 48 ? 30 : count === 288 ? 5 : 0;
+  return step ? `${Math.floor((i * step) / 60)}:${pad2((i * step) % 60)}` : '';
+};
+const fmtValue = (v: number, decimals = 0) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
+
+/**
+ * A finger held on the chart (a quarter of a second, so scrolling and the day swipe still work) shows a line and the value
+ * under it; moving the finger moves both. `describe` gives the text for the slot under the finger, or null for none.
+ */
+function Scrub({ count, bars, describe, children }: { count: number; bars?: boolean; describe: (i: number) => string | null; children: ReactNode }) {
+  const [width, setWidth] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
+  const pick = (x: number) => {
+    if (!width || count < 1) return 0;
+    const f = Math.max(0, Math.min(1, x / width));
+    return bars ? Math.min(count - 1, Math.floor(f * count)) : Math.round(f * (count - 1));
+  };
+  const pan = Gesture.Pan().activateAfterLongPress(250).runOnJS(true)
+    .onStart((e) => { tick(); setAt(pick(e.x)); })
+    .onUpdate((e) => setAt(pick(e.x)))
+    .onFinalize(() => setAt(null));
+  const text = at === null ? null : describe(at);
+  const left = at === null || !width ? 0 : bars ? ((at + 0.5) / count) * width : (at / Math.max(1, count - 1)) * width;
+  return (
+    <GestureDetector gesture={pan}>
+      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {children}
+        {at !== null ? (
+          <>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left, width: 1, backgroundColor: C.text, opacity: 0.5 }} />
+            {text ? (
+              <View pointerEvents="none" style={{ position: 'absolute', top: -6, left: Math.max(0, Math.min(width - 130, left - 65)), width: 130, alignItems: 'center' }}>
+                <Text style={{ backgroundColor: C.card2, color: C.text, fontSize: 12, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' }} numberOfLines={1}>{text}</Text>
+              </View>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+    </GestureDetector>
+  );
+}
+
+/** "14:30 · 92 bpm", or the slot's own label (a date in the trends) instead of the time. */
+const describeSlot = (values: readonly number[], unit: string | undefined, slots: ((i: number) => string) | undefined, decimals = 0) => (i: number) => {
+  const when = slots ? slots(i) : slotTime(i, values.length);
+  const v = values[i];
+  const value = v > 0 ? `${fmtValue(v, decimals)}${unit ? ` ${unit}` : ''}` : '–';
+  return when ? `${when} · ${value}` : value;
+};
+
+type Scrubbing = { unit?: string; slots?: (i: number) => string };
+
+function BarsView({ values, color, height = 110, max, label, axis = true, unit, slots }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean } & Scrubbing) {
   const top = Math.max(max ?? 0, ...values, 1);
   const bw = W / values.length;
   const H = axis ? height - 16 : height - 2;
   return (
-    <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
-      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
-        <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
-        {values.map((v, i) => (v > 0 ? <Rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (v / top) * (H - 4)} height={(v / top) * (H - 4)} rx={1.5} fill={color} /> : null))}
-        {axis ? <Axis y={height - 3} /> : null}
-      </Svg>
-    </View>
+    <Scrub count={values.length} bars describe={describeSlot(values, unit, slots)}>
+      <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
+          <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
+          {values.map((v, i) => (v > 0 ? <Rect key={i} x={i * bw + bw * 0.15} width={bw * 0.7} y={H - (v / top) * (H - 4)} height={(v / top) * (H - 4)} rx={1.5} fill={color} /> : null))}
+          {axis ? <Axis y={height - 3} /> : null}
+        </Svg>
+      </View>
+    </Scrub>
   );
 }
 
-function LineView({ values, color, height = 120, min, max, label, axis = true, decimals = 0 }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number }) {
+function LineView({ values, color, height = 120, min, max, label, axis = true, decimals = 0, unit, slots }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number } & Scrubbing) {
   const real = values.filter((v) => v > 0);
   const lo = Math.min(min ?? Infinity, ...real);
   const hi = Math.max(max ?? -Infinity, ...real);
@@ -59,6 +118,7 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
   });
   if (run === 1 && real.length) { const i = values.length - gap; dots.push([x(i), y(values[i])]); }
   return (
+    <Scrub count={values.length} describe={describeSlot(values, unit, slots, decimals)}>
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
@@ -68,6 +128,7 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
         {axis ? <Axis y={height - 3} /> : null}
       </Svg>
     </View>
+    </Scrub>
   );
 }
 
@@ -80,7 +141,10 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
   let at = 0;
   const fmt = (ms: number) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   const h = rowH * 4 + 18;
+  const name: Record<string, string> = { a: t('Awake'), r: t('REM'), l: t('Light'), d: t('Deep') };
+  const clockAt = (min: number) => { const d = new Date(start + min * 60_000); return `${d.getHours()}:${pad2(d.getMinutes())}`; };
   return (
+    <Scrub count={total} bars describe={(i) => (stages[i] ? `${clockAt(i)} · ${name[stages[i]] ?? ''}` : null)}>
     <View style={box(h)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${h}`}>
         {stageRuns(stages).map(([s, n], i) => {
@@ -92,6 +156,7 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
         <SvgText x={W} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
       </Svg>
     </View>
+    </Scrub>
   );
 }
 

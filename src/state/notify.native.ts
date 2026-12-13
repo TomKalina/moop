@@ -23,7 +23,8 @@ const set = (patch: Partial<NotifyState>) => {
 };
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  // the running workout updates its notification every few seconds: no banner for that one
+  handleNotification: async (n) => ({ shouldShowBanner: n.request.identifier !== 'workout', shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 
 export const loadNotify = () =>

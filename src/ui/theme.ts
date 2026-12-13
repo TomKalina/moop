@@ -4,9 +4,12 @@
 // `C` and `S` are live objects: `applyTheme` rewrites them and the root layout remounts the app, so screens read them at render.
 import { StyleSheet } from 'react-native';
 
-export type ThemeName = 'dark' | 'light' | 'neon';
-export type ThemeChoice = 'system' | ThemeName;
-export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark', 'neon'];
+import { materialAvailable, materialColors } from './material';
+
+/** The two "wallpaper" names are Material You on a light or dark screen, as the phone is set. */
+export type ThemeName = 'dark' | 'light' | 'neon' | 'wallpaperDark' | 'wallpaperLight';
+export type ThemeChoice = 'system' | 'light' | 'dark' | 'neon' | 'wallpaper';
+export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark', 'neon', ...(materialAvailable ? ['wallpaper' as const] : [])];
 
 const DARK = {
   dark: true, bg: '#05070D', bar: '#0A0E16', card: 'rgba(255,255,255,0.055)', card2: 'rgba(255,255,255,0.08)', line: 'rgba(255,255,255,0.11)',
@@ -20,7 +23,7 @@ const DARK = {
 };
 type Palette = typeof DARK;
 
-const PALETTES: Record<ThemeName, Palette> = {
+const PALETTES: Record<'dark' | 'light' | 'neon', Palette> = {
   dark: DARK,
   light: {
     dark: false, bg: '#F3F5F9', bar: '#FFFFFF', card: '#FFFFFF', card2: '#EEF1F6', line: 'rgba(15,23,42,0.11)',
@@ -74,15 +77,40 @@ const styles = (c: Palette, round: number) => StyleSheet.create({
 
 export const S = { ...styles(DARK, 24) };
 
-/** The scheme to show: the user's choice, or the phone's setting for "system". */
-export const resolveTheme = (choice: ThemeChoice, system: string | null | undefined): ThemeName =>
-  choice === 'system' ? (system === 'light' ? 'light' : 'dark') : choice;
+/** The scheme to show: the user's choice, or the phone's setting for "system" (and for light or dark of "wallpaper"). */
+export const resolveTheme = (choice: ThemeChoice, system: string | null | undefined): ThemeName => {
+  const light = system === 'light';
+  if (choice === 'system') return light ? 'light' : 'dark';
+  if (choice === 'wallpaper') return light ? 'wallpaperLight' : 'wallpaperDark';
+  return choice;
+};
+
+const rgb = (hex: string) => hex.slice(0, 7);
+const alpha = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+/**
+ * Light or dark built on the wallpaper's surfaces and accent. The series colours stay those of light or dark: they were checked
+ * for colour-blind readers, and the wallpaper's tones are nearly neutral surfaces, so they still hold.
+ */
+function wallpaperPalette(dark: boolean): Palette {
+  const base = PALETTES[dark ? 'dark' : 'light'];
+  const m = materialColors(dark);
+  if (!m) return base;
+  return {
+    ...base,
+    bg: rgb(m.surface), bar: rgb(m.surfaceContainer), card: rgb(dark ? m.surfaceContainer : m.surfaceContainerLowest), card2: rgb(m.surfaceContainerHigh),
+    line: rgb(m.outlineVariant), track: rgb(m.surfaceContainerHighest), well: rgb(m.surfaceContainerLow),
+    text: rgb(m.onSurface), dim: rgb(m.onSurfaceVariant), faint: rgb(m.outline), primary: rgb(m.primary), onPrimary: rgb(m.onPrimary),
+    pill: rgb(m.secondaryContainer), pillText: rgb(m.onSecondaryContainer),
+    glass: alpha(m.surfaceContainer, 0.78), glassSolid: alpha(m.surfaceContainer, 0.96),
+  };
+}
 
 /** Rewrites `C` and `S` in place; the caller remounts what is on screen. */
 let applied: ThemeName = 'dark';
 export function applyTheme(name: ThemeName) {
   if (name === applied) return;
   applied = name;
-  Object.assign(C, PALETTES[name]);
+  Object.assign(C, name === 'wallpaperDark' || name === 'wallpaperLight' ? wallpaperPalette(name === 'wallpaperDark') : PALETTES[name]);
   Object.assign(S, styles(C, name === 'neon' ? 28 : 24));
 }

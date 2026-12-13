@@ -2,13 +2,14 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.5",
+    "version": "0.5.6",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "backgroundColor": "#05070D",
     "android": {
+      "predictiveBackGestureEnabled": true,
       "package": "cz.kaln.moop",
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
@@ -48,6 +49,16 @@
       "favicon": "./assets/icon.png"
     },
     "plugins": [
+      [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "refresh": { "foregroundImage": "./assets/shortcuts/refresh.png", "backgroundColor": "#8467FA" },
+            "sleep": { "foregroundImage": "./assets/shortcuts/sleep.png", "backgroundColor": "#8467FA" },
+            "trends": { "foregroundImage": "./assets/shortcuts/trends.png", "backgroundColor": "#8467FA" }
+          }
+        }
+      ],
       "expo-router",
       [
         "react-native-ble-manager",
@@ -106,6 +117,20 @@
                 "targetCellHeight": 1,
                 "resizeMode": "both",
                 "initialLayout": "./src/widget/TodayWidget.tsx"
+              }
+            },
+            {
+              "name": "Ring",
+              "displayName": "MOOP recovery",
+              "description": "Today's recovery in a ring",
+              "ios": null,
+              "android": {
+                "minWidth": 40,
+                "minHeight": 40,
+                "targetCellWidth": 1,
+                "targetCellHeight": 1,
+                "resizeMode": "both",
+                "initialLayout": "./src/widget/RingWidget.tsx"
               }
             }
           ]

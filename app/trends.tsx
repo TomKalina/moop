@@ -30,6 +30,8 @@ function verdict(latest: number, avg: number, meta: { unit: string; decimals: nu
   return (d < 0) === (meta.better === 'down') ? t('Latest {v}: better than your average', { v }) : t('Latest {v}: worse than your average', { v });
 }
 
+const shortDate = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
+
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
   const data = useData();
@@ -64,10 +66,10 @@ export default function Trends() {
             ) : null}
             {have < days ? <Text style={S.dim}>{t('{n} of {days} days have data so far', { n: have, days })}</Text> : null}
             {meta.line
-              ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} label={t(meta.title)} />
+              ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} decimals={meta.decimals} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />
               : days === 7
               ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={meta.color()} label={t(meta.title)} />
-              : <Bars values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} label={t(meta.title)} />}
+              : <Bars values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />}
           </Card>
         );
       })}

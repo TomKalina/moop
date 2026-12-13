@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 import { endTraining, pauseTraining, startTraining, useApp } from '@/src/state/store';
 import { stats } from '@/src/data/scores';
 import { t } from '@/src/ui/i18n';
-import { Btn, Card, dateTime, duration, Item, num, Screen, Seg, sport, Stat, useTick } from '@/src/ui/kit';
+import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, Seg, sport, Stat, useTick } from '@/src/ui/kit';
 import { S } from '@/src/ui/theme';
 
 const DEFAULT_TYPES = [0, 1, 2, 8, 12, 13, 18, 65];
@@ -42,8 +42,9 @@ export default function Workouts() {
   const workouts = useApp((s) => s.data.workouts);
   const battery = useApp((s) => s.data.band.battery);
   const [type, setType] = useState(1);
-  // the phone-GPS workouts of the vendor's app (30–34) are not offered: this app records no route
-  const options = (types?.length ? types : DEFAULT_TYPES).filter((x) => x < 30 || x > 34).slice(0, 24);
+  // the phone-GPS workouts of the vendor's app (30–34) are not offered: this app records no route; nor are the kinds the band
+  // lists without a known name ("Sport no. 22" says nothing). A workout of such a kind recorded on the band keeps its number.
+  const options = (types?.length ? types : DEFAULT_TYPES).filter((x) => (x < 30 || x > 34) && knownSport(x)).slice(0, 24);
   const low = battery !== undefined && battery <= 5;
   return (
     <Screen title={t('Workouts')}>

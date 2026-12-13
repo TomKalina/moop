@@ -35,8 +35,8 @@ export default function Activity() {
       </Card>
       {d ? (
         <>
-          <Card><Text style={S.h2}>{t('Steps per half-hour')}</Text><Bars values={d.steps} color={C.steps} label={t('Steps per half-hour')} /></Card>
-          {d.kcal.some(Boolean) ? <Card><Text style={S.h2}>{t('Energy per half-hour (kcal)')}</Text><Bars values={d.kcal} color={C.kcal} label={t('Energy per half-hour (kcal)')} /></Card> : null}
+          <Card><Text style={S.h2}>{t('Steps per half-hour')}</Text><Bars values={d.steps} color={C.steps} unit={t('steps')} label={t('Steps per half-hour')} /></Card>
+          {d.kcal.some(Boolean) ? <Card><Text style={S.h2}>{t('Energy per half-hour (kcal)')}</Text><Bars values={d.kcal} color={C.kcal} unit="kcal" label={t('Energy per half-hour (kcal)')} /></Card> : null}
         </>
       ) : <Card><Text style={S.dim}>{t('No data for this day.')}</Text></Card>}
       <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C.steps} label={t('Last 7 days')} /></Card>

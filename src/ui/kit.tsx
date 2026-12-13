@@ -1,8 +1,9 @@
 // Shared pieces of the screens: the page frame, cards, buttons, small controls, formatting.
-import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Switch as RNSwitch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { router, useScrollToTop } from 'expo-router';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, Switch as RNSwitch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
@@ -18,6 +19,9 @@ import { C, S } from './theme.ts';
  */
 export function Screen({ title, back, right, children, onRefresh, onSwipe }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void }) {
   const [refreshing, setRefreshing] = useState(false);
+  // a tap on the tab that is already open scrolls its screen back to the top
+  const scroll = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroll as Parameters<typeof useScrollToTop>[0]);
   const pan = Gesture.Pan().enabled(!!onSwipe).activeOffsetX([-40, 40]).failOffsetY([-20, 20]).runOnJS(true)
     .onEnd((e) => { if (Math.abs(e.translationX) > 80 && Math.abs(e.velocityX) > 200) { tick(); onSwipe?.(e.translationX > 0 ? -1 : 1); } });
   const error = useApp((s) => s.error);
@@ -29,7 +33,7 @@ export function Screen({ title, back, right, children, onRefresh, onSwipe }: { t
     <SafeAreaView style={S.screen} edges={['top', 'left', 'right']}>
       {/* the floating menu sits above the phone's own bottom bar, so the content keeps room for both */}
       <GestureDetector gesture={pan}>
-      <ScrollView contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scroll} contentContainerStyle={[S.content, { paddingBottom: 120 + insets.bottom }]} keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={C.text} colors={[C.violet]} progressBackgroundColor={C.card2} onRefresh={() => { setRefreshing(true); void onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}>
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
@@ -198,4 +202,31 @@ const SPORT: Record<number, string> = {
   23: 'Dumbbells', 24: 'Sit-ups', 25: 'On foot', 26: 'Indoor walking', 27: 'Indoor running', 60: 'Core training', 62: 'Pilates', 64: 'Stretching', 65: 'Strength',
   78: 'HIIT', 99: 'Volleyball', 101: 'Hockey', 102: 'Table tennis', 110: 'Ice skating', 251: 'Running (detected)', 252: 'Walking (detected)', 255: 'Activity (detected)',
 };
+export const knownSport = (type: number) => type in SPORT;
 export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : t('Sport no. {n}', { n: type }));
+
+/**
+ * A number that counts up to its value when it first shows and runs to a new value when it changes (0.8 s, easing out); shown
+ * at once when the phone asks for reduced motion.
+ */
+export function CountUp({ value, style, format = (n: number) => num(n) }: { value: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(reduced ? value : 0);
+  const from = useRef(reduced ? value : 0);
+  useEffect(() => {
+    if (reduced) { from.current = value; setShown(value); return; }
+    const a = from.current;
+    const start = Date.now();
+    let frame = 0;
+    const step = () => {
+      const k = Math.min(1, (Date.now() - start) / 800);
+      const v = a + (value - a) * (1 - (1 - k) ** 3);
+      from.current = v;
+      setShown(v);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value, reduced]);
+  return <Text style={style}>{format(Math.round(shown))}</Text>;
+}
