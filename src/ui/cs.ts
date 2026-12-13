@@ -253,7 +253,7 @@ export const cs: Record<string, string> = {
   "The data in the band stays": "Data v náramku zůstanou",
   "The day by level": "Den podle úrovně",
   "The emergency call is made by the phone through system pairing": "Nouzové volání provádí telefon přes systémové párování",
-  "The last 400 lines: > a command to the band, < its reply. Useful when something does not work.": "Posledních 400 řádků: > příkaz pro náramek, < jeho odpověď. Hodí se, když něco nefunguje.",
+  "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "Posledních 400 řádků: > příkaz náramku, < jeho odpověď, # poznámky aplikace (doba načítání, volání AI). Hodí se, když něco nefunguje.",
   "The measurement failed. Keep the band on your wrist and your hand still.": "Měření se nepodařilo. Nechte náramek na zápěstí a držte ruku v klidu.",
   "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "Skóre se počítá z těchto částí: pravidelnost, délka, podíl hlubokého spánku, probuzení, doba bdění a čas ulehnutí. Vlastní skóre náramku se zobrazuje zvlášť.",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "Tato aplikace zatím nepřeposílá hovory, zprávy ani oznámení aplikací. Zde můžete jen vyzkoušet, jak náramek reaguje na každý druh.",

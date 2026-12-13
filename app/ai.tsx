@@ -9,6 +9,7 @@ import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, Empt
 import { type AiTask, dataSummary, systemPrompt, userPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { forgetAiKey, loadAi, saveAi } from '@/src/state/ai';
+import { logNote } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen, Step } from '@/src/ui/kit';
@@ -103,9 +104,13 @@ export default function Ai() {
   const run = async (task: AiTask) => {
     if (!cfg) return;
     setBusy(true); setError(''); setAnswer('');
+    const started = Date.now();
     try {
-      setAnswer(await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question)));
+      const text = await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question));
+      logNote(`AI ${cfg.model} (${task}): answer of ${text.length} characters in ${Date.now() - started} ms`);
+      setAnswer(text);
     } catch (e) {
+      logNote(`AI ${cfg.model} (${task}): ${e instanceof Error ? e.message : String(e)} after ${Date.now() - started} ms`);
       setError(friendly(e));
     } finally {
       setBusy(false);

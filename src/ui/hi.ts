@@ -253,7 +253,7 @@ export const hi: Record<string, string> = {
   "The data in the band stays": "बैंड में डेटा बना रहता है",
   "The day by level": "स्तर के हिसाब से दिन",
   "The emergency call is made by the phone through system pairing": "इमरजेंसी कॉल फ़ोन सिस्टम पेयरिंग के ज़रिए करता है",
-  "The last 400 lines: > a command to the band, < its reply. Useful when something does not work.": "आख़िरी 400 लाइनें: > बैंड को भेजी कमांड, < उसका जवाब। कुछ काम न करे तो उपयोगी।",
+  "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "आखिरी 400 पंक्तियाँ: > बैंड को आदेश, < उसका उत्तर, # ऐप के नोट (पढ़ने का समय, AI कॉल)। कुछ काम न करे तब उपयोगी।",
   "The measurement failed. Keep the band on your wrist and your hand still.": "माप नहीं हो सका। बैंड कलाई पर पहने रखें और हाथ स्थिर रखें।",
   "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "स्कोर की गणना इनसे की जाती है: नियमितता, अवधि, गहरी नींद का हिस्सा, जागने की संख्या, जागने का समय और सोने का समय। बैंड का अपना स्कोर अलग दिखाया जाता है।",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "यह ऐप अभी कॉल, मैसेज या ऐप नोटिफ़िकेशन आगे नहीं भेजता। यहाँ आप सिर्फ़ आज़मा सकते हैं कि बैंड हर प्रकार पर कैसे प्रतिक्रिया देता है।",

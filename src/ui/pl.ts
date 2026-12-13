@@ -253,7 +253,7 @@ export const pl: Record<string, string> = {
   "The data in the band stays": "Dane w opasce pozostaną",
   "The day by level": "Dzień według poziomu",
   "The emergency call is made by the phone through system pairing": "Połączenie alarmowe wykonuje telefon przez systemowe parowanie",
-  "The last 400 lines: > a command to the band, < its reply. Useful when something does not work.": "Ostatnie 400 wierszy: > polecenie do opaski, < jej odpowiedź. Przydaje się, gdy coś nie działa.",
+  "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "Ostatnie 400 linii: > polecenie dla opaski, < jej odpowiedź, # notatki aplikacji (czasy odczytu, wywołania AI). Przydatne, gdy coś nie działa.",
   "The measurement failed. Keep the band on your wrist and your hand still.": "Pomiar się nie udał. Zostaw opaskę na nadgarstku i trzymaj rękę nieruchomo.",
   "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "Wynik jest liczony z: regularność, długość, udział snu głębokiego, przebudzenia, czas czuwania i pora zaśnięcia. Własny wynik opaski jest pokazany osobno.",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "Ta aplikacja na razie nie przekazuje połączeń, wiadomości ani powiadomień z aplikacji. Tutaj możesz tylko sprawdzić, jak opaska reaguje na każdy rodzaj.",

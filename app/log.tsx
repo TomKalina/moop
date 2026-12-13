@@ -18,7 +18,7 @@ export default function Log() {
       <View style={[S.card, { backgroundColor: C.well }]}>
         <Text selectable style={{ color: C.dim, fontSize: 11, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) }}>{text || t('Nothing yet. The log fills while the app talks to the band.')}</Text>
       </View>
-      <Text style={S.dim}>{t('The last 400 lines: > a command to the band, < its reply. Useful when something does not work.')}</Text>
+      <Text style={S.dim}>{t('The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.')}</Text>
     </Screen>
   );
 }

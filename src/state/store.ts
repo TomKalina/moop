@@ -160,6 +160,8 @@ let userOff = false;
 
 const log = (l: LogLine) => { state = { ...state, log: [...state.log.slice(-399), l] }; };
 const note = (text: string) => log({ at: Date.now(), dir: 'note', text });
+/** A line in the communication log from elsewhere in the app (the AI assistant's calls: model and outcome, never the key or data). */
+export const logNote = note;
 
 function onEvents(events: BandEvent[]) {
   const now = Date.now();

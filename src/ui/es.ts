@@ -253,7 +253,7 @@ export const es: Record<string, string> = {
   "The data in the band stays": "Los datos de la pulsera se conservan",
   "The day by level": "El día por nivel",
   "The emergency call is made by the phone through system pairing": "La llamada de emergencia la hace el teléfono mediante el emparejamiento del sistema",
-  "The last 400 lines: > a command to the band, < its reply. Useful when something does not work.": "Las últimas 400 líneas: > un comando a la pulsera, < su respuesta. Útil cuando algo no funciona.",
+  "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "Las últimas 400 líneas: > una orden a la pulsera, < su respuesta, # notas de la app (tiempos de lectura, llamadas a la IA). Útil cuando algo no funciona.",
   "The measurement failed. Keep the band on your wrist and your hand still.": "La medición falló. Mantén la pulsera en la muñeca y la mano quieta.",
   "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "La puntuación se calcula a partir de: regularidad, duración, proporción de sueño profundo, despertares, tiempo despierto y hora de acostarse. La puntuación propia de la pulsera se muestra aparte.",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "Esta app todavía no reenvía llamadas, mensajes ni notificaciones de apps. Aquí solo puedes probar cómo reacciona la pulsera a cada tipo.",

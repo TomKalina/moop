@@ -253,7 +253,7 @@ export const de: Record<string, string> = {
   "The data in the band stays": "Die Daten im Armband bleiben erhalten",
   "The day by level": "Der Tag nach Stufen",
   "The emergency call is made by the phone through system pairing": "Den Notruf tätigt das Handy über die Systemkopplung",
-  "The last 400 lines: > a command to the band, < its reply. Useful when something does not work.": "Die letzten 400 Zeilen: > ein Befehl an das Armband, < seine Antwort. Hilfreich, wenn etwas nicht funktioniert.",
+  "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "Die letzten 400 Zeilen: > ein Befehl an das Band, < seine Antwort, # Notizen der App (Lesezeiten, KI-Aufrufe). Hilfreich, wenn etwas nicht funktioniert.",
   "The measurement failed. Keep the band on your wrist and your hand still.": "Die Messung ist fehlgeschlagen. Lass das Armband am Handgelenk und halte die Hand still.",
   "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "Der Wert wird berechnet aus: Regelmäßigkeit, Dauer, Anteil Tiefschlaf, Aufwachphasen, Wachzeit und Schlafenszeit. Der eigene Wert des Armbands wird separat angezeigt.",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "Diese App leitet Anrufe, Nachrichten und App-Benachrichtigungen noch nicht weiter. Hier kannst du nur ausprobieren, wie das Armband auf jede Art reagiert.",
