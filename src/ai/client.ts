@@ -36,7 +36,8 @@ type Completion = {
   choices?: { finish_reason?: string | null; message?: { content?: string | Part[] | null } }[];
 };
 
-export async function askAi(s: AiSettings, system: string, user: string): Promise<string> {
+/** Sends the conversation (apiMessages in chat.ts) and returns the answer's text. */
+export async function askAi(s: AiSettings, messages: { role: string; content: string }[]): Promise<string> {
   const openRouter = isOpenRouter(s.baseUrl);
   const res = await fetch(`${s.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
@@ -54,7 +55,7 @@ export async function askAi(s: AiSettings, system: string, user: string): Promis
       max_tokens: 4000,
       // OpenRouter only (other providers may refuse an unknown field): keep the thinking short
       ...(openRouter ? { reasoning: { effort: 'low' } } : {}),
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      messages,
     }),
   });
   const body = (await res.json().catch(() => null)) as Completion | null;

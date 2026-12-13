@@ -1,6 +1,7 @@
 // The owner's AI settings: provider address and model in the app's storage, the key in the keystore (state/secret).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { ChatMessage } from '../ai/chat.ts';
 import { type AiSettings, DEFAULT_BASE_URL, DEFAULT_MODEL } from '../ai/client.ts';
 import { getSecret, setSecret } from './secret';
 
@@ -19,3 +20,12 @@ export async function saveAi(s: AiSettings) {
 
 /** Forgets the key (the provider address and model stay). */
 export const forgetAiKey = () => setSecret(SECRET, '');
+
+// The conversation, on this device only; "Delete the conversation" in the settings removes it.
+const CHAT = 'moop-ai-chat';
+const KEEP = 60;
+export async function loadChat(): Promise<ChatMessage[]> {
+  try { return JSON.parse((await AsyncStorage.getItem(CHAT)) ?? '[]') as ChatMessage[]; } catch { return []; }
+}
+export const saveChat = (messages: ChatMessage[]) => AsyncStorage.setItem(CHAT, JSON.stringify(messages.slice(-KEEP))).catch(() => {});
+export const clearChat = () => AsyncStorage.removeItem(CHAT).catch(() => {});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { emptyData } from '../data/model.ts';
-import { dataSummary, systemPrompt, userPrompt } from './context.ts';
+import { dataSummary, systemPrompt } from './context.ts';
 
 const NOW = new Date('2026-12-12T12:00:00+01:00').getTime();
 
@@ -22,6 +22,4 @@ test('the summary holds 14 days and nothing that identifies the band', () => {
 test('prompts', () => {
   assert.match(systemPrompt('cs'), /Answer in Czech\.$/);
   assert.match(systemPrompt('xx'), /Answer in English\.$/);
-  assert.match(userPrompt('question', 'SUMMARY', ' Why am I tired? '), /^SUMMARY\n\nWhy am I tired\?$/);
-  assert.match(userPrompt('week', 'S'), /last 7 days/);
 });

@@ -1,18 +1,23 @@
-// The optional AI assistant with the owner's own key: a report of the day or the week, or a question, answered by the provider the
-// owner chose. Nothing is sent until they set a key and tap a button; "What is sent" shows the exact text first.
+// The optional AI assistant with the owner's own key, as a conversation: reports and suggested questions on chips, follow-ups that
+// keep the thread, the provider and model behind the gear. Nothing is sent until the owner sets a key and sends something; "What
+// is sent" shows the exact data first. The conversation stays on this device.
 import { getStringAsync } from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
-import { type AiTask, dataSummary, systemPrompt, userPrompt } from '@/src/ai/context';
+import { apiMessages, type ChatMessage, REPORT_PROMPT, suggestions } from '@/src/ai/chat';
+import { dataSummary, systemPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
-import { forgetAiKey, loadAi, saveAi } from '@/src/state/ai';
+import { clearChat, forgetAiKey, loadAi, loadChat, saveAi, saveChat } from '@/src/state/ai';
 import { logNote } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
+import { Icon } from '@/src/ui/icons';
 import { Btn, Card, Item, Screen, Step } from '@/src/ui/kit';
+import { Markdown } from '@/src/ui/markdown';
 import { C, S } from '@/src/ui/theme';
 
 function Field({ label, value, onChange, secret, hint }: { label: string; value: string; onChange: (v: string) => void; secret?: boolean; hint?: string }) {
@@ -44,7 +49,7 @@ const MODELS = [
 ];
 
 /** The guided setup: account, key, a check of the key that sends no data, the model; another provider under "Advanced". */
-function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings) => void; done: () => void }) {
+function Setup({ cfg, setCfg, done, saveLabel, compact }: { cfg: AiSettings; setCfg: (c: AiSettings) => void; done: () => void; saveLabel?: string; compact?: boolean }) {
   const [advanced, setAdvanced] = useState(!isOpenRouter(cfg.baseUrl));
   const [check, setCheck] = useState<'idle' | 'busy' | 'ok' | { error: string }>('idle');
   const [customModel, setCustomModel] = useState(!MODELS.some((m) => m.id === cfg.model));
@@ -52,14 +57,19 @@ function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings)
   const verify = async () => { setCheck('busy'); const error = await checkKey(cfg); setCheck(error ? { error } : 'ok'); };
   return (
     <Card>
-      <Text style={S.h2}>{t('Set up the AI assistant')}</Text>
-      <Step n={1} title={t('Create an OpenRouter account')} text={t('OpenRouter gives one key for many AI models, free ones included. Sign up with e-mail or Google.')}>
-        <Btn small label={t('Open OpenRouter')} onPress={() => void Linking.openURL('https://openrouter.ai/')} />
-      </Step>
-      <Step n={2} title={t('Create a key')} text={t('In OpenRouter: Keys → Create key, name it MOOP. A credit limit of 0 keeps the key to free models.')}>
-        <Btn small label={t('Open the keys page')} onPress={() => void Linking.openURL('https://openrouter.ai/keys')} />
-      </Step>
-      <Step n={3} title={t('Paste the key here')} text={t('It starts with sk-or-. It stays in this device\'s keystore.')} />
+      {/* with a key already set (the settings sheet) the account steps are left out */}
+      {compact ? <Text style={S.h2}>{t('API key')}</Text> : (
+        <>
+          <Text style={S.h2}>{t('Set up the AI assistant')}</Text>
+          <Step n={1} title={t('Create an OpenRouter account')} text={t('OpenRouter gives one key for many AI models, free ones included. Sign up with e-mail or Google.')}>
+            <Btn small label={t('Open OpenRouter')} onPress={() => void Linking.openURL('https://openrouter.ai/')} />
+          </Step>
+          <Step n={2} title={t('Create a key')} text={t('In OpenRouter: Keys → Create key, name it MOOP. A credit limit of 0 keeps the key to free models.')}>
+            <Btn small label={t('Open the keys page')} onPress={() => void Linking.openURL('https://openrouter.ai/keys')} />
+          </Step>
+          <Step n={3} title={t('Paste the key here')} text={t('It starts with sk-or-. It stays in this device\'s keystore.')} />
+        </>
+      )}
       <TextInput accessibilityLabel={t('API key')} style={[S.input, { marginTop: 8 }]} value={cfg.apiKey} onChangeText={(apiKey) => edit({ apiKey })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="sk-or-…" placeholderTextColor={C.faint} />
       <View style={[S.row, { marginTop: 8 }]}>
         <Btn small style={{ flex: 1 }} label={t('Paste from clipboard')} onPress={() => void getStringAsync().then((v) => edit({ apiKey: v.trim() })).catch(() => {})} />
@@ -67,7 +77,7 @@ function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings)
       </View>
       {check === 'ok' ? <Text style={[S.dim, { marginTop: 6, color: C.ok }]}>{t('The key works. Nothing of your data was sent for the test.')}</Text>
         : typeof check === 'object' ? <Text style={[S.dim, { marginTop: 6, color: C.danger }]}>{friendly(check.error)}</Text> : null}
-      <Step n={4} title={t('Pick a model')} text={t('You can change it later.')} />
+      {compact ? <Text style={[S.h2, { marginTop: 14 }]}>{t('Model')}</Text> : <Step n={4} title={t('Pick a model')} text={t('You can change it later.')} />}
       <View style={[S.list, { marginTop: 8 }]}>
         {MODELS.map((m, i) => (
           <Item key={m.id} first={i === 0} title={t(m.title)} sub={`${m.id} · ${t(m.sub)}`} onPress={() => { setCustomModel(false); edit({ model: m.id }); }}
@@ -80,81 +90,181 @@ function Setup({ cfg, setCfg, done }: { cfg: AiSettings; setCfg: (c: AiSettings)
       <Text style={[S.dim, { marginTop: 6 }]}>{t('Free models are run by providers that may store or use what you send. For health data a paid model that keeps nothing is the safer choice.')}</Text>
       <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={advanced ? t('Hide advanced') : t('Advanced: another provider')} onPress={() => setAdvanced(!advanced)} />
       {advanced ? <Field label={t('API address')} value={cfg.baseUrl} onChange={(baseUrl) => edit({ baseUrl })} hint={DEFAULT_BASE_URL} /> : null}
-      <Btn primary style={{ marginTop: 12 }} disabled={!cfg.apiKey.trim() || !cfg.baseUrl.trim() || !cfg.model.trim()} label={t('Save and start')} onPress={() => void saveAi(cfg).then(done)} />
+      <Btn primary style={{ marginTop: 12 }} disabled={!cfg.apiKey.trim() || !cfg.baseUrl.trim() || !cfg.model.trim()} label={saveLabel ?? t('Save and start')} onPress={() => void saveAi(cfg).then(done)} />
     </Card>
+  );
+}
+
+/** Three dots that take turns, while the model writes. */
+function Typing() {
+  const [n, setN] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setN((x) => x + 1), 350); return () => clearInterval(timer); }, []);
+  return (
+    <View style={[bubble.ai, { flexDirection: 'row', gap: 5, paddingVertical: 14 }]} accessibilityLabel={t('Waiting for the answer…')}>
+      {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dim, opacity: n % 3 === i ? 1 : 0.35 }} />)}
+    </View>
+  );
+}
+
+const bubble = {
+  get me() { return { alignSelf: 'flex-end' as const, maxWidth: '82%' as const, backgroundColor: C.pill, borderColor: C.violet, borderWidth: 1, borderRadius: 18, borderBottomRightRadius: 4, paddingHorizontal: 13, paddingVertical: 10 }; },
+  get ai() { return { alignSelf: 'flex-start' as const, maxWidth: '92%' as const, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 13, paddingVertical: 11 }; },
+};
+
+function Chip({ label, onPress, strong, disabled }: { label: string; onPress: () => void; strong?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [{ borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderColor: strong ? C.primary : C.line, backgroundColor: strong ? C.primary : C.card2 }, (pressed || disabled) && { opacity: 0.6 }]}>
+      <Text style={{ color: strong ? C.onPrimary : C.text, fontSize: 13.5, fontWeight: strong ? '600' : '400' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Provider, key, model; what is sent; deleting the conversation or the key. A sheet over the conversation. */
+function Settings({ cfg, setCfg, summary, open, close, cleared, removed }: {
+  cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; open: boolean; close: () => void; cleared: () => void; removed: () => void;
+}) {
+  const [showSent, setShowSent] = useState(false);
+  return (
+    <Modal visible={open} animationType="slide" transparent onRequestClose={close}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={close} accessibilityLabel={t('Close')} />
+      <View style={{ maxHeight: '88%', backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1, borderColor: C.line }}>
+        <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+          <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 10 }} />
+          <View style={S.between}><Text style={S.h2}>{t('AI settings')}</Text><Btn small label={t('Close')} onPress={close} /></View>
+          <Setup compact cfg={cfg} setCfg={setCfg} done={close} saveLabel={t('Save')} />
+          <View style={S.list}>
+            <Item first title={showSent ? t('Hide what is sent') : t('What is sent')} sub={t('The exact text the model gets with each question')} onPress={() => setShowSent(!showSent)} />
+            {showSent ? <Text selectable style={[S.dim, { fontSize: 11, padding: 14 }]}>{summary}</Text> : null}
+            <Item title={t('Delete the conversation')} sub={t('On this device; the provider keeps what its own rules say')} onPress={() => void clearChat().then(cleared)} />
+            <Item title={t('Remove the key')} sub={t('Nothing can be sent until you add a key again')} onPress={() => void forgetAiKey().then(removed)} />
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
 export default function Ai() {
   const data = useData();
   const [cfg, setCfg] = useState<AiSettings | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [error, setError] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [showSent, setShowSent] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
   // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
   const params = useLocalSearchParams<{ task?: string; q?: string }>();
   const [started, setStarted] = useState(false);
-  useEffect(() => { void loadAi().then((s) => { setCfg(s); setEditing(!s.apiKey); }); }, []);
-  useEffect(() => { if (params.q) setQuestion(params.q); }, [params.q]);
-  const now = Date.now();
-  const summary = dataSummary(data, dayKey(now), now);
-  const run = async (task: AiTask) => {
+  useEffect(() => { void Promise.all([loadAi(), loadChat()]).then(([s, chat]) => { setCfg(s); setMessages(chat); }); }, []);
+  useEffect(() => { if (params.q) setInput(params.q); }, [params.q]);
+  const today = dayKey(Date.now());
+  const summary = dataSummary(data, today, Date.now());
+  const ready = !!cfg?.apiKey;
+
+  const ask = async (thread: ChatMessage[]) => {
     if (!cfg) return;
-    setBusy(true); setError(''); setAnswer('');
-    const started = Date.now();
+    setMessages(thread);
+    setBusy(true);
+    const t0 = Date.now();
+    let reply: ChatMessage;
     try {
-      const text = await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question));
-      logNote(`AI ${cfg.model} (${task}): answer of ${text.length} characters in ${Date.now() - started} ms`);
-      setAnswer(text);
+      const text = await askAi(cfg, apiMessages(systemPrompt(LANG), summary, thread));
+      logNote(`AI ${cfg.model}: answer of ${text.length} characters in ${Date.now() - t0} ms`);
+      reply = { role: 'assistant', text, at: Date.now() };
     } catch (e) {
-      logNote(`AI ${cfg.model} (${task}): ${e instanceof Error ? e.message : String(e)} after ${Date.now() - started} ms`);
-      setError(friendly(e));
-    } finally {
-      setBusy(false);
+      logNote(`AI ${cfg.model}: ${e instanceof Error ? e.message : String(e)} after ${Date.now() - t0} ms`);
+      reply = { role: 'assistant', text: '', error: friendly(e), at: Date.now() };
     }
+    const next = [...thread, reply];
+    setMessages(next);
+    void saveChat(next);
+    setBusy(false);
   };
+  const send = (text: string, prompt?: string) => {
+    if (busy || !text.trim()) return;
+    setInput('');
+    void ask([...messages, { role: 'user', text: text.trim(), prompt, at: Date.now() }]);
+  };
+  const report = (kind: 'day' | 'week') => send(kind === 'day' ? t('Report of today') : t('Report of the week'), REPORT_PROMPT[kind]);
+  // the failed answer goes, the question stays and is sent again
+  const retry = () => void ask(messages.filter((m, i) => !(i === messages.length - 1 && m.error)));
+
   useEffect(() => {
-    if (started || !cfg || editing || !cfg.apiKey || (params.task !== 'day' && params.task !== 'week')) return;
+    if (started || !ready || (params.task !== 'day' && params.task !== 'week')) return;
     setStarted(true);
-    void run(params.task);
-  // once, when the settings are loaded and set up; `run` and the params are read at that moment
-  }, [cfg, editing]);
+    report(params.task);
+  // once, when the settings are loaded; `report` and the params are read at that moment
+  }, [ready]);
 
   if (!cfg) return <Screen title={t('AI assistant')} back>{null}</Screen>;
+  if (!ready) {
+    return (
+      <Screen title={t('AI assistant')} back>
+        <Card><Text style={S.dim}>{t('Optional. An AI service of your choice answers questions about your data. Set it up once below; nothing is sent until you tap a button.')}</Text></Card>
+        <Setup cfg={cfg} setCfg={setCfg} done={() => void loadAi().then(setCfg)} />
+      </Screen>
+    );
+  }
 
+  const offers = suggestions(data, today);
   return (
-    <Screen title={t('AI assistant')} back>
-      <Card>
-        <Text style={S.dim}>{t('Optional. An AI service of your choice answers questions about your data. Set it up once below; nothing is sent until you tap a button.')}</Text>
-      </Card>
-      {editing ? (
-        <Setup cfg={cfg} setCfg={setCfg} done={() => setEditing(false)} />
-      ) : (
-        <>
-          <Card>
-            <View style={[S.row, { flexWrap: 'wrap' }]}>
-              <Btn primary style={{ flexGrow: 1 }} disabled={busy} label={t('Report of today')} onPress={() => void run('day')} />
-              <Btn style={{ flexGrow: 1 }} disabled={busy} label={t('Report of the week')} onPress={() => void run('week')} />
-            </View>
-            <TextInput accessibilityLabel={t('Your question')} style={[S.input, { marginTop: 10, minHeight: 70, paddingVertical: 10, textAlignVertical: 'top' }]} multiline value={question} onChangeText={setQuestion}
-              placeholder={t('Ask about your sleep, recovery or training…')} placeholderTextColor={C.faint} />
-            <Btn style={{ marginTop: 8 }} disabled={busy || !question.trim()} label={busy ? t('Waiting for the answer…') : t('Ask')} onPress={() => void run('question')} />
-          </Card>
-          {answer ? <Card><Text style={S.text} selectable>{answer}</Text><Text style={[S.dim, { marginTop: 10 }]}>{t('Written by an AI model from your data. It can be wrong and is no medical advice.')}</Text></Card> : null}
-          {error ? <View style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg }]}><Text style={S.text}>{error}</Text></View> : null}
-          <Card>
-            <Btn small label={showSent ? t('Hide what is sent') : t('What is sent')} onPress={() => setShowSent(!showSent)} />
-            {showSent ? <Text selectable style={[S.dim, { marginTop: 10, fontSize: 11 }]}>{summary}</Text> : null}
-          </Card>
-          <View style={S.row}>
-            <Btn small style={{ flex: 1 }} label={t('Change the provider')} onPress={() => setEditing(true)} />
-            <Btn small danger style={{ flex: 1 }} label={t('Remove the key')} onPress={() => void forgetAiKey().then(() => { setCfg({ ...cfg, apiKey: '' }); setEditing(true); })} />
-          </View>
-        </>
-      )}
-    </Screen>
+    <SafeAreaView style={S.screen} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[S.row, { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable>
+          <Text style={[S.h1, { flex: 1 }]} accessibilityRole="header">{t('AI assistant')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('AI settings')} onPress={() => setSettings(true)} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="settings" size={20} color={C.text} /></Pressable>
+        </View>
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 14, gap: 10, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled">
+          {messages.length === 0 ? (
+            <>
+              <View style={bubble.ai}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{t('I have your data of the last 14 days. What would you like to look at?')}</Text></View>
+              <Text style={[S.kicker, { marginTop: 6 }]}>{t('Reports')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                <Chip strong label={t('Report of today')} onPress={() => report('day')} />
+                <Chip strong label={t('Report of the week')} onPress={() => report('week')} />
+              </View>
+              <Text style={[S.kicker, { marginTop: 6 }]}>{t('From your data')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                {offers.map((o) => <Chip key={o.id} label={t(o.label, o.vars)} onPress={() => send(t(o.label, o.vars), o.prompt)} />)}
+              </View>
+            </>
+          ) : messages.map((m, i) => (
+            m.role === 'user' ? <View key={i} style={bubble.me}><Text style={{ color: C.pillText, fontSize: 15 }} selectable>{m.text}</Text></View>
+            : m.error ? (
+              <View key={i} style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg, alignSelf: 'stretch' }]}>
+                <Text style={S.text}>{m.error}</Text>
+                {i === messages.length - 1 ? <View style={[S.row, { marginTop: 8 }]}><Btn small label={t('Try again')} disabled={busy} onPress={retry} /><Btn small label={t('Change the model')} onPress={() => setSettings(true)} /></View> : null}
+              </View>
+            ) : (
+              <View key={i} style={bubble.ai}>
+                <Markdown text={m.text} />
+                {i === messages.length - 1 ? <Text style={[S.dim, { fontSize: 11, marginTop: 8 }]}>{t('Written by an AI model from your data. It can be wrong and is no medical advice.')}</Text> : null}
+              </View>
+            )
+          ))}
+          {busy ? <Typing /> : null}
+          {messages.length && !busy ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingTop: 4 }}>
+              <Chip label={t('Report of today')} onPress={() => report('day')} />
+              {offers.slice(0, 3).map((o) => <Chip key={o.id} label={t(o.label, o.vars)} onPress={() => send(t(o.label, o.vars), o.prompt)} />)}
+            </ScrollView>
+          ) : null}
+        </ScrollView>
+        <Pressable onPress={() => setSettings(true)} accessibilityRole="button"><Text style={[S.dim, { fontSize: 11.5, textAlign: 'center', paddingBottom: 4 }]}>{t('What is sent')} · {t('show')}</Text></Pressable>
+        <View style={[S.row, { padding: 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bar, alignItems: 'flex-end' }]}>
+          <TextInput accessibilityLabel={t('Your question')} style={[S.input, { flex: 1, borderRadius: 22, paddingVertical: 10, maxHeight: 120 }]} multiline value={input} onChangeText={setInput}
+            placeholder={messages.length ? t('Ask a follow-up…') : t('Or write your own question…')} placeholderTextColor={C.faint} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Ask')} disabled={busy || !input.trim()} onPress={() => send(input)}
+            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.violet, alignItems: 'center', justifyContent: 'center', opacity: busy || !input.trim() ? 0.45 : 1 }}>
+            <Icon name="send" size={20} color="#fff" />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+      <Settings cfg={cfg} setCfg={setCfg} summary={summary} open={settings} close={() => setSettings(false)}
+        cleared={() => { setMessages([]); setSettings(false); }} removed={() => { setCfg({ ...cfg, apiKey: '' }); setSettings(false); }} />
+    </SafeAreaView>
   );
 }

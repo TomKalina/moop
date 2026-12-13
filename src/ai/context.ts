@@ -10,8 +10,6 @@ const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hind
 
 const SPORT_GROUPS: Record<number, string> = { 0: 'walk', 1: 'run', 2: 'cycling', 8: 'hike', 12: 'yoga', 13: 'fitness', 65: 'strength', 251: 'run', 252: 'walk' };
 
-export type AiTask = 'day' | 'week' | 'question';
-
 /** The instructions for the model: what it is, what it must not do, the language to answer in. */
 export function systemPrompt(lang: string): string {
   return [
@@ -19,7 +17,8 @@ export function systemPrompt(lang: string): string {
     'You get a summary of the owner\'s data. Base every statement on it; say so when the data is too thin.',
     'You are not a doctor: no diagnoses, no medication advice. If something looks worrying (very high resting heart rate, a warm',
     'night with low HRV for several days, very short sleep for a long time), suggest seeing a doctor in one sentence, without alarm.',
-    'The band\'s values are approximate. Keep answers short: at most about 150 words, plain sentences, no tables, no headings.',
+    'The band\'s values are approximate. Keep answers short: at most about 150 words. Use short paragraphs, and "- " lists and',
+    '**bold** for the key numbers where they help; no tables, no headings. In a follow-up, answer the new question only.',
     `Answer in ${LANGUAGE[lang] ?? 'English'}.`,
   ].join(' ');
 }
@@ -60,13 +59,4 @@ export function dataSummary(data: Data, today: string, now: number): string {
     for (const w of workouts) lines.push(`- ${new Date(w.start).toISOString().slice(0, 10)} ${SPORT_GROUPS[w.type] ?? 'workout'} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}`);
   }
   return lines.join('\n');
-}
-
-/** The user message for a task: the summary and what to do with it. */
-export function userPrompt(task: AiTask, summary: string, question = ''): string {
-  const ask =
-    task === 'day' ? 'Give me today\'s short report: how I slept and recovered, and one concrete tip for today.'
-    : task === 'week' ? 'Give me a short report on the last 7 days against the week before: what improved, what got worse, and two concrete tips.'
-    : question.trim();
-  return `${summary}\n\n${ask}`;
 }
