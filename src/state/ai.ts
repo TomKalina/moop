@@ -29,3 +29,12 @@ export async function loadChat(): Promise<ChatMessage[]> {
 }
 export const saveChat = (messages: ChatMessage[]) => AsyncStorage.setItem(CHAT, JSON.stringify(messages.slice(-KEEP))).catch(() => {});
 export const clearChat = () => AsyncStorage.removeItem(CHAT).catch(() => {});
+
+/** What the owner tells the assistant about themselves; sent with every question, kept on this device. */
+export type AiAbout = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach' };
+const ABOUT = 'moop-ai-about';
+export const emptyAbout = (): AiAbout => ({ goal: '', health: '', routine: '', style: 'short' });
+export async function loadAbout(): Promise<AiAbout> {
+  try { return { ...emptyAbout(), ...(JSON.parse((await AsyncStorage.getItem(ABOUT)) ?? '{}') as Partial<AiAbout>) }; } catch { return emptyAbout(); }
+}
+export const saveAbout = (a: AiAbout) => AsyncStorage.setItem(ABOUT, JSON.stringify(a)).catch(() => {});

@@ -36,3 +36,27 @@ test('the digest of a morning', () => {
   assert.equal(g.recovery, null, 'no HRV history yet');
   assert.equal(hoursMinutes(432), '7 h 12 min');
 });
+
+test('the week is summed up on Sunday evening or Monday morning only', async () => {
+  const { weekToSum } = await import('./digest.ts');
+  assert.equal(weekToSum(new Date('2026-12-13T19:00:00').getTime()), '2026-12-13');
+  assert.equal(weekToSum(new Date('2026-12-14T08:00:00').getTime()), '2026-12-13');
+  assert.equal(weekToSum(new Date('2026-12-13T10:00:00').getTime()), null);
+  assert.equal(weekToSum(new Date('2026-12-15T19:00:00').getTime()), null);
+});
+
+test('a week against the week before', async () => {
+  const { weekDigest } = await import('./digest.ts');
+  const { addDays, emptyData } = await import('./model.ts');
+  const d = emptyData();
+  for (let ago = 0; ago < 14; ago++) {
+    const key = addDays('2026-12-13', -ago);
+    const minutes = ago < 7 ? 450 : 420;
+    const start = new Date(`${addDays(key, -1)}T23:00:00`).getTime();
+    d.sleep.push({ start, end: start + minutes * 60_000, stages: 'l'.repeat(minutes), nap: false });
+  }
+  const w = weekDigest(d, '2026-12-13');
+  assert.equal(w.sleepMin, 450);
+  assert.equal(w.sleepDiff, 30);
+  assert.equal(w.steps, null);
+});

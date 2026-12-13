@@ -1,6 +1,7 @@
 // The few numbers of the morning notification, the bedtime reminder and the home screen widget. Pure, so the tests run it under
 // node.
 import { addDays, type Data, dayKey } from './model.ts';
+import { compare } from './trends.ts';
 import { recoveryOf, scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
 
 export type Digest = { key: string; recovery: number | null; sleepMin: number | null; score: number | null; steps: number; stepsGoal: number };
@@ -50,4 +51,33 @@ export function reminderTime(data: Pick<Data, 'sleep' | 'band'>, now: number, be
   const usual = usualBedtime(data, now);
   const at = ((usual ?? 23 * 60) - before + 24 * 60) % (24 * 60);
   return { hour: Math.floor(at / 60), minute: at % 60 };
+}
+
+export type WeekDigest = { key: string; sleepMin: number | null; sleepDiff: number | null; steps: number | null; stepsPct: number | null; resting: number | null; restingDiff: number | null };
+
+/**
+ * The week that ends on Sunday `end` against the week before: average sleep, steps and resting heart rate, and how each moved.
+ * `key` names the week (its Sunday), so it is sent once.
+ */
+export function weekDigest(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, end: string): WeekDigest {
+  const sleep = compare(data, 'sleep', end, 7);
+  const steps = compare(data, 'steps', end, 7);
+  const resting = compare(data, 'resting', end, 7);
+  return {
+    key: end,
+    sleepMin: sleep.now !== null ? Math.round(sleep.now * 60) : null,
+    sleepDiff: sleep.now !== null && sleep.before !== null ? Math.round((sleep.now - sleep.before) * 60) : null,
+    steps: steps.now !== null ? Math.round(steps.now) : null,
+    stepsPct: steps.now !== null && steps.before ? Math.round((steps.now / steps.before - 1) * 100) : null,
+    resting: resting.now !== null ? Math.round(resting.now) : null,
+    restingDiff: resting.now !== null && resting.before !== null ? Math.round(resting.now - resting.before) : null,
+  };
+}
+
+/** The Sunday whose week to sum up at `now`: that day from 18:00, or the Sunday before on Monday morning; else null. */
+export function weekToSum(now: number): string | null {
+  const d = new Date(now);
+  if (d.getDay() === 0 && d.getHours() >= 18) return dayKey(now);
+  if (d.getDay() === 1 && d.getHours() < 12) return addDays(dayKey(now), -1);
+  return null;
 }

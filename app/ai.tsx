@@ -9,9 +9,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
 import { apiMessages, type ChatMessage, REPORT_PROMPT, suggestions } from '@/src/ai/chat';
-import { dataSummary, systemPrompt } from '@/src/ai/context';
+import { aboutLines, dataSummary, systemPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
-import { clearChat, forgetAiKey, loadAi, loadChat, saveAi, saveChat } from '@/src/state/ai';
+import { type AiAbout, clearChat, emptyAbout, forgetAiKey, loadAbout, loadAi, loadChat, saveAbout, saveAi, saveChat } from '@/src/state/ai';
 import { logNote } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
@@ -120,9 +120,43 @@ function Chip({ label, onPress, strong, disabled }: { label: string; onPress: ()
   );
 }
 
+const STYLES: { value: AiAbout['style']; label: string }[] = [{ value: 'short', label: 'Briefly' }, { value: 'detailed', label: 'In detail' }, { value: 'coach', label: 'Like a coach' }];
+
+/** "About me": a goal, health and limits, the routine, how to advise. Sent with every question; kept on this device. */
+function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) => void }) {
+  const [draft, setDraft] = useState(about);
+  const [saved, setSaved] = useState(false);
+  const edit = (patch: Partial<AiAbout>) => { setDraft({ ...draft, ...patch }); setSaved(false); };
+  const field = (key: 'goal' | 'health' | 'routine', label: string, hint: string) => (
+    <View style={{ marginVertical: 5 }}>
+      <Text style={[S.dim, { marginBottom: 4 }]}>{label}</Text>
+      <TextInput accessibilityLabel={label} style={[S.input, { minHeight: 46, paddingVertical: 10 }]} multiline value={draft[key]} onChangeText={(v) => edit({ [key]: v })} placeholder={hint} placeholderTextColor={C.faint} />
+    </View>
+  );
+  return (
+    <Card>
+      <Text style={S.h2}>{t('About me')}</Text>
+      <Text style={[S.dim, { marginBottom: 6 }]}>{t('The assistant takes this into account, so the advice fits you. Write only what you want to.')}</Text>
+      {field('goal', t('My goal'), t('e.g. a half marathon in April, more energy, losing weight'))}
+      {field('health', t('Health and limits'), t('e.g. a sore knee, shift work, pregnancy'))}
+      {field('routine', t('My routine'), t('e.g. I work from home, the kids wake at 6:00'))}
+      <Text style={[S.dim, { marginTop: 6, marginBottom: 4 }]}>{t('How to advise me')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+        {STYLES.map((x) => <Chip key={x.value} strong={draft.style === x.value} label={t(x.label)} onPress={() => edit({ style: x.value })} />)}
+      </View>
+      <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('Kept only on this phone. Sent with every question to your AI provider.')}</Text>
+      <View style={[S.row, { marginTop: 10 }]}>
+        <Btn small primary label={saved ? t('Saved') : t('Save')} onPress={() => { void saveAbout(draft); setAbout(draft); setSaved(true); }} />
+        <Btn small danger label={t('Delete')} onPress={() => { const e = emptyAbout(); setDraft(e); void saveAbout(e); setAbout(e); }} />
+      </View>
+    </Card>
+  );
+}
+
 /** Provider, key, model; what is sent; deleting the conversation or the key. A sheet over the conversation. */
-function Settings({ cfg, setCfg, summary, open, close, cleared, removed }: {
-  cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; open: boolean; close: () => void; cleared: () => void; removed: () => void;
+function Settings({ cfg, setCfg, summary, about, setAbout, open, close, cleared, removed }: {
+  cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; about: AiAbout; setAbout: (a: AiAbout) => void;
+  open: boolean; close: () => void; cleared: () => void; removed: () => void;
 }) {
   const [showSent, setShowSent] = useState(false);
   return (
@@ -132,10 +166,11 @@ function Settings({ cfg, setCfg, summary, open, close, cleared, removed }: {
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
           <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 10 }} />
           <View style={S.between}><Text style={S.h2}>{t('AI settings')}</Text><Btn small label={t('Close')} onPress={close} /></View>
+          <AboutMe about={about} setAbout={setAbout} />
           <Setup compact cfg={cfg} setCfg={setCfg} done={close} saveLabel={t('Save')} />
           <View style={S.list}>
             <Item first title={showSent ? t('Hide what is sent') : t('What is sent')} sub={t('The exact text the model gets with each question')} onPress={() => setShowSent(!showSent)} />
-            {showSent ? <Text selectable style={[S.dim, { fontSize: 11, padding: 14 }]}>{summary}</Text> : null}
+            {showSent ? <Text selectable style={[S.dim, { fontSize: 11, padding: 14 }]}>{[aboutLines(about), summary].filter(Boolean).join('\n\n')}</Text> : null}
             <Item title={t('Delete the conversation')} sub={t('On this device; the provider keeps what its own rules say')} onPress={() => void clearChat().then(cleared)} />
             <Item title={t('Remove the key')} sub={t('Nothing can be sent until you add a key again')} onPress={() => void forgetAiKey().then(removed)} />
           </View>
@@ -152,11 +187,12 @@ export default function Ai() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [about, setAbout] = useState<AiAbout>(emptyAbout());
   const scroll = useRef<ScrollViewInstance>(null);
   // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
   const params = useLocalSearchParams<{ task?: string; q?: string }>();
   const [started, setStarted] = useState(false);
-  useEffect(() => { void Promise.all([loadAi(), loadChat()]).then(([s, chat]) => { setCfg(s); setMessages(chat); }); }, []);
+  useEffect(() => { void Promise.all([loadAi(), loadChat(), loadAbout()]).then(([s, chat, a]) => { setCfg(s); setMessages(chat); setAbout(a); }); }, []);
   useEffect(() => { if (params.q) setInput(params.q); }, [params.q]);
   const today = dayKey(Date.now());
   const summary = dataSummary(data, today, Date.now());
@@ -169,7 +205,7 @@ export default function Ai() {
     const t0 = Date.now();
     let reply: ChatMessage;
     try {
-      const text = await askAi(cfg, apiMessages(systemPrompt(LANG), summary, thread));
+      const text = await askAi(cfg, apiMessages(systemPrompt(LANG, about), summary, thread));
       logNote(`AI ${cfg.model}: answer of ${text.length} characters in ${Date.now() - t0} ms`);
       reply = { role: 'assistant', text, at: Date.now() };
     } catch (e) {
@@ -221,6 +257,12 @@ export default function Ai() {
           {messages.length === 0 ? (
             <>
               <View style={bubble.ai}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{t('I have your data of the last 14 days. What would you like to look at?')}</Text></View>
+              {!about.goal && !about.health && !about.routine ? (
+                <Pressable onPress={() => setSettings(true)} accessibilityRole="button" style={[S.banner, { borderColor: C.line, backgroundColor: C.card2 }]}>
+                  <Text style={S.text}>{t('Tell me about yourself')} ›</Text>
+                  <Text style={S.dim}>{t('A goal, limits or your routine make the advice fit you.')}</Text>
+                </Pressable>
+              ) : null}
               <Text style={[S.kicker, { marginTop: 6 }]}>{t('Reports')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
                 <Chip strong label={t('Report of today')} onPress={() => report('day')} />
@@ -263,7 +305,7 @@ export default function Ai() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-      <Settings cfg={cfg} setCfg={setCfg} summary={summary} open={settings} close={() => setSettings(false)}
+      <Settings cfg={cfg} setCfg={setCfg} summary={summary} about={about} setAbout={setAbout} open={settings} close={() => setSettings(false)}
         cleared={() => { setMessages([]); setSettings(false); }} removed={() => { setCfg({ ...cfg, apiKey: '' }); setSettings(false); }} />
     </SafeAreaView>
   );

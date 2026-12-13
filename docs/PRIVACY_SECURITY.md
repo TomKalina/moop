@@ -9,6 +9,9 @@
   any OpenAI-style API), and only when you tap a button, it sends a text summary of your last 14 days (profile without name,
   daily sleep, resting heart rate, HRV, steps, skin temperature, workouts; no band name or address) to that provider. *What is
   sent* shows the exact text first. The key stays in the phone's keystore. Remove the key and nothing is sent again.
+  Follow-up questions send the last 10 messages of the conversation with them; the conversation itself is kept only on this
+  device (AI settings → Delete the conversation). What you write under *About me* (goal, health and limits, routine) is also
+  kept only on the device and is sent with every question, as *What is sent* shows; Delete removes it.
 - **Leaves only when you say so.** *Me → Export all data* hands a JSON text to the system share sheet (phone) or the clipboard
   (browser). *Survey of functions* and *Communication log* can be shared the same way; they contain what your band answered,
   not your identity. On the web the survey does not show the band's Bluetooth address (the browser hides it).

@@ -23,3 +23,13 @@ test('prompts', () => {
   assert.match(systemPrompt('cs'), /Answer in Czech\.$/);
   assert.match(systemPrompt('xx'), /Answer in English\.$/);
 });
+
+test('what the owner wrote about themselves goes into the instructions', async () => {
+  const { systemPrompt } = await import('./context.ts');
+  const p = systemPrompt('cs', { goal: 'Half marathon in April', health: '', routine: 'Kids wake at 6', style: 'coach' });
+  assert.match(p, /Their goal: Half marathon in April/);
+  assert.match(p, /Their routine: Kids wake at 6/);
+  assert.doesNotMatch(p, /Health and limits/);
+  assert.match(p, /coach/);
+  assert.doesNotMatch(systemPrompt('cs', { goal: '', health: '', routine: '', style: 'short' }), /wrote about themselves/);
+});

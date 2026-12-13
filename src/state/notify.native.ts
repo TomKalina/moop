@@ -1,15 +1,16 @@
-// Local notifications (expo-notifications): the morning summary after the first read of the band with last night's sleep, and a
-// daily bedtime reminder before the usual time of falling asleep. Both made on the phone; nothing is sent. Off until the owner
+// Local notifications (expo-notifications): the morning summary after the first read of the band with last night's sleep, the
+// weekly summary after a read on Sunday evening (or Monday morning), and a daily bedtime reminder before the usual time of
+// falling asleep. Both made on the phone; nothing is sent. Off until the owner
 // turns them on (Me → Notifications), which asks Android for the permission.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 
-import { digest, hoursMinutes, reminderTime } from '../data/digest.ts';
+import { digest, hoursMinutes, reminderTime, weekDigest, weekToSum } from '../data/digest.ts';
 import type { Data } from '../data/model.ts';
-import { t } from '../ui/i18n.ts';
+import { LOCALE, t } from '../ui/i18n.ts';
 
-export type NotifyState = { morning: boolean; bedtime: boolean; lastMorning?: string; bedtimeAt?: string; bedtimeId?: string };
+export type NotifyState = { morning: boolean; bedtime: boolean; weekly?: boolean; lastMorning?: string; lastWeek?: string; bedtimeAt?: string; bedtimeId?: string };
 
 export const notifyAvailable = true;
 const KEY = 'moop-notify';
@@ -44,6 +45,15 @@ export async function setMorning(on: boolean) {
   return true;
 }
 
+export async function setWeekly(on: boolean) {
+  if (on && !(await allowed())) return false;
+  set({ weekly: on });
+  return true;
+}
+
+/** "Sleep 7 h 5 min (+22 min) · 9,840 steps (+12 %) · resting 53 (−1)" */
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
+
 /** Schedules (or moves) the daily reminder to the time from the last nights; cancels it when off. */
 export async function setBedtime(on: boolean, data: Data) {
   if (state.bedtimeId) await Notifications.cancelScheduledNotificationAsync(state.bedtimeId).catch(() => {});
@@ -74,6 +84,19 @@ export async function notifyAfterSync(data: Data) {
     ].filter(Boolean);
     set({ lastMorning: g.key });
     await Notifications.scheduleNotificationAsync({ content: { title: t('Good morning'), body: parts.join(' · ') }, trigger: null }).catch(() => {});
+  }
+  const week = weekToSum(now);
+  if (state.weekly && week && state.lastWeek !== week) {
+    const w = weekDigest(data, week);
+    const parts = [
+      w.sleepMin !== null ? `${t('Sleep')} ${hoursMinutes(w.sleepMin)}${w.sleepDiff !== null ? ` (${signed(w.sleepDiff)} min)` : ''}` : null,
+      w.steps !== null ? `${t('{n} steps', { n: w.steps.toLocaleString(LOCALE) })}${w.stepsPct !== null ? ` (${signed(w.stepsPct)} %)` : ''}` : null,
+      w.resting !== null ? `${t('resting')} ${w.resting}${w.restingDiff !== null ? ` (${signed(w.restingDiff)})` : ''}` : null,
+    ].filter(Boolean);
+    if (parts.length) {
+      set({ lastWeek: week });
+      await Notifications.scheduleNotificationAsync({ content: { title: t('Your week'), body: `${parts.join(' · ')}. ${t('Against the week before, averages a day.')}` }, trigger: null }).catch(() => {});
+    }
   }
   if (state.bedtime) {
     const { hour: h, minute } = reminderTime(data, now);

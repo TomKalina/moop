@@ -9,7 +9,7 @@ import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/stat
 import { daysCsv } from '@/src/data/csv';
 import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
-import { notifyAvailable, setBedtime, setMorning, useNotify } from '@/src/state/notify';
+import { notifyAvailable, setBedtime, setMorning, setWeekly, useNotify } from '@/src/state/notify';
 import { widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
@@ -57,7 +57,7 @@ function HealthCard() {
 }
 
 /** Picks a backup file and merges it in; the outcome is shown under the buttons. */
-/** The morning summary, the bedtime reminder and the home screen widget (phone only). */
+/** The morning and weekly summaries, the bedtime reminder and the home screen widget (phone only). */
 function NotifyCard() {
   const data = useData();
   const n = useNotify();
@@ -70,6 +70,10 @@ function NotifyCard() {
       <View style={[S.between, { marginTop: 6 }]}>
         <View style={{ flex: 1 }}><Text style={S.text}>{t('Morning summary')}</Text><Text style={S.dim}>{t('Recovery, sleep and score after the first read of the band in the morning.')}</Text></View>
         <Toggle label={t('Morning summary')} value={n.morning} onChange={(on) => void setMorning(on).then((ok) => setRefused(!ok))} />
+      </View>
+      <View style={[S.between, { marginTop: 12 }]}>
+        <View style={{ flex: 1 }}><Text style={S.text}>{t('Weekly summary')}</Text><Text style={S.dim}>{t('On Sunday evening: sleep, steps and resting heart rate of the week against the week before.')}</Text></View>
+        <Toggle label={t('Weekly summary')} value={!!n.weekly} onChange={(on) => void setWeekly(on).then((ok) => setRefused(!ok))} />
       </View>
       <View style={[S.between, { marginTop: 12 }]}>
         <View style={{ flex: 1 }}><Text style={S.text}>{t('Bedtime reminder')}</Text><Text style={S.dim}>{t('Every day at {time}, 30 minutes before your usual bedtime from the last nights.', { time })}</Text></View>

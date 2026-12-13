@@ -11,7 +11,27 @@ const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hind
 const SPORT_GROUPS: Record<number, string> = { 0: 'walk', 1: 'run', 2: 'cycling', 8: 'hike', 12: 'yoga', 13: 'fitness', 65: 'strength', 251: 'run', 252: 'walk' };
 
 /** The instructions for the model: what it is, what it must not do, the language to answer in. */
-export function systemPrompt(lang: string): string {
+export type About = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach' };
+
+const STYLE: Record<About['style'], string> = {
+  short: '',
+  detailed: 'The owner prefers fuller explanations: up to about 250 words, with the reasons behind each tip.',
+  coach: 'The owner wants a coach: direct, motivating, with a concrete plan for the next days.',
+};
+
+/** What the owner wrote about themselves, as lines for the instructions; nothing when they wrote nothing. */
+export function aboutLines(a: About | null | undefined): string {
+  if (!a) return '';
+  const lines = [
+    a.goal.trim() ? `Their goal: ${a.goal.trim()}` : '',
+    a.health.trim() ? `Health and limits: ${a.health.trim()}` : '',
+    a.routine.trim() ? `Their routine: ${a.routine.trim()}` : '',
+  ].filter(Boolean);
+  return [lines.length ? `What the owner wrote about themselves:\n${lines.join('\n')}` : '', STYLE[a.style] ?? ''].filter(Boolean).join('\n');
+}
+
+export function systemPrompt(lang: string, about?: About | null): string {
+  const extra = aboutLines(about);
   return [
     'You are a calm, practical coach inside MOOP, an app that reads a screenless fitness band (MoYoung / WOWME Vital).',
     'You get a summary of the owner\'s data. Base every statement on it; say so when the data is too thin.',
@@ -20,7 +40,7 @@ export function systemPrompt(lang: string): string {
     'The band\'s values are approximate. Keep answers short: at most about 150 words. Use short paragraphs, and "- " lists and',
     '**bold** for the key numbers where they help; no tables, no headings. In a follow-up, answer the new question only.',
     `Answer in ${LANGUAGE[lang] ?? 'English'}.`,
-  ].join(' ');
+  ].join(' ') + (extra ? `\n\n${extra}` : '');
 }
 
 const fmt = (v: number | null, digits = 0) => (v === null ? '-' : v.toFixed(digits));
