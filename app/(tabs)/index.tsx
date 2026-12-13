@@ -12,7 +12,7 @@ import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes,
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, JournalCard, StrainCard } from '@/src/ui/dayCards';
+import { AiCard, JournalCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
@@ -47,6 +47,7 @@ function GestureTip() {
 export default function Today() {
   const data = useData();
   const conn = useApp((s) => s.conn);
+  const demo = useApp((s) => s.demo);
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);
   const d = data.days[day];
@@ -165,6 +166,7 @@ export default function Today() {
       </Card>
 
       <JournalCard data={data} day={day} />
+      <SupportCard data={data} demo={demo} />
     </Screen>
   );
 }

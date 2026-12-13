@@ -1,8 +1,9 @@
-// Cards of the Today screen that stand on their own: the day's strain with tonight's sleep need, the habit journal, and the way
-// to the AI assistant.
+// Cards of the Today screen that stand on their own: the day's strain with tonight's sleep need, the habit journal, the way to
+// the AI assistant, and a request for support.
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { HABITS } from '../data/habits.ts';
 import type { Data } from '../data/model.ts';
@@ -10,7 +11,7 @@ import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { logNoHabits, setHabit } from '../state/store.ts';
 import { tick } from './haptics.ts';
-import { t } from './i18n.ts';
+import { LANG, t } from './i18n.ts';
 import { Btn, Card, hm, Kicker } from './kit.tsx';
 import { C, S } from './theme.ts';
 
@@ -97,6 +98,33 @@ export function AiCard() {
           <Btn small label={t('Set up the AI assistant')} style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/ai')} />
         </>
       )}
+    </Card>
+  );
+}
+
+const SUPPORT_KEY = 'moop-support-hidden-until';
+const SUPPORT_AFTER_DAYS = 7;
+const SUPPORT_PAUSE_MS = 60 * 86_400_000;
+export const supportUrl = () => `https://moop.kaln.cz/${LANG === 'cs' || LANG === 'hi' ? `${LANG}/` : ''}#support`;
+
+/**
+ * After a week of the owner's own data: MOOP is free, the iPhone version needs the Apple account, a small gift helps. "Not now"
+ * hides it for two months. It leads to the web page, not to a payment: Google Play allows no other way of paying in the app.
+ */
+export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
+  const [hiddenUntil, setHiddenUntil] = useState<number | null>(null);
+  useEffect(() => { void AsyncStorage.getItem(SUPPORT_KEY).then((v) => setHiddenUntil(Number(v) || 0)).catch(() => setHiddenUntil(0)); }, []);
+  if (demo || hiddenUntil === null || Date.now() < hiddenUntil || Object.keys(data.days).length < SUPPORT_AFTER_DAYS) return null;
+  const later = () => { const until = Date.now() + SUPPORT_PAUSE_MS; setHiddenUntil(until); void AsyncStorage.setItem(SUPPORT_KEY, String(until)).catch(() => {}); };
+  return (
+    <Card>
+      <Kicker color={C.coral}>{t('Do you like MOOP?')}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{t('MOOP is free, with no ads and no subscription, and it stays that way. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.')}</Text>
+      <Text style={[S.dim, { marginTop: 6 }]}>{t('If MOOP is useful to you, you can send a small gift. Thank you!')}</Text>
+      <View style={[S.row, { marginTop: 10 }]}>
+        <Btn small primary label={t('Support MOOP')} onPress={() => void Linking.openURL(supportUrl())} />
+        <Btn small label={t('Not now')} onPress={later} />
+      </View>
     </Card>
   );
 }
