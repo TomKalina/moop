@@ -1,5 +1,5 @@
 // One value in detail: the day's chart and numbers, a week, a measurement now, the single measurements, the all-day setting.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -11,7 +11,7 @@ import { TimingBox } from '@/src/ui/measuring';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Btn, Card, dateTime, DayNav, Screen, Seg, signed, Stat, useTick, stepDay } from '@/src/ui/kit';
+import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useTick, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
@@ -41,6 +41,9 @@ function MeasureBox({ kind, unit }: { kind: SpotKind; unit: string }) {
     </View>
   );
 }
+
+/** The metrics that have a trend of their own, and its name. */
+const TREND_OF: Partial<Record<Kind, string>> = { hr: 'Resting heart rate trend', hrv: 'HRV trend', temp: 'Skin temperature trend' };
 
 export default function Metric() {
   const p = useLocalSearchParams<{ kind?: string; d?: string }>();
@@ -96,6 +99,7 @@ export default function Metric() {
         </Card>
       ) : null}
       <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C[kind]} unit={meta.unit} decimals={decimals} label={t('Last 7 days')} /></Card>
+      {TREND_OF[kind] ? <View style={S.list}><Item title={t(TREND_OF[kind]!)} sub={t('Over 7, 30 and 90 days, against your average')} first onPress={() => router.push('/trends')} /></View> : null}
       {meta.spot ? (
         <Card>
           <Text style={S.h2}>{t('Single measurement')}</Text>

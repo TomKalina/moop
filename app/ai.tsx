@@ -1,6 +1,7 @@
 // The optional AI assistant with the owner's own key: a report of the day or the week, or a question, answered by the provider the
 // owner chose. Nothing is sent until they set a key and tap a button; "What is sent" shows the exact text first.
 import { getStringAsync } from 'expo-clipboard';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
 
@@ -86,12 +87,15 @@ export default function Ai() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showSent, setShowSent] = useState(false);
+  // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
+  const params = useLocalSearchParams<{ task?: string; q?: string }>();
+  const [started, setStarted] = useState(false);
   useEffect(() => { void loadAi().then((s) => { setCfg(s); setEditing(!s.apiKey); }); }, []);
-  if (!cfg) return <Screen title={t('AI assistant')} back>{null}</Screen>;
-
+  useEffect(() => { if (params.q) setQuestion(params.q); }, [params.q]);
   const now = Date.now();
   const summary = dataSummary(data, dayKey(now), now);
   const run = async (task: AiTask) => {
+    if (!cfg) return;
     setBusy(true); setError(''); setAnswer('');
     try {
       setAnswer(await askAi(cfg, systemPrompt(LANG), userPrompt(task, summary, question)));
@@ -101,6 +105,14 @@ export default function Ai() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (started || !cfg || editing || !cfg.apiKey || (params.task !== 'day' && params.task !== 'week')) return;
+    setStarted(true);
+    void run(params.task);
+  // once, when the settings are loaded and set up; `run` and the params are read at that moment
+  }, [cfg, editing]);
+
+  if (!cfg) return <Screen title={t('AI assistant')} back>{null}</Screen>;
 
   return (
     <Screen title={t('AI assistant')} back>

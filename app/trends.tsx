@@ -1,12 +1,14 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { dayKey } from '@/src/data/model';
+import { HABITS, habitEffects } from '@/src/data/habits';
 import { compare, series, TREND_METRICS, type TrendMetric } from '@/src/data/trends';
 import { useData } from '@/src/state/useData';
 import { Bars, Line, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Card, Kicker, Screen, Seg } from '@/src/ui/kit';
+import { Btn, Card, Kicker, Screen, Seg } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 // amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
@@ -31,6 +33,29 @@ function verdict(latest: number, avg: number, meta: { unit: string; decimals: nu
 }
 
 const shortDate = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
+
+const HABIT_LABEL = Object.fromEntries(HABITS) as Record<string, string>;
+const signedNum = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+/** How the journal's habits went with the next night's sleep score and the next morning's recovery. */
+function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; today: string }) {
+  const effects = habitEffects(data, today);
+  const logged = Object.keys(data.tags).length;
+  return (
+    <Card>
+      <Kicker color={C.violet}>{t('What goes with your sleep')}</Kicker>
+      {effects.length ? effects.map((e) => (
+        <View key={e.habit} style={[S.between, { marginTop: 8 }]}>
+          <Text style={[S.text, { flex: 1 }]}>{t(HABIT_LABEL[e.habit])}</Text>
+          <Text style={S.dim}>
+            {e.sleep !== null ? `${t('sleep')} ${signedNum(e.sleep)}` : ''}{e.sleep !== null && e.recovery !== null ? ' · ' : ''}{e.recovery !== null ? `${t('recovery')} ${signedNum(e.recovery)}` : ''}
+          </Text>
+        </View>
+      )) : <Text style={[S.dim, { marginTop: 6 }]}>{logged ? t('Not enough days yet: each habit needs at least 3 logged days with it and 3 without.') : t('Tick your habits in the Journal on Today. After a few weeks this shows how they go with your sleep and recovery.')}</Text>}
+      {effects.length ? <Text style={[S.dim, { marginTop: 8, fontSize: 11 }]}>{t('The night after days with the habit against logged days without it. A pattern, not proof of a cause.')}</Text> : null}
+    </Card>
+  );
+}
 
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
@@ -73,6 +98,8 @@ export default function Trends() {
           </Card>
         );
       })}
+      <Habits data={data} today={end} />
+      <Btn label={t('Report of the week from the AI')} style={{ marginTop: 6 }} onPress={() => router.push({ pathname: '/ai', params: { task: 'week' } })} />
       <Text style={[S.dim, { marginTop: 8 }]}>{t('Computed on this device from what the band stored. Days without data are left out of the averages.')}</Text>
     </Screen>
   );

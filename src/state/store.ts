@@ -12,6 +12,7 @@ import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune } from '../data/model.ts';
+import { markLogged, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
@@ -507,6 +508,10 @@ export const deleteAlarm = (id: number) =>
   setAndRead(cmd.deleteAlarm(id), cmd.alarms(), (d) => patchBand({ alarms: (d.band.alarms ?? []).filter((x) => x.id !== id) })(d));
 
 /** The goals are kept here and written to the band now and at every sync from now on. */
+/** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
+export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
+export const logNoHabits = (key: string) => update((d) => markLogged(d, key));
+
 export async function saveGoals(goals: Goals) {
   update((d) => ({ ...d, goals, managed: true }));
   if (band) await setAndRead(cmd.setGoals(goals), cmd.goals(), patchBand({ goals }));

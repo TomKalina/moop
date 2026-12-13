@@ -12,6 +12,7 @@ import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes,
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
+import { AiCard, JournalCard, StrainCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
@@ -102,6 +103,8 @@ export default function Today() {
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
       </Card>
 
+      <StrainCard data={data} day={day} today={today} />
+
       <Card onPress={go('/activity')} label={t('Activity')}>
         <Kicker color={C.steps} chevron>{t('Activity')}</Kicker>
         <Big value={<CountUp value={s.steps} />} unit={t('steps of {goal}', { goal: num(data.goals.steps) })} />
@@ -152,12 +155,16 @@ export default function Today() {
         )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days.')}</Text>}
       </Card>
 
+      <AiCard />
+
       <Card onPress={() => router.push('/workouts')} label={t('Workouts')}>
         <Kicker color={C.kcal} chevron>{t('Workouts')}</Kicker>
         {workouts.length ? workouts.map((w) => (
           <View key={w.start} style={[S.between, { marginTop: 6 }]}><Text style={S.text}>{sport(w.type)}</Text><Text style={S.dim}>{clock(w.start)} · {Math.round(w.seconds / 60)} min · {num(w.kcal)} kcal</Text></View>
         )) : <Text style={S.dim}>{t('No workout this day')}</Text>}
       </Card>
+
+      <JournalCard data={data} day={day} />
     </Screen>
   );
 }

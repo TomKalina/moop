@@ -2,6 +2,8 @@
 // here so the owner can read exactly what leaves the phone before sending it. No band name, address or firmware, no exact birth
 // date (only the age). Pure, so the tests run it under node.
 import { addDays, type Data } from '../data/model.ts';
+import { habitEffects } from '../data/habits.ts';
+import { sleepNeed, strainOf } from '../data/strain.ts';
 import { insights, valueOf } from '../data/trends.ts';
 
 const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hindi', de: 'German', pl: 'Polish', es: 'Spanish' };
@@ -31,12 +33,20 @@ export function dataSummary(data: Data, today: string, now: number): string {
   const lines = [
     `Owner: ${p.male ? 'man' : 'woman'}, ${age} years, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ' (app defaults, maybe not real)'}.`,
     `Daily goals: ${data.goals.steps} steps, ${data.goals.kcal} kcal, ${data.goals.minutes} active min.`,
-    'Last 14 days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C):',
+    'Last 14 days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked):',
   ];
   for (let i = 13; i >= 0; i--) {
     const key = addDays(today, -i);
     const v = (m: Parameters<typeof valueOf>[2]) => valueOf(data, key, m);
-    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)}`);
+    const habits = data.tags[key] ? data.tags[key].tags.join(', ') || 'none' : '-';
+    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}`);
+  }
+  const need = sleepNeed(data, today);
+  lines.push(`Sleep need tonight (MOOP's estimate): ${(need.minutes / 60).toFixed(1)} h (goal ${need.base / 60} h, +${need.strain} min strain, +${need.debt} min sleep debt, +${need.recovery} min low recovery).`);
+  const effects = habitEffects(data, today);
+  if (effects.length) {
+    lines.push('Habit journal, next night and morning with the habit against logged days without it:');
+    for (const e of effects) lines.push(`- ${e.habit}: sleep score ${e.sleep ?? '-'}, recovery ${e.recovery ?? '-'} (${e.withDays} days with, ${e.withoutDays} without)`);
   }
   const notes = insights(data, today);
   if (notes.length) {
