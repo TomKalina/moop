@@ -1,6 +1,6 @@
 {
   "name": "moop",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "export:web": "expo export -p web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs src/health/*.test.mjs src/ui/*.test.mjs src/ai/*.test.mjs",
+    "test": "node --test src/crp/*.test.mjs src/data/*.test.mjs src/health/*.test.mjs src/ui/*.test.mjs src/ai/*.test.mjs src/widget/*.test.mjs",
     "landing": "node landing/build.mjs"
   },
   "dependencies": {

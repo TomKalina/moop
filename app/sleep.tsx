@@ -62,7 +62,7 @@ export default function Sleep() {
           {naps.map((n) => <View key={n.start} style={S.between}><Text style={S.text}>{clock(n.start)} – {clock(n.end)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{hm(stageMinutes(n).asleep)}</Text></View>)}
         </Card>
       ) : null}
-      <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} label={t('Last 7 nights (hours)')} /></Card>
+      <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} unit="h" label={t('Last 7 nights (hours)')} /></Card>
       {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')} ({t(['', 'goes to bed late and wakes late', 'in between', 'goes to bed early and wakes early'][ch.chronotype] ?? '')}){ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
       <Text style={S.dim}>{t('The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band\'s own score is shown separately.')}</Text>
     </Screen>

@@ -68,7 +68,7 @@ export default function Trends() {
             {meta.line
               ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} decimals={meta.decimals} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />
               : days === 7
-              ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={meta.color()} label={t(meta.title)} />
+              ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={meta.color()} unit={meta.unit} label={t(meta.title)} />
               : <Bars values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />}
           </Card>
         );

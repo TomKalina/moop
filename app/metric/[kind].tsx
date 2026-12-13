@@ -95,7 +95,7 @@ export default function Metric() {
           <Shares parts={[{ label: t('relaxed'), value: sh.relaxed, color: C.teal }, { label: t('normal'), value: sh.normal, color: C.light }, { label: t('raised'), value: sh.medium, color: C.gold }, { label: t('high'), value: sh.high, color: C.coral }]} />
         </Card>
       ) : null}
-      <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C[kind]} label={t('Last 7 days')} /></Card>
+      <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C[kind]} unit={meta.unit} label={t('Last 7 days')} /></Card>
       {meta.spot ? (
         <Card>
           <Text style={S.h2}>{t('Single measurement')}</Text>

@@ -32,30 +32,47 @@ const fmtValue = (v: number, decimals = 0) => v.toLocaleString(LOCALE, { maximum
  * A finger held on the chart (a quarter of a second, so scrolling and the day swipe still work) shows a line and the value
  * under it; moving the finger moves both. `describe` gives the text for the slot under the finger, or null for none.
  */
-function Scrub({ count, bars, describe, children }: { count: number; bars?: boolean; describe: (i: number) => string | null; children: ReactNode }) {
+function Scrub({ count, bars, describe, pick, place, fixed, children }: {
+  count: number; bars?: boolean; describe: (i: number) => string | null; children: ReactNode;
+  /** For slots of unequal width: the slot at a fraction of the width, and the middle of a slot as a fraction. */
+  pick?: (f: number) => number; place?: (i: number) => number;
+  /** One readout for the whole chart (the rings): no line, the text centred above. */
+  fixed?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
-  const pick = (x: number) => {
+  const choose = (x: number) => {
+    if (fixed) return 0;
     if (!width || count < 1) return 0;
     const f = Math.max(0, Math.min(1, x / width));
+    if (pick) return pick(f);
     return bars ? Math.min(count - 1, Math.floor(f * count)) : Math.round(f * (count - 1));
   };
-  const pan = Gesture.Pan().activateAfterLongPress(250).runOnJS(true)
-    .onStart((e) => { tick(); setAt(pick(e.x)); })
-    .onUpdate((e) => setAt(pick(e.x)))
+  // a thin bar (the shares) still takes a finger a little above and below it
+  const pan = Gesture.Pan().activateAfterLongPress(250).hitSlop({ top: 16, bottom: 16 }).runOnJS(true)
+    .onStart((e) => { tick(); setAt(choose(e.x)); })
+    // a tick per slot where slots are few (bars of a week, stages); a line of 288 points would buzz all the time
+    .onUpdate((e) => { const i = choose(e.x); setAt((old) => { if (old !== i && count <= 60) tick(); return i; }); })
     .onFinalize(() => setAt(null));
   const text = at === null ? null : describe(at);
-  const left = at === null || !width ? 0 : bars ? ((at + 0.5) / count) * width : (at / Math.max(1, count - 1)) * width;
+  const frac = at === null ? 0 : place ? place(at) : bars ? (at + 0.5) / count : at / Math.max(1, count - 1);
+  const left = frac * width;
+  const bubble = { backgroundColor: C.card2, color: C.text, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' as const, borderWidth: 1, borderColor: C.line };
   return (
     <GestureDetector gesture={pan}>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {children}
-        {at !== null ? (
+        {at !== null && fixed && text ? (
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }}>
+            <Text style={[bubble, { textAlign: 'center' }]}>{text}</Text>
+          </View>
+        ) : null}
+        {at !== null && !fixed ? (
           <>
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left, width: 1, backgroundColor: C.text, opacity: 0.5 }} />
             {text ? (
-              <View pointerEvents="none" style={{ position: 'absolute', top: -6, left: Math.max(0, Math.min(width - 130, left - 65)), width: 130, alignItems: 'center' }}>
-                <Text style={{ backgroundColor: C.card2, color: C.text, fontSize: 12, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' }} numberOfLines={1}>{text}</Text>
+              <View pointerEvents="none" style={{ position: 'absolute', top: -6, left: Math.max(0, Math.min(width - 160, left - 80)), width: 160, alignItems: 'center' }}>
+                <Text style={bubble} numberOfLines={1}>{text}</Text>
               </View>
             ) : null}
           </>
@@ -175,9 +192,11 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
   const w = 12;
   const gap = 4;
   const c = 110;
+  const lines = items.map((i) => `${i.label} ${i.value === null ? '–' : `${Math.round(i.value * 100)} %`}`);
   return (
+    <Scrub count={1} fixed describe={() => lines.join('\n')}>
     <View style={{ width: size, height: size, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }} accessible accessibilityRole="image"
-      accessibilityLabel={items.map((i) => `${i.label} ${i.value === null ? '–' : `${Math.round(i.value * 100)} %`}`).join(', ')}>
+      accessibilityLabel={lines.join(', ')}>
       <Svg width={size} height={size} viewBox="0 0 220 220" style={{ position: 'absolute' }}>
         {items.map((it, i) => {
           const r = c - w / 2 - i * (w + gap);
@@ -193,14 +212,18 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
       </Svg>
       <View style={{ alignItems: 'center' }}>{children}</View>
     </View>
+    </Scrub>
   );
 }
 
-export function WeekBars({ items, color, label }: { items: { key: string; value: number }[]; color: string; label: string }) {
+export function WeekBars({ items, color, label, unit }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string }) {
   const top = Math.max(...items.map((i) => i.value), 1);
   const bw = W / items.length;
   const day = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short' });
+  const date = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const describe = (i: number) => { const it = items[i]; return `${date(it.key)} · ${it.value > 0 ? `${fmtValue(it.value, it.value < 30 ? 1 : 0)}${unit ? ` ${unit}` : ''}` : '–'}`; };
   return (
+    <Scrub count={items.length} bars describe={describe}>
     <View style={box(110)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} 110`}>
         {items.map((it, i) => (
@@ -212,18 +235,24 @@ export function WeekBars({ items, color, label }: { items: { key: string; value:
         ))}
       </Svg>
     </View>
+    </Scrub>
   );
 }
 
 /** A horizontal bar split by shares, with a legend. */
 export function Shares({ parts, legendOnly }: { parts: { label: string; value: number; color: string; text?: string }[]; legendOnly?: boolean }) {
   const total = parts.reduce((n, p) => n + p.value, 0) || 1;
+  const shown = parts.filter((p) => p.value > 0);
   return (
     <View style={legendOnly ? { alignItems: 'center', marginTop: 8 } : undefined}>
       {legendOnly ? null : (
-        <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: C.line, marginVertical: 8, gap: 2 }}>
-          {parts.map((p) => (p.value > 0 ? <View key={p.label} style={{ flex: p.value, backgroundColor: p.color }} /> : null))}
-        </View>
+        <Scrub count={shown.length} describe={(i) => `${shown[i].label}${shown[i].text ? ` ${shown[i].text}` : ''} · ${Math.round((shown[i].value / total) * 100)} %`}
+          pick={(f) => { let acc = 0; for (let i = 0; i < shown.length; i++) { acc += shown[i].value / total; if (f <= acc) return i; } return shown.length - 1; }}
+          place={(i) => (shown.slice(0, i).reduce((n, p) => n + p.value, 0) + shown[i].value / 2) / total}>
+          <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: C.line, marginVertical: 8, gap: 2 }}>
+            {shown.map((p) => <View key={p.label} style={{ flex: p.value, backgroundColor: p.color }} />)}
+          </View>
+        </Scrub>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {parts.map((p) => (
