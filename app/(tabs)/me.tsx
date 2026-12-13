@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 
 import { healthAvailable, healthName, openHealthSettings } from '@/src/health/connect';
 import { setTheme, useThemeChoice } from '@/src/state/appearance';
@@ -13,7 +13,7 @@ import { notifyAvailable, setBedtime, setMorning, useNotify } from '@/src/state/
 import { widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
-import { LOCALE, t } from '@/src/ui/i18n';
+import { LANG, LOCALE, t } from '@/src/ui/i18n';
 import { ago, Btn, Card, Item, num, Screen, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
 
@@ -121,6 +121,8 @@ export default function Me() {
         <Item title={t('Daily goals')} sub={`${num(data.goals.steps)} ${t('steps')}, ${data.goals.kcal} kcal, ${data.goals.minutes} min`} onPress={() => router.push('/goals')} />
         <Item title={t('AI assistant')} sub={t('Your own key: OpenRouter and others')} onPress={() => router.push('/ai')} />
         <Item title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />
+        {/* to the web page, not to a payment: Google Play allows no other way of paying inside the app */}
+        <Item title={t('Support MOOP')} sub={t('Help it come to iPhone: a small gift on GitHub Sponsors')} onPress={() => void Linking.openURL(`https://moop.kaln.cz/${LANG === 'cs' || LANG === 'hi' ? `${LANG}/` : ''}#support`)} />
       </View>
       <Text style={[S.kicker, { marginTop: 12, marginLeft: 4 }]}>{t('Appearance')}</Text>
       <View style={S.list} accessibilityRole="radiogroup">

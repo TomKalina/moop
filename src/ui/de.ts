@@ -470,6 +470,8 @@ export const de: Record<string, string> = {
   "Demo: the file holds made-up data.": "Demo: Die Datei enthält erfundene Daten.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Die Sicherungsdatei {file} ist bereit. Leg sie in Drive ab oder schick sie dir per E-Mail; auf dem neuen Handy öffne Ich → Aus Backup wiederherstellen.",
   "Lower is better.": "Niedriger ist besser.",
+  "Support MOOP": "MOOP unterstützen",
+  "Help it come to iPhone: a small gift on GitHub Sponsors": "Helfen Sie ihm aufs iPhone: ein kleines Geschenk über GitHub Sponsors",
   "Light strain": "Leichte Belastung",
   "Moderate strain": "Mittlere Belastung",
   "High strain": "Hohe Belastung",

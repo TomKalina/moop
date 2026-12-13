@@ -10,6 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const APP = 'https://app-moop.kaln.cz';
 const REPO = 'https://github.com/TomKalina/moop';
 const PLAY = 'https://play.google.com/store/apps/details?id=cz.kaln.moop';
+const SPONSOR = 'https://github.com/sponsors/TomKalina';
 
 const T = {
   en: {
@@ -57,6 +58,7 @@ const T = {
       ['Open MOOP in Chrome or Edge', 'On a computer, or on Android, where you can also install the app from Google Play. Safari and Firefox have no Web Bluetooth.'],
       ['Tap Connect', 'Pick your band. The first reading takes about a minute.'],
     ],
+    support: 'Help MOOP come to iPhone', supportText: 'MOOP is free and stays free: no ads, no subscription, no account. The iPhone version is written, but publishing it costs 99 USD a year for Apple\'s developer program. If MOOP is useful to you, a small gift pays for it; anything beyond the goal pays the next year.', supportBtn: 'Support on GitHub Sponsors', sponsorNav: 'Support',
     status: 'Where MOOP stands', statusText: 'The Android app on Google Play and the web app work with a real WOWME Vital, read it in the background and pass the data on to Health Connect. The iOS app (with Apple Health) is written but not published yet. MOOP does not update firmware and does not forward calls and messages to the band yet.',
     foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
     footLinks: [['Privacy policy', '/privacy/'], ['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy notes', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
@@ -106,6 +108,7 @@ const T = {
       ['Otevřete MOOP v Chromu nebo Edgi', 'Na počítači, nebo na Androidu, kde si můžete nainstalovat i aplikaci z Google Play. Safari a Firefox Web Bluetooth neumějí.'],
       ['Klepněte na Připojit', 'Vyberte svůj náramek. První načtení trvá asi minutu.'],
     ],
+    support: 'Pomozte MOOP na iPhone', supportText: 'MOOP je zdarma a zdarma zůstane: bez reklam, bez předplatného, bez účtu. Verze pro iPhone je napsaná, ale její vydání stojí 99 USD ročně za vývojářský program Applu. Pokud vám MOOP pomáhá, malý dar to zaplatí; co bude nad cíl, pokryje další rok.', supportBtn: 'Podpořit na GitHub Sponsors', sponsorNav: 'Podpořit',
     status: 'Kde MOOP je', statusText: 'Aplikace pro Android na Google Play i webová aplikace fungují se skutečným náramkem WOWME Vital, načítají ho na pozadí a posílají data do Health Connect. Aplikace pro iOS (s Apple Zdraví) je napsaná, ale zatím nevyšla. MOOP neaktualizuje firmware a zatím nepředává hovory a zprávy do náramku.',
     foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
     footLinks: [['Zásady ochrany soukromí', '/cs/privacy/'], ['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Poznámky k soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
@@ -136,7 +139,7 @@ ${alternates('')}
 <div class="aurora" aria-hidden="true"></div>
 <header class="wrap top">
   <a class="brand" href="/${prefix(t.lang)}"><img src="/logo.svg" alt="" width="34" height="34">MOOP</a>
-  <nav>${langNav(t.lang, '')}<a href="${REPO}">GitHub</a></nav>
+  <nav>${langNav(t.lang, '')}<a href="#support">${esc(t.sponsorNav)}</a><a href="${REPO}">GitHub</a></nav>
 </header>
 <main>
 <section class="wrap hero">
@@ -162,6 +165,7 @@ ${alternates('')}
   <article class="card"><h2>${esc(t.start)}</h2><ol>${t.steps.map(([a, b]) => `<li><b>${esc(a)}.</b> ${esc(b)}</li>`).join('')}</ol><p class="cta"><a class="btn primary" href="${APP}">${esc(t.open)}</a></p></article>
 </section>
 <section class="wrap"><article class="card"><h2>${esc(t.status)}</h2><p>${esc(t.statusText)}</p></article></section>
+<section class="wrap" id="support"><article class="card"><h2>${esc(t.support)}</h2><p>${esc(t.supportText)}</p><p class="cta"><a class="btn primary" href="${SPONSOR}">${esc(t.supportBtn)}</a></p></article></section>
 </main>
 <footer class="wrap"><p>${esc(t.foot)}</p><p>${t.footLinks.map(([a, b]) => `<a href="${b}">${esc(a)}</a>`).join(' · ')}</p></footer>
 </body>

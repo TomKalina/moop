@@ -470,6 +470,8 @@ export const hi: Record<string, string> = {
   "Demo: the file holds made-up data.": "डेमो: फ़ाइल में काल्पनिक डेटा है।",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "बैकअप फ़ाइल {file} तैयार है। इसे Drive में रखें या खुद को ईमेल करें; नए फ़ोन पर मैं → बैकअप से वापस लाएँ खोलें।",
   "Lower is better.": "कम होना बेहतर है।",
+  "Support MOOP": "MOOP का सहयोग करें",
+  "Help it come to iPhone: a small gift on GitHub Sponsors": "इसे iPhone तक लाने में मदद करें: GitHub Sponsors पर एक छोटा उपहार",
   "Light strain": "हल्का भार",
   "Moderate strain": "मध्यम भार",
   "High strain": "उच्च भार",

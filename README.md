@@ -42,7 +42,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 |---|---|
 | Protocol, sync, scores | 37 unit tests, including frames captured from a real Vital |
 | Web (Chrome, Edge) | works with a real Vital |
-| Android | on [Google Play](https://play.google.com/store/apps/details?id=cz.kaln.moop) (0.1.0) |
+| Android | on [Google Play](https://play.google.com/store/apps/details?id=cz.kaln.moop) |
 | iOS | written, **not yet run on a device** |
 | Other bands of the family | untested: see [docs/DEVICES.md](docs/DEVICES.md) |
 
@@ -108,6 +108,12 @@ The Android build is kept small on purpose (`expo-build-properties` in `app.json
 
 Before connecting, **force-stop the vendor's app**: it holds the band and nothing else can reach it.
 Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.
+
+## Support MOOP
+
+MOOP is free and stays free: no ads, no subscription, no account. The iPhone version is written, but publishing it costs
+99 USD a year for Apple's developer program. If MOOP is useful to you, a small gift on
+**[GitHub Sponsors](https://github.com/sponsors/TomKalina)** pays for it; anything beyond the goal pays the next year.
 
 ## Docs
 
