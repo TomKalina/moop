@@ -9,7 +9,7 @@ Everything is computed on the device from what the band stores. The code is `src
 | Resting heart rate | the band's own value when it gives one; otherwise the average of the six lowest readings of the night (labelled as an estimate) |
 | HRV, blood oxygen, skin temperature, stress, body energy | the band's stored values |
 | Sleep stages, naps, chronotype | the band's own algorithm |
-| **Sleep score** | six deductions of 0–3 points (nights in the last 7, hours, share of deep sleep, wake-ups, minutes awake, bedtime), `100 − 3 × sum`, up to 5 points for a nap. A night of 5 hours or less scores minutes / 5. The band's own score is shown beside it. |
+| **Sleep score** | MOOP's own, 0–100: length against your sleep goal, 50 points (a nap counts at half its length); efficiency from 70 % to 90 %, 20 points; share of deep and REM sleep from 15 % to 40 %, 15 points; minutes awake during the night from 60 down to 10, 15 points. 85+ excellent, 70+ good, 55+ average. The band's own score is shown beside it. |
 | **Sleep efficiency** | asleep / (asleep + awake) |
 | **Recovery** 1–99 % | `66 + 120 × (HRV / usual HRV − 1) − 4 × (resting HR − usual) + 0.2 × (sleep % of 8 h − 85)`. "Usual" is the average of up to 7 earlier days; shown from 3 days of data. 67+ good, 34–66 middle, below low. An estimate in the spirit of WHOOP's recovery, not its algorithm. |
 | **Heart rate zones** | share of `220 − age`: 50–60, 60–70, 70–80, 80–90, 90+ %. One 5-minute reading counts as 5 minutes. |

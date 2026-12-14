@@ -255,7 +255,7 @@ export const hi: Record<string, string> = {
   "The emergency call is made by the phone through system pairing": "इमरजेंसी कॉल फ़ोन सिस्टम पेयरिंग के ज़रिए करता है",
   "The last 400 lines: > a command to the band, < its reply, # notes of the app (reading times, AI calls). Useful when something does not work.": "आखिरी 400 पंक्तियाँ: > बैंड को आदेश, < उसका उत्तर, # ऐप के नोट (पढ़ने का समय, AI कॉल)। कुछ काम न करे तब उपयोगी।",
   "The measurement failed. Keep the band on your wrist and your hand still.": "माप नहीं हो सका। बैंड कलाई पर पहने रखें और हाथ स्थिर रखें।",
-  "The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band's own score is shown separately.": "स्कोर की गणना इनसे की जाती है: नियमितता, अवधि, गहरी नींद का हिस्सा, जागने की संख्या, जागने का समय और सोने का समय। बैंड का अपना स्कोर अलग दिखाया जाता है।",
+  "MOOP's own score: sleep length against your goal, the share of the time you slept, the share of deep and REM sleep, and the time awake during the night. The band's own score is shown separately.": "MOOP का अपना स्कोर: लक्ष्य की तुलना में नींद की अवधि, सोए हुए समय का हिस्सा, गहरी और REM नींद का हिस्सा और रात में जागने का समय। बैंड का अपना स्कोर अलग दिखाया जाता है।",
   "This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.": "यह ऐप अभी कॉल, मैसेज या ऐप नोटिफ़िकेशन आगे नहीं भेजता। यहाँ आप सिर्फ़ आज़मा सकते हैं कि बैंड हर प्रकार पर कैसे प्रतिक्रिया देता है।",
   "This band measures heart rate continuously; there is no interval to set.": "यह बैंड लगातार हृदय गति मापता है। कोई अंतराल सेट नहीं करना होता।",
   "This band measures stress only on request.": "यह बैंड सिर्फ़ माँगने पर तनाव मापता है।",

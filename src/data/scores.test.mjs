@@ -12,23 +12,24 @@ const night = (startIso, runs) => {
   return { start, end: start + stages.length * 60_000, stages, nap: false };
 };
 
-test('sleep score', () => {
-  // 22:30, 7 h 40 min asleep, 100 min deep (21.7 %), one wake of 4 min, nights on all 7 days: no deduction
+test('MOOP\'s sleep score: length, efficiency, deep and REM share, continuity', () => {
+  // 7 h 40 min asleep of a goal of 8 h (47.9), efficiency 99 % (20), deep + REM 39 % (14.5), 4 min awake (15) → 97
   const good = night('2026-12-09T22:30:00+01:00', [['l', 120], ['d', 100], ['r', 80], ['a', 4], ['l', 160]]);
   assert.equal(stageMinutes(good).asleep, 460);
-  assert.deepEqual(sleepScore(good, [], 7), { score: 100, label: 'excellent', efficiency: 99, latency: 0, wakes: 1 });
-  // 1:30, 5 h 50 min, 40 min deep (11 %), 4 wakes of 20 min, nights on 4 of 7 days: 2+2+2+3+3+3 = 15 → 55
+  assert.deepEqual(sleepScore(good, []), { score: 97, label: 'excellent', efficiency: 99, latency: 0, wakes: 1 });
+  // 5 h 50 min (36.5), efficiency 95 % (20), deep + REM 25.7 % (6.4), 20 min awake in 4 wakes (12) → 75
   const bad = night('2026-12-10T01:30:00+01:00', [['l', 60], ['a', 5], ['d', 40], ['a', 5], ['l', 100], ['a', 5], ['r', 50], ['a', 5], ['l', 100]]);
-  assert.equal(sleepScore(bad, [], 4).score, 55);
-  assert.equal(sleepScore(bad, [], 4).label, 'poor');
-  // a nap of 45 minutes adds 3 points
+  assert.deepEqual(sleepScore(bad, []), { score: 75, label: 'good', efficiency: 95, latency: 0, wakes: 4 });
+  // a nap of 45 minutes counts as 22.5 minutes of length: 38.8 instead of 36.5
   const nap = night('2026-12-10T13:00:00+01:00', [['l', 45]]);
-  assert.equal(sleepScore(bad, [nap], 4).score, 58);
-  // 5 hours or less: minutes / 5
-  assert.equal(sleepScore(night('2026-12-10T02:00:00+01:00', [['l', 250]]), [], 7).score, 50);
-  // a nap alone
-  assert.equal(sleepScore(null, [nap], 0).score, 30);
-  assert.equal(sleepScore(null, [], 0), null);
+  assert.equal(sleepScore(bad, [nap]).score, 77);
+  // a goal of 7 hours makes the same night longer against it
+  assert.equal(sleepScore(bad, [], 7).score, 80);
+  // light sleep only, 4 h 10 min: length 26, efficiency 20, no deep or REM, no waking 15
+  assert.equal(sleepScore(night('2026-12-10T02:00:00+01:00', [['l', 250]]), []).score, 61);
+  // no night, no score: a nap alone says too little
+  assert.equal(sleepScore(null, [nap]), null);
+  assert.equal(sleepScore(null, []), null);
 });
 
 test('heart-rate zones of 220 − age and stress levels', () => {

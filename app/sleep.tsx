@@ -66,7 +66,7 @@ export default function Sleep() {
       {night ? <Btn label={t('Ask the AI about this night')} style={{ marginVertical: 6 }} onPress={() => router.push({ pathname: '/ai', params: { q: t('How did I sleep the night to {d} and what could make it better?', { d: new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'numeric' }) }) } })} /> : null}
       <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars items={week} color={C.violet} unit="h" label={t('Last 7 nights (hours)')} /></Card>
       {ch && ch.chronotype > 0 ? <Card><Text style={S.h2}>{t('Chronotype')}</Text><Text style={S.text}>{t(CHRONOTYPE[ch.chronotype] ?? 'Unknown')} ({t(['', 'goes to bed late and wakes late', 'in between', 'goes to bed early and wakes early'][ch.chronotype] ?? '')}){ch.bedtime ? ` · ${t('usual bedtime around')} ${ch.bedtime}:00` : ''}{ch.confident ? '' : ` · ${t('the band is not sure yet')}`}</Text></Card> : null}
-      <Text style={S.dim}>{t('The score is computed from: regularity, length, share of deep sleep, wake-ups, time awake and bedtime. The band\'s own score is shown separately.')}</Text>
+      <Text style={S.dim}>{t('MOOP\'s own score: sleep length against your goal, the share of the time you slept, the share of deep and REM sleep, and the time awake during the night. The band\'s own score is shown separately.')}</Text>
       {night ? <ConfirmDelete label={t('Delete this night')} note={t('The night is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')} onDelete={() => deleteEntry('sleep', night.start)} /> : null}
     </Screen>
   );

@@ -38,26 +38,23 @@ export function sleepOf(data: Pick<Data, 'sleep'>, key: string): { night: Sleep 
   return { night, naps: all.filter((s) => s !== night) };
 }
 
-const step = (v: number, limits: [number, number, number], higherIsBetter: boolean) => {
-  for (let i = 0; i < 3; i++) if (higherIsBetter ? v >= limits[i] : v <= limits[i]) return i;
-  return 3;
-};
-
 export type SleepScore = { score: number; label: 'excellent' | 'good' | 'medium' | 'poor'; efficiency: number; latency: number; wakes: number };
 
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+
 /**
- * The sleep score: six deductions of 0–3 points (regularity, duration, deep share, wakes, minutes awake, bedtime),
- * `100 − 3 × sum`, plus up to 5 points for a nap. A night of 5 hours or less scores its minutes / 5; a nap alone 0–42.
+ * MOOP's own sleep score, 0–100, from four parts:
+ * - length, 50 points: minutes asleep against the goal (a nap counts at half its length);
+ * - efficiency, 20 points: the share of the session spent asleep, from 70 % (nothing) to 90 % (all);
+ * - deep and REM sleep, 15 points: their share of the sleep, from 15 % (nothing) to 40 % (all);
+ * - continuity, 15 points: minutes awake between falling asleep and waking up, from 60 (nothing) to 10 or fewer (all).
+ * A day without a night has no score: a nap alone says too little. Our estimate, not the band's score and not a medical assessment.
  */
-export function sleepScore(night: Sleep | null, naps: readonly Sleep[], nightsInLast7: number): SleepScore | null {
+export function sleepScore(night: Sleep | null, naps: readonly Sleep[], goalHours = 8): SleepScore | null {
   const napMin = naps.reduce((n, s) => n + stageMinutes(s).asleep, 0);
-  const label = (score: number): SleepScore['label'] => (score >= 90 ? 'excellent' : score >= 75 ? 'good' : score >= 60 ? 'medium' : 'poor');
-  if (!night) {
-    if (!napMin) return null;
-    const n = napMin - 60;
-    const score = n <= -60 ? 0 : n <= 0 ? 30 : Math.min(42, 30 + Math.ceil(n / 10));
-    return { score, label: label(score), efficiency: 100, latency: 0, wakes: 0 };
-  }
+  const goal = goalHours * 60;
+  const label = (score: number): SleepScore['label'] => (score >= 85 ? 'excellent' : score >= 70 ? 'good' : score >= 55 ? 'medium' : 'poor');
+  if (!night) return null;
   const m = stageMinutes(night);
   const runs = stageRuns(night.stages);
   const latency = runs[0]?.[0] === 'a' ? runs[0][1] : 0;
@@ -65,33 +62,18 @@ export function sleepScore(night: Sleep | null, naps: readonly Sleep[], nightsIn
   const wakes = inner.filter(([s]) => s === 'a').length;
   const awakeMin = inner.filter(([s]) => s === 'a').reduce((n, [, min]) => n + min, 0);
   const efficiency = m.asleep + m.awake ? Math.round((m.asleep / (m.asleep + m.awake)) * 100) : 0;
-  let score: number;
-  if (m.asleep <= 300) score = Math.round(m.asleep / 5);
-  else {
-    const start = new Date(night.start + latency * 60_000);
-    const hour = start.getHours() + start.getMinutes() / 60 + (start.getHours() < 12 ? 24 : 0);
-    const sum =
-      step(nightsInLast7, [7, 5, 3], true) + step(m.asleep / 60, [7, 6, 5], true) + step((m.deep / m.asleep) * 100, [20, 15, 10], true) +
-      step(wakes, [1, 2, 3], false) + step(awakeMin, [5, 10, 15], false) + step(hour, [23, 24, 25], false);
-    const bonus = napMin === 0 ? 0 : napMin < 60 ? 3 : napMin < 120 ? 4 : 5;
-    score = Math.min(100, 100 - 3 * sum + bonus);
-  }
+  const length = clamp((m.asleep + napMin / 2) / goal);
+  const restful = m.asleep ? clamp(((m.deep + m.rem) / m.asleep - 0.15) / 0.25) : 0;
+  const score = Math.round(50 * length + 20 * clamp((efficiency - 70) / 20) + 15 * restful + 15 * clamp(1 - (awakeMin - 10) / 50));
   return { score, label: label(score), efficiency, latency, wakes };
 }
 
-/** How many of the 7 days ending with `key` have a night. */
-export function nightsInWeek(data: Pick<Data, 'sleep'>, key: string): number {
-  let n = 0;
-  for (let i = 0; i < 7; i++) if (sleepOf(data, addDays(key, -i)).night) n++;
-  return n;
-}
-
-export function scoreOfDay(data: Pick<Data, 'sleep'>, key: string): SleepScore | null {
+export function scoreOfDay(data: Pick<Data, 'sleep'> & Partial<Pick<Data, 'profile'>>, key: string): SleepScore | null {
   const { night, naps } = sleepOf(data, key);
-  return sleepScore(night, naps, nightsInWeek(data, key));
+  return sleepScore(night, naps, data.profile ? sleepGoalHours(Number(key.slice(0, 4)) - data.profile.birthYear) : 8);
 }
 
-/** The sleep goal for an age, in hours. */
+/** The sleep goal for an age, in hours: inside the ranges commonly recommended for each age group. */
 export const sleepGoalHours = (age: number) => (age <= 2 ? 12 : age <= 5 ? 11 : age <= 13 ? 10 : age <= 17 ? 9 : age <= 64 ? 8 : 7);
 
 const readings = (xs: readonly number[]) => xs.filter((x) => x > 0);
