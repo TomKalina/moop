@@ -31,7 +31,7 @@ function useEntrance() {
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 /** Shows its part of a chart through a window that opens upwards (bars grow) or to the right (a line draws itself). */
-function Sweep({ w, h, up, children }: { w: number; h: number; up?: boolean; children: ReactNode }) {
+function SweepWeb({ w, h, up, children }: { w: number; h: number; up?: boolean; children: ReactNode }) {
   // an id without the colons of useId, which break url(#…) in the browser
   const id = `sweep${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const p = useEntrance();
@@ -43,6 +43,12 @@ function Sweep({ w, h, up, children }: { w: number; h: number; up?: boolean; chi
     </>
   );
 }
+
+/**
+ * On Android and iOS a clip path does not follow its animated rectangle: the window stayed at its first frame, so a line showed
+ * only its first minutes and bars stayed flat (0.5.8–0.5.17). There the chart is drawn at once; the browser keeps the sweep.
+ */
+const Sweep = Platform.OS === 'web' ? SweepWeb : ({ children }: { w: number; h: number; up?: boolean; children: ReactNode }) => <G>{children}</G>;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 /** The start of a slot of a day's values: 48 half-hours or 288 five-minute slots; other lengths have no time. */
