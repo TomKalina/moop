@@ -470,6 +470,8 @@ export const cs: Record<string, string> = {
   "Demo: the file holds made-up data.": "Ukázka: soubor obsahuje vymyšlená data.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Soubor zálohy {file} je připravený. Uložte si ho na Disk nebo pošlete sobě e-mailem; v novém telefonu otevřete Já → Obnovit ze zálohy.",
   "Lower is better.": "Nižší je lepší.",
+  "Kind": "Druh",
+  "Try": "Vyzkoušet",
   "Rhythm": "Rytmus",
   "Steady": "Stálý",
   "Pulse": "Pulz",

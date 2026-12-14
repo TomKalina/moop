@@ -470,6 +470,8 @@ export const hi: Record<string, string> = {
   "Demo: the file holds made-up data.": "डेमो: फ़ाइल में काल्पनिक डेटा है।",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "बैकअप फ़ाइल {file} तैयार है। इसे Drive में रखें या खुद को ईमेल करें; नए फ़ोन पर मैं → बैकअप से वापस लाएँ खोलें।",
   "Lower is better.": "कम होना बेहतर है।",
+  "Kind": "प्रकार",
+  "Try": "आज़माएँ",
   "Rhythm": "लय",
   "Steady": "लगातार",
   "Pulse": "पल्स",

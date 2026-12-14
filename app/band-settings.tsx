@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { sendMessage, setAutoLock, setBrightness, setHrAlert, setReminder, setRfPower, setSos, setVibration, useApp } from '@/src/state/store';
@@ -30,11 +31,20 @@ export default function BandSettings() {
         <Card>
           <Text style={S.h2}>{t('Notifications from the phone')}</Text>
           <Text style={[S.dim, { marginBottom: 8 }]}>{t('This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.')}</Text>
-          <View style={[S.row, { flexWrap: 'wrap' }]}>
-            {([[0, 'Call'], [1, 'SMS'], [4, 'WhatsApp'], [11, 'E-mail'], [128, 'Other']] as const).filter(([k]) => types.includes(k)).map(([k, label]) => <Btn key={k} small disabled={off} style={{ flexGrow: 1 }} label={t(label)} onPress={() => void sendMessage(k)} />)}
-          </View>
+          <MessageTry kinds={([[0, 'Call'], [1, 'SMS'], [4, 'WhatsApp'], [11, 'E-mail'], [128, 'Other']] as const).filter(([k]) => types.includes(k)).map(([k, label]) => ({ value: k as number, label: t(label) }))} off={off} />
         </Card>
       ) : null}
     </Screen>
+  );
+}
+
+/** Which kind of message to try, and a button that sends it to the band. */
+function MessageTry({ kinds, off }: { kinds: { value: number; label: string }[]; off: boolean }) {
+  const [kind, setKind] = useState(kinds[0]?.value ?? 0);
+  return (
+    <View style={{ gap: 8 }}>
+      <Seg label={t('Kind')} value={kind} options={kinds} onChange={setKind} />
+      <Btn small disabled={off} label={t('Try')} onPress={() => void sendMessage(kind)} />
+    </View>
   );
 }

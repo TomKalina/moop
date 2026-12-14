@@ -1,7 +1,7 @@
 // Shared pieces of the screens: the page frame, cards, buttons, small controls, formatting.
 import { router, useScrollToTop } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, type ScrollViewInstance, Switch as RNSwitch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, type ScrollViewInstance, Switch as RNSwitch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -107,19 +107,57 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
   return <RNSwitch accessibilityLabel={label} value={value} onValueChange={(v) => { tick(); onChange(v); }} disabled={disabled} trackColor={{ true: C.teal, false: C.line }} thumbColor="#fff" />;
 }
 
+/**
+ * One choice of a few. Up to three options: a segmented control on one row, all equally wide, labels kept to one line. More
+ * than three: a select, one row with the current value that opens the list from the bottom. The same rule everywhere, so no
+ * row of choices wraps.
+ */
 export function Seg<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  if (options.length > 3) return <Select value={value} options={options} onChange={onChange} label={label} />;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel={label}>
+    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }}
-            style={[S.btn, { minHeight: 40, paddingHorizontal: 12, flexGrow: 1 }, on && S.btnPrimary]}>
-            <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]}>{o.label}</Text>
+            style={[S.btn, { flex: 1, minHeight: 40, paddingHorizontal: 6 }, on && S.btnPrimary]}>
+            <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{o.label}</Text>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+
+/** The select of Seg: the current value with a chevron; a tap opens the options in a sheet from the bottom. */
+function Select<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const current = options.find((o) => o.value === value);
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? ''}`} onPress={() => setOpen(true)}
+        style={({ pressed }) => [S.btn, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 }, pressed && { opacity: 0.7 }]}>
+        <Text style={[S.btnText, { flex: 1 }]} numberOfLines={1}>{current?.label ?? '–'}</Text>
+        <Icon name="next" size={18} color={C.dim} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setOpen(false)} accessibilityLabel={t('Close')} />
+        <View style={{ backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: C.line, paddingBottom: insets.bottom + 10, maxHeight: '75%' }}>
+          <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginTop: 10 }} />
+          <Text style={[S.h2, { paddingHorizontal: 16, marginTop: 10 }]}>{label}</Text>
+          <ScrollView style={[S.list, { marginHorizontal: 14 }]}>
+            {options.map((o, i) => (
+              <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => { tick(); onChange(o.value); setOpen(false); }}
+                style={({ pressed }) => [S.item, i === 0 && { borderTopWidth: 0 }, pressed && { opacity: 0.6 }]}>
+                <Text style={[S.text, { flex: 1 }, o.value === value && { fontWeight: '700' }]}>{o.label}</Text>
+                <Text style={{ color: C.text, fontSize: 18, minWidth: 18 }}>{o.value === value ? '✓' : ''}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
   );
 }
 
