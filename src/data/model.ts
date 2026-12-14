@@ -96,7 +96,11 @@ export type Data = {
    * so a deleted one is remembered here and not taken back; pruned after a month.
    */
   removed?: number[];
+  /** Guided breathing sessions (app/relax.tsx): when, which rhythm, how long, heart rate before and after when measured. */
+  relax?: RelaxSession[];
 };
+
+export type RelaxSession = { at: number; rhythm: string; seconds: number; hrBefore?: number; hrAfter?: number };
 
 export const KEEP_DAYS = 400;
 

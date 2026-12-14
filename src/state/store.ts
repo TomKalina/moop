@@ -11,7 +11,7 @@ import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/p
 import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
-import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, removeEntry } from '../data/model.ts';
+import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, type RelaxSession, removeEntry } from '../data/model.ts';
 import { markLogged, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
@@ -101,7 +101,7 @@ async function save() {
   const deletes: string[] = [];
   for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
   for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
-  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
   saved = d;
   try {
     if (puts.length) await AsyncStorage.multiSet(puts);
@@ -125,7 +125,7 @@ export async function init() {
       const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
       for (const [k, v] of all) {
         if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
-        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed') (data as Record<string, unknown>)[k] = v ?? undefined;
+        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax') (data as Record<string, unknown>)[k] = v ?? undefined;
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
       if (all.size && !all.has('schema')) data.schema = 1;
@@ -523,6 +523,10 @@ export async function pulse(): Promise<boolean> {
   await band.tell(cmd.message(kinds.includes(128) || !kinds.length ? 128 : 1)).catch(() => {});
   return true;
 }
+
+/** A breathing session, saved when it ends; `patch` adds what comes later (the heart rate after). */
+export const saveRelax = (r: RelaxSession) => update((d) => ({ ...d, relax: [...(d.relax ?? []).filter((x) => x.at !== r.at), r].slice(-500) }));
+export const patchRelax = (at: number, patch: Partial<RelaxSession>) => update((d) => ({ ...d, relax: (d.relax ?? []).map((x) => (x.at === at ? { ...x, ...patch } : x)) }));
 
 export const deleteEntry = (kind: 'sleep' | 'workout', start: number) => update((d) => removeEntry(d, kind, start));
 export const logNoHabits = (key: string) => update((d) => markLogged(d, key));

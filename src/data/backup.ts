@@ -57,5 +57,6 @@ export function mergeBackup(current: Data, backup: Data): Data {
     goals: current.managed ? current.goals : backup.goals,
     managed: current.managed || backup.managed,
     removed,
+    relax: [...new Map([...(backup.relax ?? []), ...(current.relax ?? [])].map((r) => [r.at, r])).values()].sort((a, b) => a.at - b.at),
   };
 }

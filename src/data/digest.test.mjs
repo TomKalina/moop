@@ -60,3 +60,18 @@ test('a week against the week before', async () => {
   assert.equal(w.sleepDiff, 30);
   assert.equal(w.steps, null);
 });
+
+test('the stress reminder: recent high stress by day, not too often', async () => {
+  const { recentStress, stressReminderDue } = await import('./digest.ts');
+  const { emptyData } = await import('./model.ts');
+  const now = new Date('2026-12-14T15:00:00').getTime();
+  const d = emptyData();
+  d.spots.push({ kind: 'stress', at: now - 30 * 60_000, value: 78 });
+  const s = recentStress(d, now);
+  assert.equal(s.value, 78);
+  assert.ok(stressReminderDue(s, 70, now, undefined));
+  assert.ok(!stressReminderDue(s, 80, now, undefined));
+  assert.ok(!stressReminderDue(s, 70, now, now - 3_600_000));
+  assert.ok(!stressReminderDue(s, 70, new Date('2026-12-14T22:00:00').getTime(), undefined));
+  assert.equal(recentStress(d, now + 3 * 3_600_000), null);
+});

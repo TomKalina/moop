@@ -23,3 +23,15 @@ test('box breathing holds full and rests empty', () => {
   assert.equal(fullness('rest', 0.3), 0);
   assert.equal(fullness('out', 0.25), 0.75);
 });
+
+test('the paced rhythm slows down to a target set by recovery', async () => {
+  const { pacedRhythm, phasesOf, phaseAt } = await import('./breath.ts');
+  const low = pacedRhythm(20);
+  assert.deepEqual(phasesOf(low, 0).map((p) => p.s), [4, 4]);
+  assert.deepEqual(phasesOf(low, 6).map((p) => p.s), [4, 8]);
+  assert.deepEqual(phasesOf(pacedRhythm(80), 10).map((p) => p.s), [4, 6]);
+  // round 0 is 8 s long, so 8.5 s is in the breath in of round 1
+  const at = phaseAt(low, 8500);
+  assert.equal(at.round, 1);
+  assert.equal(at.phase, 'in');
+});

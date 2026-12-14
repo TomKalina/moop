@@ -9,13 +9,13 @@ import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/stat
 import { daysCsv } from '@/src/data/csv';
 import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
-import { notifyAvailable, setBedtime, setMorning, setWeekly, useNotify } from '@/src/state/notify';
+import { notifyAvailable, setBedtime, setMorning, setStressReminder, setWeekly, useNotify } from '@/src/state/notify';
 import { widgetAvailable } from '@/src/widget';
 import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { supportUrl } from '@/src/ui/dayCards';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, Item, num, Screen, Toggle } from '@/src/ui/kit';
+import { ago, Btn, Card, Item, num, Screen, Seg, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
 
 // the version this build was made with (app.json), the same on the phone and on the web
@@ -75,6 +75,16 @@ function NotifyCard() {
         <View style={{ flex: 1 }}><Text style={S.text}>{t('Weekly summary')}</Text><Text style={S.dim}>{t('On Sunday evening: sleep, steps and resting heart rate of the week against the week before.')}</Text></View>
         <Toggle label={t('Weekly summary')} value={!!n.weekly} onChange={(on) => void setWeekly(on).then((ok) => setRefused(!ok))} />
       </View>
+      <View style={[S.between, { marginTop: 12 }]}>
+        <View style={{ flex: 1 }}><Text style={S.text}>{t('Calm-down reminder')}</Text><Text style={S.dim}>{t('When the band measures high stress by day, a reminder offers two minutes of slow breathing (at most every 3 hours).')}</Text></View>
+        <Toggle label={t('Calm-down reminder')} value={(n.stress ?? 0) > 0} onChange={(on) => void setStressReminder(on ? 70 : 0).then((ok) => setRefused(!ok))} />
+      </View>
+      {(n.stress ?? 0) > 0 ? (
+        <View style={{ marginTop: 6 }}>
+          <Text style={[S.dim, { marginBottom: 4 }]}>{t('From stress level')}</Text>
+          <Seg label={t('From stress level')} value={n.stress ?? 70} options={[60, 70, 80].map((v) => ({ value: v, label: String(v) }))} onChange={(v) => void setStressReminder(v)} />
+        </View>
+      ) : null}
       <View style={[S.between, { marginTop: 12 }]}>
         <View style={{ flex: 1 }}><Text style={S.text}>{t('Bedtime reminder')}</Text><Text style={S.dim}>{t('Every day at {time}, 30 minutes before your usual bedtime from the last nights.', { time })}</Text></View>
         <Toggle label={t('Bedtime reminder')} value={n.bedtime} onChange={(on) => void setBedtime(on, data).then((ok) => setRefused(!ok))} />

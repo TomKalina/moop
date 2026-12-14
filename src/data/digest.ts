@@ -81,3 +81,22 @@ export function weekToSum(now: number): string | null {
   if (d.getDay() === 1 && d.getHours() < 12) return addDays(dayKey(now), -1);
   return null;
 }
+
+/** The latest stress value of the last two hours: a measurement of the band's all-day reading or a single one. Null without. */
+export function recentStress(data: Pick<Data, 'days' | 'spots'>, now: number): { value: number; at: number } | null {
+  const from = now - 2 * 3_600_000;
+  let best: { value: number; at: number } | null = null;
+  const d = data.days[dayKey(now)];
+  if (d) {
+    const start = new Date(`${dayKey(now)}T00:00:00`).getTime();
+    d.stress.forEach((v, i) => { const at = start + i * 300_000; if (v > 0 && at >= from && at <= now && (!best || at > best.at)) best = { value: v, at }; });
+  }
+  for (const s of data.spots) if (s.kind === 'stress' && s.at >= from && s.at <= now && (!best || s.at > best.at)) best = { value: s.value, at: s.at };
+  return best;
+}
+
+/** Whether to suggest calming down: a recent stress value at or over the threshold, by day (8–21), at most every 3 hours. */
+export function stressReminderDue(stress: { value: number } | null, threshold: number, now: number, last: number | undefined): boolean {
+  const hour = new Date(now).getHours();
+  return !!stress && threshold > 0 && stress.value >= threshold && hour >= 8 && hour < 21 && (!last || now - last >= 3 * 3_600_000);
+}

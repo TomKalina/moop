@@ -6,11 +6,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 
-import { digest, hoursMinutes, reminderTime, weekDigest, weekToSum } from '../data/digest.ts';
+import { digest, hoursMinutes, recentStress, reminderTime, stressReminderDue, weekDigest, weekToSum } from '../data/digest.ts';
 import type { Data } from '../data/model.ts';
 import { LOCALE, t } from '../ui/i18n.ts';
 
-export type NotifyState = { morning: boolean; bedtime: boolean; weekly?: boolean; lastMorning?: string; lastWeek?: string; bedtimeAt?: string; bedtimeId?: string };
+/** `stress`: the threshold for the calm-down reminder, 0 off. */
+export type NotifyState = { morning: boolean; bedtime: boolean; weekly?: boolean; stress?: number; lastMorning?: string; lastWeek?: string; lastStress?: number; bedtimeAt?: string; bedtimeId?: string };
 
 export const notifyAvailable = true;
 const KEY = 'moop-notify';
@@ -43,6 +44,22 @@ export async function setMorning(on: boolean) {
   if (on && !(await allowed())) return false;
   set({ morning: on });
   return true;
+}
+
+/** The calm-down reminder at a stress level (60, 70 or 80), or 0 for off. */
+export async function setStressReminder(threshold: number) {
+  if (threshold > 0 && !(await allowed())) return false;
+  set({ stress: threshold });
+  return true;
+}
+
+/** A tap on a reminder opens the screen it names (the calm-down one opens guided breathing). */
+export function listenTaps(open: (url: string) => void) {
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+    const url = r.notification.request.content.data?.url;
+    if (typeof url === 'string') open(url);
+  });
+  return () => sub.remove();
 }
 
 export async function setWeekly(on: boolean) {
@@ -97,6 +114,14 @@ export async function notifyAfterSync(data: Data) {
       set({ lastWeek: week });
       await Notifications.scheduleNotificationAsync({ content: { title: t('Your week'), body: `${parts.join(' · ')}. ${t('Against the week before, averages a day.')}` }, trigger: null }).catch(() => {});
     }
+  }
+  const stress = recentStress(data, now);
+  if (stressReminderDue(stress, state.stress ?? 0, now, state.lastStress)) {
+    set({ lastStress: now });
+    await Notifications.scheduleNotificationAsync({
+      content: { title: t('Stress is high ({n})', { n: stress!.value }), body: t('Two minutes of slow breathing? Tap to start.'), data: { url: '/relax' } },
+      trigger: null,
+    }).catch(() => {});
   }
   if (state.bedtime) {
     const { hour: h, minute } = reminderTime(data, now);
