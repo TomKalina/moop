@@ -1,0 +1,43 @@
+// Run: node --test src/ai/actions.test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { actionsPrompt, parseActions, resolveSport } from './actions.ts';
+
+test('proposals are read off the end of an answer, and the answer keeps only its text', () => {
+  const answer = [
+    'Your CrossFit on Sunday is missing. I can add it.',
+    '',
+    '[[add_workout sport="CrossFit" date="2026-12-14" start="18:00" minutes="105"]]',
+    '[[change_sport date="2026-12-11" start="1:59" sport="hiit"]]',
+    '[[delete_workout date="2026-12-08" start="07:15"]]',
+    '[[remember text="Trains CrossFit on Mondays and Wednesdays."]]',
+    '[[add_workout sport="Climbing" date="2026-12-13" start="10:00" minutes="60"]]',
+    '[[add_workout sport="Yoga" date="tomorrow" start="10:00" minutes="60"]]',
+    '[[launch_rocket now="yes"]]',
+  ].join('\n');
+  const { text, actions } = parseActions(answer, [{ id: 2001, name: 'climbing' }]);
+  assert.equal(text, 'Your CrossFit on Sunday is missing. I can add it.');
+  assert.deepEqual(actions, [
+    { kind: 'add', sport: 'CrossFit', type: 1001, date: '2026-12-14', start: '18:00', minutes: 105 },
+    { kind: 'sport', date: '2026-12-11', start: '01:59', sport: 'hiit', type: 78 },
+    { kind: 'delete', date: '2026-12-08', start: '07:15' },
+    { kind: 'remember', text: 'Trains CrossFit on Mondays and Wednesdays.' },
+    { kind: 'add', sport: 'Climbing', type: 2001, date: '2026-12-13', start: '10:00', minutes: 60 },
+  ]);
+});
+
+test('sport names: the band\'s and MOOP\'s kinds, the owner\'s own; a new name is null; the band\'s guesses never', () => {
+  assert.equal(resolveSport('Hockey'), 101);
+  assert.equal(resolveSport(' bjj '), 1004);
+  assert.equal(resolveSport('Running (detected)'), null);
+  assert.equal(resolveSport('Sauna'), null);
+  assert.equal(resolveSport('Sauna', [{ id: 2003, name: 'Sauna' }]), 2003);
+});
+
+test('the instructions name the time and the sports', () => {
+  const p = actionsPrompt(['Hockey', 'CrossFit'], new Date(2026, 11, 14, 21, 5));
+  assert.match(p, /^It is now 2026-12-14 21:05/);
+  assert.match(p, /Hockey, CrossFit/);
+  assert.match(p, /never say it is done/);
+});

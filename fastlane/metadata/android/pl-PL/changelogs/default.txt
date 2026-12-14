@@ -1,6 +1,6 @@
 Nowości w tej wersji:
-• Wynik snu według własnego wzoru MOOP: długość, wydajność, sen głęboki i REM, czuwanie. Wcześniejsze dni też są przeliczane, więc liczby się zmienią
-• „Czy to był trening?”: podwyższone tętno bez treningu pojawia się jako pytanie, np. „Hokej?”
-• Ulubione sporty (Ja): proponowane jako pierwsze przy wyborze
-• Uspokój się: prowadzone oddychanie z opaską
-• Udostępniany przegląd nie pokazuje już pełnego adresu opaski; brak kopii w chmurze
+• Sporty: CrossFit, MMA, boks, BJJ i własne; ulubione na górze; ikona dla każdego; ukryj te, których nie uprawiasz
+• Treningi: dodawanie ręczne, późniejsza zmiana sportu lub czasu
+• „Czy to był trening?” wychwytuje też treningi z przerwami, czułość do ustawienia
+• Asystent AI w menu: wybierasz, co dostaje; proponuje zmiany i zapamiętuje notatki, ty potwierdzasz
+• Regeneracja z nocnego HRV; poprawione wykresy w telefonie

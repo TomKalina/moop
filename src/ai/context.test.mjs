@@ -42,7 +42,7 @@ test('the owner picks what goes in, up to everything', async () => {
   d.workouts = [{ start: Date.parse('2026-12-12T18:00:00'), end: Date.parse('2026-12-12T19:00:00'), seconds: 3600, type: 101, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [], fromHeartRate: true, avgHr: 140 }];
   const base = dataSummary(d, '2026-12-12', NOW);
   assert.equal(base, dataSummary(d, '2026-12-12', NOW, DEFAULT_SHARE));
-  assert.match(base, /- 2026-12-12 hockey 60 min, avg HR 140, named by the owner from raised heart rate/);
+  assert.match(base, /- 2026-12-12 18:00 hockey 60 min, avg HR 140, named by the owner from raised heart rate/);
   assert.doesNotMatch(base, /readings/);
   const all = dataSummary(d, '2026-12-12', NOW, ALL_SHARE);
   // from the first day held (1 Nov) to 12 Dec: 42 days in the table and in the readings

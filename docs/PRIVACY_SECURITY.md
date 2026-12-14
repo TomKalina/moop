@@ -13,6 +13,9 @@
   Follow-up questions send the last 10 messages of the conversation with them; the conversation itself is kept only on this
   device (AI settings → Delete the conversation). What you write under *About me* (goal, health and limits, routine) is also
   kept only on the device and is sent with every question, as *What is sent* shows; Delete removes it.
+  The assistant can propose changes (add a workout, change a workout's sport, delete one, remember a note about you). Each shows
+  as a card under the answer and nothing changes until you tap *Do it*. Saved notes are listed under *About me*, kept on the
+  device, sent with every question, and deleted with ×.
 - **Leaves only when you say so.** *Me → Export all data* hands a JSON text to the system share sheet (phone) or the clipboard
   (browser). *Survey of functions* and *Communication log* can be shared the same way; they contain what your band answered,
   not your identity. The shared survey cuts the band's Bluetooth address to its maker's part and leaves out the band's system

@@ -1,6 +1,6 @@
 Novedades de esta versión:
-• Puntuación del sueño con la fórmula propia de MOOP: duración, eficiencia, sueño profundo y REM, tiempo despierto. También se recalculan los días anteriores
-• «¿Fue un entrenamiento?»: un pulso alto sin entrenamiento aparece como pregunta, p. ej. «¿Hockey?»
-• Deportes favoritos (Yo): se ofrecen primero al elegir
-• Calmarse: respiración guiada con la pulsera
-• El resumen compartido ya no muestra la dirección completa de la pulsera; sin copia en la nube
+• Deportes: CrossFit, MMA, boxeo, BJJ y los tuyos; favoritos primero; un icono para cada uno; oculta los que no practicas
+• Entrenamientos: añádelos a mano, cambia su deporte o su hora después
+• «¿Fue un entrenamiento?» detecta entrenamientos con pausas, sensibilidad ajustable
+• Asistente de IA en el menú: eliges qué recibe; propone cambios y guarda notas, tú confirmas
+• Recuperación con la HRV nocturna; gráficos del móvil corregidos

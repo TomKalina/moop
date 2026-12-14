@@ -11,14 +11,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
 import { apiMessages, type ChatMessage, REPORT_PROMPT, suggestions } from '@/src/ai/chat';
+import { actionsPrompt, type AiAction, parseActions } from '@/src/ai/actions';
 import { aboutLines, ALL_SHARE, type AiShare, dataSummary, DEFAULT_SHARE, systemPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { type AiAbout, clearChat, emptyAbout, forgetAiKey, loadAbout, loadAi, loadChat, loadShare, saveAbout, saveAi, saveChat, saveShare } from '@/src/state/ai';
-import { logNote } from '@/src/state/store';
+import { applyAiAction, logNote } from '@/src/state/store';
+import { SPORT_NAMES } from '@/src/data/sportNames';
 import { useData } from '@/src/state/useData';
-import { LANG, t } from '@/src/ui/i18n';
+import { LANG, LOCALE, t } from '@/src/ui/i18n';
 import { Icon } from '@/src/ui/icons';
-import { Btn, Card, Item, num, Screen, Seg, Step, Toggle } from '@/src/ui/kit';
+import { Btn, Card, Item, num, Screen, Seg, sport, Step, Toggle } from '@/src/ui/kit';
 import { Markdown } from '@/src/ui/markdown';
 import { C, S } from '@/src/ui/theme';
 
@@ -146,12 +148,51 @@ function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {STYLES.map((x) => <Chip key={x.value} strong={draft.style === x.value} label={t(x.label)} onPress={() => edit({ style: x.value })} />)}
       </View>
+      {about.notes?.length ? (
+        <>
+          <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('Notes the assistant keeps')}</Text>
+          {about.notes.map((n, i) => (
+            <View key={i} style={[S.between, { paddingVertical: 4 }]}>
+              <Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{n}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Delete the note')} hitSlop={10}
+                onPress={() => { const next = { ...about, notes: about.notes!.filter((_, j) => j !== i) }; setAbout(next); setDraft({ ...draft, notes: next.notes }); void saveAbout(next); }}>
+                <Text style={{ color: C.faint, fontSize: 18 }}>×</Text>
+              </Pressable>
+            </View>
+          ))}
+        </>
+      ) : null}
       <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('Kept only on this phone. Sent with every question to your AI provider.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
-        <Btn small primary style={{ flex: 1 }} label={saved ? t('Saved') : t('Save')} onPress={() => { void saveAbout(draft); setAbout(draft); setSaved(true); }} />
+        <Btn small primary style={{ flex: 1 }} label={saved ? t('Saved') : t('Save')} onPress={() => { const next = { ...draft, notes: about.notes }; void saveAbout(next); setAbout(next); setSaved(true); }} />
         <Btn small danger style={{ flex: 1 }} label={t('Delete')} onPress={() => { const e = emptyAbout(); setDraft(e); void saveAbout(e); setAbout(e); }} />
       </View>
     </Card>
+  );
+}
+
+/** What a proposal does, in the owner's words. */
+function proposalText(a: AiAction): string {
+  const when = (x: { date: string; start: string }) => `${new Date(`${x.date}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' })} ${x.start}`;
+  const name = (type: number | null, raw: string) => (type !== null ? sport(type) : `${raw} (${t('new sport')})`);
+  if (a.kind === 'add') return t('Add {sport}: {when}, {n} min', { sport: name(a.type, a.sport), when: when(a), n: a.minutes });
+  if (a.kind === 'sport') return t('Change the workout of {when} to {sport}', { when: when(a), sport: name(a.type, a.sport) });
+  if (a.kind === 'delete') return t('Delete the workout of {when}', { when: when(a) });
+  return t('Remember: {text}', { text: a.text });
+}
+
+/** A change the assistant proposes: nothing happens until the owner taps "Do it". */
+function Proposal({ action, answer, onAnswer }: { action: AiAction; answer: string | null; onAnswer: (yes: boolean) => void }) {
+  return (
+    <View style={[S.banner, { borderColor: C.line, backgroundColor: C.card2, marginTop: 8 }]}>
+      <Text style={S.text}>{proposalText(action)}</Text>
+      {answer === null ? (
+        <View style={[S.row, { marginTop: 8 }]}>
+          <Btn small primary style={{ flex: 1 }} label={t('Do it')} onPress={() => onAnswer(true)} />
+          <Btn small style={{ flex: 1 }} label={t('No')} onPress={() => onAnswer(false)} />
+        </View>
+      ) : <Text style={[S.dim, { marginTop: 4 }]}>{answer === 'done' ? t('Done') : answer === 'no' ? t('Not done') : t(answer)}</Text>}
+    </View>
   );
 }
 
@@ -246,9 +287,11 @@ export default function Ai() {
     const t0 = Date.now();
     let reply: ChatMessage;
     try {
-      const text = await askAi(cfg, apiMessages(systemPrompt(LANG, about), summary, thread));
-      logNote(`AI ${cfg.model}: answer of ${text.length} characters in ${Date.now() - t0} ms`);
-      reply = { role: 'assistant', text, at: Date.now() };
+      const names = [...Object.entries(SPORT_NAMES).filter(([k]) => Number(k) < 250 || Number(k) >= 1000).map(([, n]) => n), ...(data.customSports ?? []).map((c) => c.name)];
+      const raw = await askAi(cfg, apiMessages(systemPrompt(LANG, about, actionsPrompt(names, new Date())), summary, thread));
+      logNote(`AI ${cfg.model}: answer of ${raw.length} characters in ${Date.now() - t0} ms`);
+      const { text, actions } = parseActions(raw, data.customSports);
+      reply = { role: 'assistant', text, at: Date.now(), ...(actions.length ? { actions, answers: actions.map(() => null) } : {}) };
     } catch (e) {
       logNote(`AI ${cfg.model}: ${e instanceof Error ? e.message : String(e)} after ${Date.now() - t0} ms`);
       reply = { role: 'assistant', text: '', error: friendly(e), at: Date.now() };
@@ -257,6 +300,24 @@ export default function Ai() {
     setMessages(next);
     void saveChat(next);
     setBusy(false);
+  };
+  /** The owner's answer to a proposal of message `i`: carried out (or why not), or declined. */
+  const answer = (i: number, k: number, yes: boolean) => {
+    const m = messages[i];
+    const a = m.actions?.[k];
+    if (!a) return;
+    let result: string = 'no';
+    if (yes) {
+      if (a.kind === 'remember') {
+        const next = { ...about, notes: [...(about.notes ?? []), a.text] };
+        setAbout(next);
+        void saveAbout(next);
+        result = 'done';
+      } else result = applyAiAction(a) ?? 'done';
+    }
+    const updated = messages.map((x, j) => (j === i ? { ...x, answers: (x.answers ?? x.actions!.map(() => null)).map((v, n) => (n === k ? result : v)) } : x));
+    setMessages(updated);
+    void saveChat(updated);
   };
   const send = (text: string, prompt?: string) => {
     if (busy || !text.trim()) return;
@@ -323,7 +384,8 @@ export default function Ai() {
               </View>
             ) : (
               <View key={i} style={bubble.ai}>
-                <Markdown text={m.text} />
+                {m.text ? <Markdown text={m.text} /> : null}
+                {m.actions?.map((a, k) => <Proposal key={k} action={a} answer={m.answers?.[k] ?? null} onAnswer={(yes) => answer(i, k, yes)} />)}
                 {i === messages.length - 1 ? <Text style={[S.dim, { fontSize: 11, marginTop: 8 }]}>{t('Written by an AI model from your data. It can be wrong and is no medical advice.')}</Text> : null}
               </View>
             )

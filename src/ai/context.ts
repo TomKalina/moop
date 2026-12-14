@@ -27,7 +27,7 @@ const daysHeld = (data: Pick<Data, 'days'>, today: string) => {
 };
 
 /** The instructions for the model: what it is, what it must not do, the language to answer in. */
-export type About = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach' };
+export type About = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach'; notes?: string[] };
 
 const STYLE: Record<About['style'], string> = {
   short: '',
@@ -43,11 +43,16 @@ export function aboutLines(a: About | null | undefined): string {
     a.health.trim() ? `Health and limits: ${a.health.trim()}` : '',
     a.routine.trim() ? `Their routine: ${a.routine.trim()}` : '',
   ].filter(Boolean);
-  return [lines.length ? `What the owner wrote about themselves:\n${lines.join('\n')}` : '', STYLE[a.style] ?? ''].filter(Boolean).join('\n');
+  const notes = (a.notes ?? []).filter((n) => n.trim());
+  return [
+    lines.length ? `What the owner wrote about themselves:\n${lines.join('\n')}` : '',
+    notes.length ? `Notes the owner saved for you:\n${notes.map((n) => `- ${n}`).join('\n')}` : '',
+    STYLE[a.style] ?? '',
+  ].filter(Boolean).join('\n');
 }
 
-export function systemPrompt(lang: string, about?: About | null): string {
-  const extra = aboutLines(about);
+export function systemPrompt(lang: string, about?: About | null, actions?: string): string {
+  const extra = [aboutLines(about), actions ?? ''].filter(Boolean).join('\n\n');
   return [
     'You are a calm, practical coach inside MOOP, an app that reads a screenless fitness band (MoYoung / WOWME Vital).',
     'You get a summary of the owner\'s data. Base every statement on it; say so when the data is too thin.',
@@ -100,7 +105,8 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
       lines.push(`Workouts in the last ${days} days:`);
       for (const w of workouts) {
         const how = w.detected ? ', recognised by the band' : w.fromHeartRate ? ', named by the owner from raised heart rate' : '';
-        lines.push(`- ${dayKey(w.start)} ${sportName(w.type, data.customSports).toLowerCase()} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}${how}`);
+        const at = new Date(w.start);
+        lines.push(`- ${dayKey(w.start)} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} ${sportName(w.type, data.customSports).toLowerCase()} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}${how}`);
       }
     }
   }

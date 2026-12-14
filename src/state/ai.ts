@@ -32,7 +32,7 @@ export const saveChat = (messages: ChatMessage[]) => AsyncStorage.setItem(CHAT, 
 export const clearChat = () => AsyncStorage.removeItem(CHAT).catch(() => {});
 
 /** What the owner tells the assistant about themselves; sent with every question, kept on this device. */
-export type AiAbout = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach' };
+export type AiAbout = { goal: string; health: string; routine: string; style: 'short' | 'detailed' | 'coach'; notes?: string[] };
 const ABOUT = 'moop-ai-about';
 export const emptyAbout = (): AiAbout => ({ goal: '', health: '', routine: '', style: 'short' });
 export async function loadAbout(): Promise<AiAbout> {

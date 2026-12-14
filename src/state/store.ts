@@ -13,6 +13,7 @@ import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
+import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
 import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.ts';
 import type { Workout } from '../data/model.ts';
 import { markLogged, toggleHabit } from '../data/habits.ts';
@@ -537,6 +538,37 @@ export const toggleFavouriteSport = (type: number) => update((d) => ({ ...d, spo
 export const setEffortRules = (rules: { reserve: number; minutes: number }) => update((d) => ({ ...d, effortRules: rules }));
 /** Adds a workout by hand (`old` null) or changes one: its sport, and for one added by hand or named, its times. */
 export const saveWorkout = (old: Workout | null, type: number, start: number, end: number) => update((d) => saveManualWorkout(d, old, type, start, end));
+/**
+ * Carries out a change the AI assistant proposed and the owner confirmed (ai/actions.ts). Null when done, else why not (an
+ * English text to translate).
+ */
+export function applyAiAction(a: AiAction): string | null {
+  const at = actionStart(a as { date: string; start: string });
+  const near = (w: Workout) => Math.abs(w.start - at) < 3 * 60_000;
+  if (a.kind === 'add') {
+    const end = at + a.minutes * 60_000;
+    if (!Number.isFinite(at) || a.minutes < 5 || a.minutes > 600) return 'The proposal has no valid time.';
+    if (end > Date.now()) return 'The workout cannot end in the future.';
+    let type = a.type ?? resolveSport(a.sport, state.data.customSports);
+    if (type === null) { update((d) => addCustomSport(d, a.sport)); type = resolveSport(a.sport, state.data.customSports); }
+    if (type === null) return 'The proposal has no valid sport.';
+    const kind = type;
+    update((d) => saveManualWorkout(d, null, kind, at, end));
+    return null;
+  }
+  if (a.kind === 'sport' || a.kind === 'delete') {
+    const w = state.data.workouts.find(near);
+    if (!w) return 'No workout starts then.';
+    if (a.kind === 'delete') { update((d) => removeEntry(d, 'workout', w.start)); return null; }
+    let type = a.type ?? resolveSport(a.sport, state.data.customSports);
+    if (type === null) { update((d) => addCustomSport(d, a.sport)); type = resolveSport(a.sport, state.data.customSports); }
+    if (type === null) return 'The proposal has no valid sport.';
+    const kind = type;
+    update((d) => setWorkoutSport(d, w.start, kind));
+    return null;
+  }
+  return null;
+}
 export const setSportIcon = (type: number, icon: string) => update((d) => ({ ...d, sportIcons: { ...d.sportIcons, [String(type)]: icon } }));
 export const addOwnSport = (name: string) => update((d) => addCustomSport(d, name));
 export const hideSport = (type: number) => update((d) => removeSport(d, type));

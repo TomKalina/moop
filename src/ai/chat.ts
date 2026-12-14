@@ -1,5 +1,6 @@
 // The AI assistant as a conversation: the messages the owner sees, what is sent for them, and the questions it suggests from the
 // owner's own data. Pure, so the tests run it under node.
+import type { AiAction } from './actions.ts';
 import { habitEffects } from '../data/habits.ts';
 import { addDays, type Data } from '../data/model.ts';
 import { recoveryOf, scoreOfDay, sleepGoalHours, sleepOf, stageMinutes } from '../data/scores.ts';
@@ -10,7 +11,11 @@ import { insights } from '../data/trends.ts';
  * One message. `text` is what the screen shows (for a report its name, "Report of today"); `prompt`, when set, is what is sent
  * instead. An answer that failed keeps the error to show in its place.
  */
-export type ChatMessage = { role: 'user' | 'assistant'; text: string; prompt?: string; at: number; error?: string };
+export type ChatMessage = {
+  role: 'user' | 'assistant'; text: string; prompt?: string; at: number; error?: string;
+  /** Changes an answer proposes (ai/actions.ts), and what the owner did with each: done, declined, or why it failed. */
+  actions?: AiAction[]; answers?: ('done' | 'no' | string | null)[];
+};
 export type ApiMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
 /** How many earlier messages go with a new question: enough to follow up, little enough to stay cheap. */

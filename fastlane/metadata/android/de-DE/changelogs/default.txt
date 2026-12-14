@@ -1,6 +1,6 @@
 Neu in dieser Version:
-• Schlafwert mit MOOPs eigener Formel: Dauer, Effizienz, Tief- und REM-Schlaf, Wachzeit. Frühere Tage werden neu berechnet, die Zahlen ändern sich
-• „War das ein Training?“: erhöhter Puls ohne Training erscheint als Frage, z. B. „Hockey?“
-• Lieblingssportarten (Ich): werden bei der Auswahl zuerst angeboten
-• Zur Ruhe kommen: geführtes Atmen mit dem Armband
-• Die geteilte Übersicht zeigt nicht mehr die volle Adresse des Armbands; keine Cloud-Sicherung Ihrer Daten
+• Sportarten: CrossFit, MMA, Boxen, BJJ und eigene; Favoriten zuerst; ein Symbol für jede; ausblenden, was Sie nicht machen
+• Trainings: von Hand hinzufügen, Sportart oder Zeit nachträglich ändern
+• „War das ein Training?“ erkennt auch Trainings mit Pausen, Empfindlichkeit einstellbar
+• KI-Assistent im Menü: Sie wählen, was er bekommt; er schlägt Änderungen vor und merkt sich Notizen, Sie bestätigen
+• Erholung aus der nächtlichen HRV; Diagramme auf dem Handy repariert
