@@ -66,6 +66,7 @@ export default function Band() {
       ) : null}
       <View style={S.list}>
         <Item first disabled={!on} title={finding ? t('Stop finding') : t('Find the band')} sub={finding ? t('The band is vibrating') : t('The band starts to vibrate')} onPress={() => void find(!finding)} />
+        <Item disabled={!on} title="Happy Band" sub={t('Vibration rhythms: pulse, heartbeat, wave, rising')} onPress={() => router.push('/happy')} />
         <Item title={t('Alarms')} sub={b.alarms ? t('{n} on', { n: b.alarms.filter((a) => a.on).length }) : t('read from the band')} onPress={() => router.push('/alarms')} />
         <Item title={t('Band settings')} sub={t('Heart rate alert, move reminder, vibration, measuring')} onPress={() => router.push('/band-settings')} />
         <Item title={t('Survey of functions')} sub={t('What this band answers, hidden functions included')} onPress={() => router.push('/probe')} />

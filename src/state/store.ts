@@ -549,6 +549,14 @@ export async function find(on: boolean) {
   await act((b) => b.tell(cmd.find(on)));
 }
 
+/** The band's buzzing on or off at a strength (1–3), for the vibration rhythms; false without a connected band. */
+export async function vibe(on: boolean, level?: number): Promise<boolean> {
+  if (!band?.connected) return false;
+  if (level !== undefined) await band.tell(cmd.setVibration(level)).catch(() => {});
+  await band.tell(cmd.find(on)).catch(() => {});
+  return true;
+}
+
 export const power = (what: 'restart' | 'shutdown' | 'reset') => act((b) => b.tell(cmd[what]()));
 
 /** One notification type to the band's light or motor (no text): for trying it out, a web page sees no phone notifications. */
