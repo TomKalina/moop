@@ -1,6 +1,5 @@
 Nowości w tej wersji:
-• Obciążenie dnia i zapotrzebowanie na sen tej nocy
-• Dziennik nawyków: zobacz, co wiąże się z Twoim snem
-• Asystent AI w formie czatu, z sekcją „O mnie”
-• Dwa widżety, podsumowanie tygodnia, kolory z Twojej tapety
-• Wartości pod palcem na każdym wykresie, spokojniejsza synchronizacja
+• Wynik snu według własnego wzoru MOOP: długość, wydajność, sen głęboki i REM, czuwanie. Wcześniejsze dni też są przeliczane, więc liczby się zmienią
+• „Czy to był trening?”: podwyższone tętno bez treningu pojawia się jako pytanie, np. „Hokej?”
+• Uspokój się: prowadzone oddychanie z opaską
+• Udostępniany przegląd nie pokazuje już pełnego adresu opaski; brak kopii w chmurze

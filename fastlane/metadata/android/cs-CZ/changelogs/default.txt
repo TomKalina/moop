@@ -1,6 +1,5 @@
 Novinky v této verzi:
-• Zátěž dne a potřeba spánku na dnešní noc
-• Deník návyků: co souvisí s vaším spánkem
-• AI asistent jako chat, se sekcí „O mně“
-• Dva widgety, týdenní souhrn, barvy podle tapety
-• Hodnoty pod prstem na každém grafu, plynulejší synchronizace
+• Skóre spánku podle vlastního vzorce MOOP: délka, efektivita, hluboký a REM spánek, bdění. Přepočítají se i dřívější dny, čísla se proto změní
+• „Bylo to cvičení?“: zvýšený tep bez cvičení se objeví jako otázka, např. „Hokej?“
+• Zklidnit se: řízené dýchání s náramkem
+• Sdílený přehled už neukazuje celou adresu náramku; data se nezálohují do cloudu

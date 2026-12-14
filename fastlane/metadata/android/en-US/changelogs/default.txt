@@ -1,6 +1,5 @@
 New in this version:
-• Strain of the day and tonight's sleep need
-• Habit journal: see what goes with your sleep
-• AI assistant as a chat, with an "About me" section
-• Two widgets, weekly summary, colours from your wallpaper
-• Values under your finger on every chart, calmer sync
+• Sleep score with MOOP's own formula: length, efficiency, deep and REM sleep, time awake. Earlier days are recalculated too, so the numbers change
+• "Was it a workout?": a raised heart rate without a workout comes up as a question, e.g. "Hockey?"
+• Calm down: guided breathing with the band
+• The shared survey no longer shows your band's full address; no cloud backup of your data

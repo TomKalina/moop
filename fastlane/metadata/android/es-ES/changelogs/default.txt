@@ -1,6 +1,5 @@
 Novedades de esta versión:
-• Esfuerzo del día y sueño que necesitas esta noche
-• Diario de hábitos: mira qué se relaciona con tu sueño
-• Asistente de IA en forma de chat, con una sección «Sobre mí»
-• Dos widgets, resumen semanal, colores de tu fondo de pantalla
-• Valores bajo el dedo en todos los gráficos, sincronización más tranquila
+• Puntuación del sueño con la fórmula propia de MOOP: duración, eficiencia, sueño profundo y REM, tiempo despierto. Los días anteriores se recalculan, así que los números cambian
+• «¿Fue un entrenamiento?»: un pulso alto sin entrenamiento aparece como pregunta, p. ej. «¿Hockey?»
+• Calmarse: respiración guiada con la pulsera
+• El resumen compartido ya no muestra la dirección completa de la pulsera; sin copia en la nube
