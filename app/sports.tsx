@@ -9,13 +9,14 @@ import { CUSTOM_FROM } from '@/src/data/sportNames';
 import { addOwnSport, hideSport, setEffortRules, setSportIcon, showSport, toggleFavouriteSport, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Icon, type IconName } from '@/src/ui/icons';
-import { allSports, Btn, Card, Item, pickableSports, Screen, Seg, sport, sportIconName } from '@/src/ui/kit';
+import { allSports, Btn, Card, Item, pickableSports, Screen, Seg, sport, sportIconName, useOwnSports, useSportIcons } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const Mark = ({ on }: { on: boolean }) => <Text style={{ color: on ? C.text : C.faint, fontSize: 18, minWidth: 18, textAlign: 'center' }}>{on ? '✓' : '+'}</Text>;
 
 /** The icons to pick from, in a sheet over the list. */
 function IconSheet({ type, close }: { type: number | null; close: () => void }) {
+  const icons = useSportIcons();
   return (
     <Modal visible={type !== null} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={close} accessibilityLabel={t('Close')} />
@@ -23,7 +24,7 @@ function IconSheet({ type, close }: { type: number | null; close: () => void }) 
         <Text style={[S.h2, { marginBottom: 10 }]}>{type !== null ? t('Icon for {sport}', { sport: sport(type) }) : ''}</Text>
         <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {type !== null ? SPORT_ICONS.map((icon) => {
-            const on = sportIconName(type) === `sport_${icon}`;
+            const on = sportIconName(type, icons) === `sport_${icon}`;
             return (
               <Pressable key={icon} accessibilityRole="button" accessibilityLabel={icon} accessibilityState={{ selected: on }} onPress={() => { setSportIcon(type, icon); close(); }}
                 style={[S.btn, { width: 54, height: 54, paddingHorizontal: 0 }, on && S.btnPrimary]}>
@@ -39,12 +40,13 @@ function IconSheet({ type, close }: { type: number | null; close: () => void }) 
 
 /** A sport's row: its icon (tap to change), tap for favourite, × to take it off the lists. */
 function Row({ type, first, favourite, pickIcon }: { type: number; first: boolean; favourite: boolean; pickIcon: (type: number) => void }) {
+  const icons = useSportIcons();
   return (
     <Item first={first} title={sport(type)} sub={type >= CUSTOM_FROM ? t('Your own sport') : undefined} onPress={() => toggleFavouriteSport(type)}
       right={
         <View style={[S.row, { gap: 14 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Icon for {sport}', { sport: sport(type) })} hitSlop={8} onPress={() => pickIcon(type)}>
-            <Icon name={sportIconName(type)} size={22} color={C.text} />
+            <Icon name={sportIconName(type, icons)} size={22} color={C.text} />
           </Pressable>
           <Mark on={favourite} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Remove {sport} from the list', { sport: sport(type) })} hitSlop={10} onPress={() => hideSport(type)}>
@@ -57,14 +59,13 @@ function Row({ type, first, favourite, pickIcon }: { type: number; first: boolea
 
 export default function Sports() {
   const favourites = useApp((s) => s.data.sports) ?? [];
-  const hidden = useApp((s) => s.data.hiddenSports) ?? [];
-  useApp((s) => s.data.customSports);
+  const own = useOwnSports();
+  const hidden = own.hiddenSports ?? [];
   const [name, setName] = useState('');
   const [iconFor, setIconFor] = useState<number | null>(null);
-  useApp((s) => s.data.sportIcons);
   const shownFavourites = favourites.filter((x) => !hidden.includes(x));
-  const rest = pickableSports().filter((x) => !favourites.includes(x));
-  const gone = allSports().filter((x) => hidden.includes(x)).sort((a, b) => sport(a).localeCompare(sport(b)));
+  const rest = pickableSports(own).filter((x) => !favourites.includes(x));
+  const gone = allSports(own).filter((x) => hidden.includes(x)).sort((a, b) => sport(a).localeCompare(sport(b)));
   const add = () => { if (name.trim()) { addOwnSport(name); setName(''); } };
   const rules = useApp((s) => s.data.effortRules) ?? DEFAULT_RULES;
   // the limit for today's resting heart rate, to show what a setting means in beats per minute

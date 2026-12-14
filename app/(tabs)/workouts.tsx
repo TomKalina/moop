@@ -8,7 +8,7 @@ import { stats } from '@/src/data/scores';
 import { t } from '@/src/ui/i18n';
 import { sportsFirst } from '@/src/data/model';
 import { bandKind } from '@/src/data/sportNames';
-import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, sportIconName, startable, useTick } from '@/src/ui/kit';
+import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, sportIconName, startable, useOwnSports, useSportIcons, useTick } from '@/src/ui/kit';
 import { S } from '@/src/ui/theme';
 
 const DEFAULT_TYPES = [0, 1, 2, 8, 12, 13, 18, 65];
@@ -46,10 +46,10 @@ export default function Workouts() {
   const favourites = useApp((s) => s.data.sports);
   // phone-GPS workouts (30–34) are not offered: this app records no route; nor are the kinds the band lists without a known
   // name ("Sport no. 22" says nothing). A workout of such a kind recorded on the band keeps its number.
-  const kinds = (types?.length ? types : DEFAULT_TYPES).filter((x) => (x < 30 || x > 34) && knownSport(x)).slice(0, 24);
-  useApp((s) => s.data.customSports);
-  useApp((s) => s.data.sportIcons);
-  const options = startable(kinds);
+  const kinds = (types?.length ? types : DEFAULT_TYPES).filter((x) => (x < 30 || x > 34) && knownSport(x));
+  const own = useOwnSports();
+  const icons = useSportIcons();
+  const options = startable(kinds, own);
   const [picked, setType] = useState<number | null>(null);
   const type = picked ?? sportsFirst(favourites, DEFAULT_TYPES, options)[0] ?? 1;
   const low = battery !== undefined && battery <= 5;
@@ -71,7 +71,7 @@ export default function Workouts() {
       </View>
       {workouts.length ? (
         <View style={S.list}>
-          {[...workouts].reverse().map((w, i) => <Item key={w.start} first={i === 0} icon={sportIconName(w.type)} title={sport(w.type)} sub={`${dateTime(w.start)} · ${Math.round(w.seconds / 60)} min · ${num(w.kcal)} kcal`} onPress={() => router.push({ pathname: '/workout/[start]', params: { start: String(w.start) } })} />)}
+          {[...workouts].reverse().map((w, i) => <Item key={w.start} first={i === 0} icon={sportIconName(w.type, icons)} title={sport(w.type)} sub={`${dateTime(w.start)} · ${Math.round(w.seconds / 60)} min · ${num(w.kcal)} kcal`} onPress={() => router.push({ pathname: '/workout/[start]', params: { start: String(w.start) } })} />)}
         </View>
       ) : <Text style={S.dim}>{t('No workout yet. Records are read from the band.')}</Text>}
     </Screen>

@@ -8,7 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { connectAny, dismiss, getState, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey, sportsFirst } from '../data/model.ts';
-import { bandKind, CUSTOM_FROM, SPORT_NAMES } from '../data/sportNames.ts';
+import { bandKind, CUSTOM_FROM, type CustomSport, SPORT_NAMES } from '../data/sportNames.ts';
 import { sportIcon } from '../data/sportIcons.ts';
 import { LOCALE, t } from './i18n.ts';
 import { barHidden } from './barState.ts';
@@ -260,15 +260,19 @@ export function useTick(ms: number, on = true) {
 
 const SPORT = SPORT_NAMES;
 export const knownSport = (type: number) => type in SPORT;
+type OwnSports = { customSports?: CustomSport[]; hiddenSports?: number[] };
+/**
+ * The owner's own and hidden sports, for the lists below. A screen passes them in from this hook rather than the lists reading
+ * the store, so the React Compiler sees them and redraws when they change.
+ */
+export const useOwnSports = (): OwnSports => ({ customSports: useApp((s) => s.data.customSports), hiddenSports: useApp((s) => s.data.hiddenSports) });
 /** Every sport there is to pick, the hidden ones too: the band's kinds (its own guesses left out), MOOP's, the owner's own. */
-export const allSports = () => [...Object.keys(SPORT).map(Number).filter((n) => n < 250 || (n >= 1000 && n < CUSTOM_FROM)), ...(getState().data.customSports ?? []).map((c) => c.id)];
+export const allSports = (own: OwnSports) => [...Object.keys(SPORT).map(Number).filter((n) => n < 250 || (n >= 1000 && n < CUSTOM_FROM)), ...(own.customSports ?? []).map((c) => c.id)];
 /** The sports an owner can pick, sorted by name: all of them but the ones they hid. */
-export const pickableSports = () => {
-  const hidden = getState().data.hiddenSports ?? [];
-  return allSports().filter((n) => !hidden.includes(n)).sort((a, b) => sport(a).localeCompare(sport(b)));
-};
+export const pickableSports = (own: OwnSports) =>
+  allSports(own).filter((n) => !(own.hiddenSports ?? []).includes(n)).sort((a, b) => sport(a).localeCompare(sport(b)));
 /** What can be started on a band that knows `kinds`: those kinds, and MOOP's and the owner's sports whose stand-in it knows. */
-export const startable = (kinds: readonly number[]) => [...kinds, ...allSports().filter((n) => n >= 1000 && kinds.includes(bandKind(n)))];
+export const startable = (kinds: readonly number[], own: OwnSports) => [...kinds, ...allSports(own).filter((n) => n >= 1000 && kinds.includes(bandKind(n)))];
 
 /**
  * Picking a sport: the owner's favourites as buttons (or `fallback` while there are none), every other sport under "More sports",
@@ -276,17 +280,17 @@ export const startable = (kinds: readonly number[]) => [...kinds, ...allSports()
  */
 export function SportPicker({ value, onChange, favourites, fallback, allowed }: { value: number | undefined; onChange: (type: number) => void; favourites: readonly number[] | undefined; fallback: readonly number[]; allowed?: readonly number[] }) {
   const preferred = sportsFirst(favourites, fallback, allowed);
-  const hidden = useApp((s) => s.data.hiddenSports) ?? [];
-  useApp((s) => s.data.customSports);
-  useApp((s) => s.data.sportIcons);
-  const others = (allowed ? [...allowed].filter((x) => !hidden.includes(x)).sort((a, b) => sport(a).localeCompare(sport(b))) : pickableSports()).filter((x) => !preferred.includes(x));
+  const own = useOwnSports();
+  const hidden = own.hiddenSports ?? [];
+  const icons = useSportIcons();
+  const others = (allowed ? [...allowed].filter((x) => !hidden.includes(x)).sort((a, b) => sport(a).localeCompare(sport(b))) : pickableSports(own)).filter((x) => !preferred.includes(x));
   // a select only for more than three others; a few more are buttons like the favourites
   const first = others.length > 3 ? preferred : [...preferred, ...others];
   const rest = others.length > 3 ? others : [];
   return (
     <>
       <View style={[S.row, { flexWrap: 'wrap' }]}>
-        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} leading={sportIconName(type)} onPress={() => { tick(); onChange(type); }} />)}
+        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} leading={sportIconName(type, icons)} onPress={() => { tick(); onChange(type); }} />)}
       </View>
       {rest.length ? (
         <View style={{ marginTop: 8 }}>
@@ -300,8 +304,12 @@ export function SportPicker({ value, onChange, favourites, fallback, allowed }: 
     </>
   );
 }
-/** A sport's icon as an icon name, with the owner's choice. */
-export const sportIconName = (type: number): IconName => `sport_${sportIcon(type, getState().data.sportIcons)}` as IconName;
+/**
+ * A sport's icon as an icon name, with the owner's choices `icons` (data.sportIcons). A screen passes them from useSportIcons(),
+ * so that it redraws when one changes: the React Compiler keeps what a screen drew until something it reads changes.
+ */
+export const sportIconName = (type: number, icons: Record<string, string> | undefined): IconName => `sport_${sportIcon(type, icons)}` as IconName;
+export const useSportIcons = () => useApp((s) => s.data.sportIcons);
 export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : getState().data.customSports?.find((c) => c.id === type)?.name ?? t('Sport no. {n}', { n: type }));
 
 /**
