@@ -279,7 +279,8 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   await extras;
   await waitFor(() => !healthBusy(), 60_000);
   await flushSave();
-  if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
+  // with notifications going to the band (state/forward) the connection stays: the band would not buzz otherwise
+  if (AppState.currentState !== 'active' && !keepConnected) { wanted = false; band?.disconnect(); }
   return 'read';
 }
 
@@ -513,6 +514,16 @@ export const deleteAlarm = (id: number) =>
 /** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
 /** Deletes a wrong night or workout for good (model.ts removeEntry). */
+/** True while notifications go to the band: the background read leaves the connection open. */
+let keepConnected = false;
+export const setKeepConnected = (on: boolean) => { keepConnected = on; if (on) wanted = true; };
+let dropped = 0;
+/** Buzzes the band in the pattern of a message kind (notify/forward.ts); dropped and counted when no band is connected. */
+export async function buzz(kind: number) {
+  if (!band?.connected) { dropped++; if (dropped === 1 || dropped % 20 === 0) note(`notification not sent, band not connected (${dropped})`); if (wanted && device && state.conn === 'off') void connectDevice(device, true); return; }
+  await band.tell(cmd.message(kind)).catch(() => {});
+}
+
 export const deleteEntry = (kind: 'sleep' | 'workout', start: number) => update((d) => removeEntry(d, kind, start));
 export const logNoHabits = (key: string) => update((d) => markLogged(d, key));
 
