@@ -14,7 +14,9 @@
   kept only on the device and is sent with every question, as *What is sent* shows; Delete removes it.
 - **Leaves only when you say so.** *Me → Export all data* hands a JSON text to the system share sheet (phone) or the clipboard
   (browser). *Survey of functions* and *Communication log* can be shared the same way; they contain what your band answered,
-  not your identity. On the web the survey does not show the band's Bluetooth address (the browser hides it).
+  not your identity. The shared survey cuts the band's Bluetooth address to its maker's part and leaves out the band's system
+  id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
+  cannot see the address at all (the browser hides it).
 - **Health Connect (Android, off by default).** With *Me → Health Connect* on, MOOP writes the last 7 days (steps, distance,
   energy, heart rate, HRV, blood oxygen, skin temperature, sleep, workouts) to Health Connect after each read of the band.
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
@@ -28,6 +30,8 @@
   nothing.
 - **Backup.** *Me → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
   and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
+  Android's automatic app backup to the Google account is turned off for MOOP (from the release after 0.5.15), so the data does not go to the
+  cloud that way either.
 - **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
 

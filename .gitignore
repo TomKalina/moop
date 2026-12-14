@@ -8,3 +8,6 @@ fastlane/report.xml
 fastlane/README.md
 *.aab
 *.apk
+
+# Local only: audit notes, the unabridged protocol analysis, the backup of the history before the 2026-12-14 rewrite
+/private

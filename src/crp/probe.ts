@@ -187,7 +187,19 @@ export function probeResult(probe: Probe, reply: Uint8Array | null): ProbeResult
   return { id: probe.id, answered: true, text: words, hex: toHex(p) };
 }
 
-/** The survey as plain text, for sending to the developers. */
+/** Rows of the Device Information service that name this one band (the address in the system id, the serial number). */
+const PERSONAL = new Set(['dis/2a23', 'dis/2a25']);
+
+/** An identity row as the shared report shows it: the address cut to the maker's part, the band's own numbers left out. */
+function shared(r: ProbeResult): string {
+  if (r.id === 'mac' && r.answered) return `${r.text.slice(0, 8)}:xx:xx:xx`;
+  return PERSONAL.has(r.id) ? 'left out (it names this one band)' : r.text;
+}
+
+/**
+ * The survey as plain text, for sending to the developers. It is meant for a public issue, so the band's address is cut to its
+ * maker's part and the numbers of this one band are left out; the screen still shows them in full.
+ */
 export function probeReport(results: readonly ProbeResult[]): string {
   const by = new Map(results.map((r) => [r.id, r]));
   let section = '';
@@ -195,7 +207,7 @@ export function probeReport(results: readonly ProbeResult[]): string {
   const identity = results.filter((r) => r.id === 'mac' || r.id.startsWith('dis/'));
   if (identity.length) {
     lines.push(`## ${IDENTITY}`);
-    for (const r of identity) lines.push(`${r.answered ? '+' : '-'} ${identityName(r.id)}: ${r.text}`);
+    for (const r of identity) lines.push(`${r.answered ? '+' : '-'} ${identityName(r.id)}: ${shared(r)}`);
   }
   for (const pr of PROBES) {
     const r = by.get(pr.id);

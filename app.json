@@ -11,6 +11,7 @@
     "android": {
       "predictiveBackGestureEnabled": true,
       "package": "cz.kaln.moop",
+      "allowBackup": false,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",

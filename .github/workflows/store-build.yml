@@ -45,9 +45,9 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx --yes eas-cli@latest build --local --platform android --profile production --non-interactive --output "$RUNNER_TEMP/moop.aab"
+          npx --yes eas-cli@28.3.1 build --local --platform android --profile production --non-interactive --output "$RUNNER_TEMP/moop.aab"
           ls -la "$RUNNER_TEMP/moop.aab"
-          npx --yes eas-cli@latest build:version:get --platform android --profile production --non-interactive | tee -a "$GITHUB_STEP_SUMMARY"
+          npx --yes eas-cli@28.3.1 build:version:get --platform android --profile production --non-interactive | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: moop-aab

@@ -57,7 +57,10 @@ test('the address from the system id (MAC with FF FE in the middle, in either or
   assert.equal(macFromSystemId(Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8])), null);
   const rows = identityResults({ '2a23': Uint8Array.from([0x7e, 0x42, 0x10, 0xfe, 0xff, 0x5f, 0x3a, 0xc2]), '2a29': Uint8Array.from([0x4d, 0x4f, 0x59]) });
   assert.deepEqual(rows.map((r) => [r.id, r.text]), [['mac', 'C2:3A:5F:10:42:7E'], ['dis/2a23', '7e4210feff5f3ac2'], ['dis/2a29', 'MOY']]);
-  assert.match(probeReport(rows), /^## Bluetooth identity\n\+ MAC address: C2:3A:5F:10:42:7E/);
+  const report = probeReport(rows);
+  assert.match(report, /^## Bluetooth identity\n\+ MAC address: C2:3A:5F:xx:xx:xx\n/);
+  assert.match(report, /System ID: left out/);
+  assert.ok(!report.includes('10:42:7E') && !report.includes('7e4210'), 'the shared report does not name the band');
   assert.equal(identityResults({})[0].answered, false);
 });
 
