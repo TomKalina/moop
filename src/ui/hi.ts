@@ -685,4 +685,7 @@ export const hi: Record<string, string> = {
   "None yet.": "अभी कोई नहीं।",
   "All sports": "सभी खेल",
   "The band cannot record: {list}. Such a workout still counts when you name it under \"Was it a workout?\" on Today.": "बैंड यह रिकॉर्ड नहीं कर सकता: {list}। ऐसा वर्कआउट फिर भी गिना जाता है जब आप उसे आज पर \"क्या यह वर्कआउट था?\" में नाम देते हैं।",
+  "Copy heart rate of 7 days": "7 दिनों की हृदय गति कॉपी करें",
+  "Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.": "कॉपी हो गया: पिछले 7 दिनों की हर 5 मिनट की हृदय गति, कदम, नींद और वर्कआउट, टेक्स्ट के रूप में जहाँ चाहें पेस्ट करने के लिए। नाम और बैंड का पता नहीं।",
+  "Copying failed.": "कॉपी नहीं हो सका।",
 };

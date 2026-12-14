@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { effortWorkout, findEfforts, guessSport, ownSports } from './efforts.ts';
+import { effortWorkout, findEfforts, guessSport, heartRateText, ownSports } from './efforts.ts';
 import { addDays, dayStart, emptyData } from './model.ts';
 import { strainOf } from './strain.ts';
 
@@ -119,4 +119,22 @@ test('a named effort becomes a workout with its own readings, and the strain cou
   d.workouts = [w];
   assert.deepEqual(findEfforts(d, KEY, LATE), []);
   assert.deepEqual(strainOf(d, KEY).zoneMinutes, before.zoneMinutes);
+});
+
+test('the copied text: a day\'s readings packed, its workouts, sleep, answers and what is asked about', () => {
+  const d = base();
+  day(d, KEY, (i) => (i < 2 ? 0 : hockeyHr(i)), (i) => (i === 36 ? 900 : 0));
+  d.workouts = [{ ...workout(at(KEY, 7, 30), 20, 252), detected: true }];
+  d.sleep = [{ start: at(KEY, 0, 30), end: at(KEY, 6, 30), stages: '', nap: false }];
+  d.band.timing.hr = 5;
+  const text = heartRateText(d, KEY, LATE, { version: '0.5.18', sport: (x) => `sport ${x}` }, 2);
+  const lines = text.split('\n');
+  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 111 bpm · measuring every 5/);
+  assert.ok(text.includes(`## ${addDays(KEY, -1)}\nno data`));
+  assert.ok(text.includes('hr: _2,70,70,'));
+  assert.ok(text.includes('steps: _36,900,_11'));
+  assert.ok(text.includes('workouts: 07:30–07:50 sport 252 (band detected)'));
+  assert.ok(text.includes('sleep: 00:30–06:30'));
+  assert.ok(text.includes('asked about: 18:00–19:15 avg 140 max 140'));
+  assert.ok(!/[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}/.test(text), 'no band address');
 });

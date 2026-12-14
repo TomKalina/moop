@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { setStringAsync } from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
@@ -7,6 +8,8 @@ import { healthAvailable, healthName, openHealthSettings } from '@/src/health/co
 import { setTheme, useThemeChoice } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
 import { daysCsv } from '@/src/data/csv';
+import { heartRateText } from '@/src/data/efforts';
+import { dayKey } from '@/src/data/model';
 import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
 import { notifyAvailable, setBedtime, setMorning, setStressReminder, setWeekly, useNotify } from '@/src/state/notify';
@@ -170,6 +173,9 @@ export default function Me() {
         <Btn label={t('Export for Excel (CSV)')} onPress={() => void exportCsv(data)} />
         <Btn style={{ marginTop: 10 }} label={t('Save a backup')} onPress={() => void backup(demo, setNote)} />
         <Btn style={{ marginTop: 10 }} label={t('Restore from a backup')} onPress={() => void restore(setNote)} />
+        <Btn style={{ marginTop: 10 }} label={t('Copy heart rate of 7 days')} onPress={() => void setStringAsync(heartRateText(data, dayKey(Date.now()), Date.now(), { version: VERSION, sport }))
+          .then(() => setNote(t('Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.')))
+          .catch(() => setNote(t('Copying failed.')))} />
         {note ? <Text style={[S.dim, { marginTop: 8 }]}>{note}</Text> : null}
         <View style={{ height: 1, backgroundColor: C.line, marginTop: 18, marginBottom: 8 }} />
         {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>

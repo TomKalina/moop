@@ -685,4 +685,7 @@ export const pl: Record<string, string> = {
   "None yet.": "Jeszcze żadnych.",
   "All sports": "Wszystkie sporty",
   "The band cannot record: {list}. Such a workout still counts when you name it under \"Was it a workout?\" on Today.": "Opaska nie nagra: {list}. Taki trening i tak się liczy, gdy nazwiesz go w „Czy to był trening?” na ekranie Dziś.",
+  "Copy heart rate of 7 days": "Kopiuj tętno z 7 dni",
+  "Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.": "Skopiowano: tętno co 5 minut, kroki, sen i treningi z ostatnich 7 dni jako tekst do wklejenia, gdzie chcesz. Bez imienia i bez adresu opaski.",
+  "Copying failed.": "Kopiowanie nie powiodło się.",
 };

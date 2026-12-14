@@ -685,4 +685,7 @@ export const cs: Record<string, string> = {
   "None yet.": "Zatím žádné.",
   "All sports": "Všechny sporty",
   "The band cannot record: {list}. Such a workout still counts when you name it under \"Was it a workout?\" on Today.": "Náramek neumí nahrát: {list}. Takové cvičení se přesto započítá, když ho pojmenujete v kartičce „Bylo to cvičení?“ na obrazovce Dnes.",
+  "Copy heart rate of 7 days": "Zkopírovat tep za 7 dní",
+  "Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.": "Zkopírováno: tep po 5 minutách, kroky, spánek a cvičení za posledních 7 dní jako text, který můžete vložit, kam chcete. Bez jména a bez adresy náramku.",
+  "Copying failed.": "Kopírování se nepovedlo.",
 };

@@ -1,7 +1,7 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
-import { type Data, dayStart, type Workout } from './model.ts';
+import { addDays, type Data, dayStart, type Workout } from './model.ts';
 import { hrZones } from './scores.ts';
 
 const SLOT = 300_000;
@@ -113,4 +113,47 @@ export function effortWorkout(data: Pick<Data, 'days' | 'profile'>, e: Effort, t
     steps: e.steps, distanceM: 0, kcal: e.kcal, goalType: 0xff, goalValue: 0,
     hr, zones: hrZones(hr, key ? ageOn(data, key) : 35), avgHr: e.avgHr, fromHeartRate: true,
   };
+}
+
+const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** Readings as text, a run of empty ones as `_n`: 288 heart rates fit in about a line. */
+const packed = (values: readonly number[]) => {
+  const out: string[] = [];
+  let empty = 0;
+  for (const v of values) {
+    if (v > 0) { if (empty) out.push(`_${empty}`); empty = 0; out.push(String(Math.round(v))); } else empty++;
+  }
+  if (empty) out.push(`_${empty}`);
+  return out.join(',');
+};
+
+/**
+ * The last `days` days of heart rate, steps, sleep and workouts as plain text, for the owner to paste where they like (to have
+ * the effort rules checked against real days). No name, no band address, nothing the band did not measure.
+ */
+export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band'>, today: string, now: number,
+  meta: { version: string; sport: (type: number) => string }, days = 7): string {
+  const age = ageOn(data, today);
+  const lines = [
+    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${Math.ceil(SHARE * (220 - age))} bpm · measuring every ${data.band.timing.hr ?? '?'} (band setting)`,
+    'hr: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
+  ];
+  for (let i = days - 1; i >= 0; i--) {
+    const key = addDays(today, -i);
+    const d = data.days[key];
+    const from = dayStart(key);
+    const to = from + 86_400_000;
+    lines.push('', `## ${key}`);
+    if (!d) { lines.push('no data'); continue; }
+    lines.push(`hr: ${packed(d.hr)}`, `steps: ${packed(d.steps)}`);
+    const ws = data.workouts.filter((w) => w.start < to && w.end > from);
+    lines.push(`workouts: ${ws.length ? ws.map((w) => `${hhmm(w.start)}–${hhmm(w.end)} ${meta.sport(w.type)} (${w.detected ? 'band detected' : w.fromHeartRate ? 'named from heart rate' : 'band workout'})`).join(' · ') : 'none'}`);
+    const sl = data.sleep.filter((x) => x.start < to && x.end > from);
+    lines.push(`sleep: ${sl.length ? sl.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}${x.nap ? ' nap' : ''}`).join(' · ') : 'none'}`);
+    const no = (data.dismissed ?? []).filter((x) => x.start < to && x.end > from);
+    if (no.length) lines.push(`answered "not a workout": ${no.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}`).join(' · ')}`);
+    const asked = findEfforts(data, key, now);
+    lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} avg ${e.avgHr} max ${e.maxHr}${e.guess !== null ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
+  }
+  return lines.join('\n');
 }
