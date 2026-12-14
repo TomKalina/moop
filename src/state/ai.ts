@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { ChatMessage } from '../ai/chat.ts';
+import { type AiShare, DEFAULT_SHARE } from '../ai/context.ts';
 import { type AiSettings, DEFAULT_BASE_URL, DEFAULT_MODEL } from '../ai/client.ts';
 import { getSecret, setSecret } from './secret';
 
@@ -38,3 +39,10 @@ export async function loadAbout(): Promise<AiAbout> {
   try { return { ...emptyAbout(), ...(JSON.parse((await AsyncStorage.getItem(ABOUT)) ?? '{}') as Partial<AiAbout>) }; } catch { return emptyAbout(); }
 }
 export const saveAbout = (a: AiAbout) => AsyncStorage.setItem(ABOUT, JSON.stringify(a)).catch(() => {});
+
+/** What the owner lets the assistant have (ai/context.ts); kept on this device. */
+const SHARE = 'moop-ai-share';
+export async function loadShare(): Promise<AiShare> {
+  try { return { ...DEFAULT_SHARE, ...(JSON.parse((await AsyncStorage.getItem(SHARE)) ?? '{}') as Partial<AiShare>) }; } catch { return DEFAULT_SHARE; }
+}
+export const saveShare = (s: AiShare) => AsyncStorage.setItem(SHARE, JSON.stringify(s)).catch(() => {});

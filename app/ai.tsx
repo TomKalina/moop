@@ -3,20 +3,20 @@
 // is sent" shows the exact data first. The conversation stays on this device.
 import { getStringAsync } from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
 import { apiMessages, type ChatMessage, REPORT_PROMPT, suggestions } from '@/src/ai/chat';
-import { aboutLines, dataSummary, systemPrompt } from '@/src/ai/context';
+import { aboutLines, ALL_SHARE, type AiShare, dataSummary, DEFAULT_SHARE, systemPrompt } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
-import { type AiAbout, clearChat, emptyAbout, forgetAiKey, loadAbout, loadAi, loadChat, saveAbout, saveAi, saveChat } from '@/src/state/ai';
+import { type AiAbout, clearChat, emptyAbout, forgetAiKey, loadAbout, loadAi, loadChat, loadShare, saveAbout, saveAi, saveChat, saveShare } from '@/src/state/ai';
 import { logNote } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
 import { Icon } from '@/src/ui/icons';
-import { Btn, Card, Item, Screen, Step } from '@/src/ui/kit';
+import { Btn, Card, Item, num, Screen, Seg, Step, Toggle } from '@/src/ui/kit';
 import { Markdown } from '@/src/ui/markdown';
 import { C, S } from '@/src/ui/theme';
 
@@ -153,9 +153,40 @@ function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =
   );
 }
 
+/** Characters above which a summary is large: about 25 000 tokens, sent again with every question. */
+const LARGE = 100_000;
+
+/** What the assistant gets: the parts, how many days, the band's own readings, or everything; with the size it makes. */
+function ShareCard({ share, setShare, size }: { share: AiShare; setShare: (s: AiShare) => void; size: number }) {
+  const set = (patch: Partial<AiShare>) => setShare({ ...share, ...patch });
+  const all = JSON.stringify(share) === JSON.stringify(ALL_SHARE);
+  return (
+    <Card>
+      <Text style={S.h2}>{t('What the assistant gets')}</Text>
+      <Text style={[S.dim, { marginBottom: 8 }]}>{t('Pick what is sent with each question. Never the band\'s name or address.')}</Text>
+      <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('Profile (sex, age, height, weight)')}</Text><Toggle label={t('Profile (sex, age, height, weight)')} value={share.profile} onChange={(profile) => set({ profile })} /></View>
+      <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('Daily goals')}</Text><Toggle label={t('Daily goals')} value={share.goals} onChange={(goals) => set({ goals })} /></View>
+      <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('MOOP\'s estimates (sleep need, habit journal, remarks)')}</Text><Toggle label={t('MOOP\'s estimates (sleep need, habit journal, remarks)')} value={share.estimates} onChange={(estimates) => set({ estimates })} /></View>
+      <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('Workouts')}</Text><Toggle label={t('Workouts')} value={share.workouts} onChange={(workouts) => set({ workouts })} /></View>
+      <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('Daily overview (sleep, resting heart rate, HRV, steps, temperature, strain)')}</Text>
+      <Seg label={t('Daily overview')} value={share.days} onChange={(days) => set({ days })}
+        options={[14, 30, 90, 0].map((n) => ({ value: n, label: n ? t('{n} days', { n }) : t('All days') }))} />
+      <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('The band\'s own readings (heart rate every 5 minutes, steps, sleep)')}</Text>
+      <Seg label={t('The band\'s own readings')} value={share.detail} onChange={(detail) => set({ detail })}
+        options={[0, 1, 7, 30, -1].map((n) => ({ value: n, label: n === 0 ? t('None') : n === -1 ? t('All days') : n === 1 ? t('Today') : t('{n} days', { n }) }))} />
+      <Text style={[S.dim, { marginTop: 10 }]}>{t('About {n} characters with each question.', { n: num(size) })}</Text>
+      {size > LARGE ? <Text style={[S.text, { color: C.warn, marginTop: 4 }]}>{t('That is a lot: it goes again with every question and follow-up. Free models may refuse it or read only a part; paid ones charge for all of it.')}</Text> : null}
+      <View style={[S.row, { marginTop: 10 }]}>
+        <Btn small primary={!all} style={{ flex: 1 }} disabled={all} label={t('Send everything')} onPress={() => setShare(ALL_SHARE)} />
+        <Btn small style={{ flex: 1 }} label={t('Back to the default')} onPress={() => setShare(DEFAULT_SHARE)} />
+      </View>
+    </Card>
+  );
+}
+
 /** Provider, key, model; what is sent; deleting the conversation or the key. A sheet over the conversation. */
-function Settings({ cfg, setCfg, summary, about, setAbout, open, close, cleared, removed }: {
-  cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; about: AiAbout; setAbout: (a: AiAbout) => void;
+function Settings({ cfg, setCfg, summary, about, setAbout, share, setShare, open, close, cleared, removed }: {
+  cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; about: AiAbout; setAbout: (a: AiAbout) => void; share: AiShare; setShare: (s: AiShare) => void;
   open: boolean; close: () => void; cleared: () => void; removed: () => void;
 }) {
   const [showSent, setShowSent] = useState(false);
@@ -167,6 +198,7 @@ function Settings({ cfg, setCfg, summary, about, setAbout, open, close, cleared,
           <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 10 }} />
           <View style={S.between}><Text style={S.h2}>{t('AI settings')}</Text><Btn small label={t('Close')} onPress={close} /></View>
           <AboutMe about={about} setAbout={setAbout} />
+          <ShareCard share={share} setShare={setShare} size={summary.length + aboutLines(about).length} />
           <Setup compact cfg={cfg} setCfg={setCfg} done={close} saveLabel={t('Save')} />
           <View style={S.list}>
             <Item first title={showSent ? t('Hide what is sent') : t('What is sent')} sub={t('The exact text the model gets with each question')} onPress={() => setShowSent(!showSent)} />
@@ -188,14 +220,16 @@ export default function Ai() {
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState<AiAbout>(emptyAbout());
+  const [share, setShareState] = useState<AiShare>(DEFAULT_SHARE);
+  const setShare = (s: AiShare) => { setShareState(s); void saveShare(s); };
   const scroll = useRef<ScrollViewInstance>(null);
   // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
   const params = useLocalSearchParams<{ task?: string; q?: string }>();
   const [started, setStarted] = useState(false);
-  useEffect(() => { void Promise.all([loadAi(), loadChat(), loadAbout()]).then(([s, chat, a]) => { setCfg(s); setMessages(chat); setAbout(a); }); }, []);
+  useEffect(() => { void Promise.all([loadAi(), loadChat(), loadAbout(), loadShare()]).then(([s, chat, a, sh]) => { setCfg(s); setMessages(chat); setAbout(a); setShareState(sh); }); }, []);
   useEffect(() => { if (params.q) setInput(params.q); }, [params.q]);
   const today = dayKey(Date.now());
-  const summary = dataSummary(data, today, Date.now());
+  const summary = useMemo(() => dataSummary(data, today, Date.now(), share), [data, today, share]);
   const ready = !!cfg?.apiKey;
 
   const ask = async (thread: ChatMessage[]) => {
@@ -256,7 +290,7 @@ export default function Ai() {
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled">
           {messages.length === 0 ? (
             <>
-              <View style={bubble.ai}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{t('I have your data of the last 14 days. What would you like to look at?')}</Text></View>
+              <View style={bubble.ai}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{share.days === 14 ? t('I have your data of the last 14 days. What would you like to look at?') : share.days > 0 ? t('I have your data of the last {n} days. What would you like to look at?', { n: share.days }) : t('I have all your data. What would you like to look at?')}</Text></View>
               {!about.goal && !about.health && !about.routine ? (
                 <Pressable onPress={() => setSettings(true)} accessibilityRole="button" style={[S.banner, { borderColor: C.line, backgroundColor: C.card2 }]}>
                   <Text style={S.text}>{t('Tell me about yourself')} ›</Text>
@@ -305,7 +339,7 @@ export default function Ai() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-      <Settings cfg={cfg} setCfg={setCfg} summary={summary} about={about} setAbout={setAbout} open={settings} close={() => setSettings(false)}
+      <Settings cfg={cfg} setCfg={setCfg} summary={summary} about={about} setAbout={setAbout} share={share} setShare={setShare} open={settings} close={() => setSettings(false)}
         cleared={() => { setMessages([]); setSettings(false); }} removed={() => { setCfg({ ...cfg, apiKey: '' }); setSettings(false); }} />
     </SafeAreaView>
   );

@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey, sportsFirst } from '../data/model.ts';
+import { SPORT_NAMES } from '../data/sportNames.ts';
 import { LOCALE, t } from './i18n.ts';
 import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
@@ -251,12 +252,7 @@ export function useTick(ms: number, on = true) {
   }, [ms, on]);
 }
 
-const SPORT: Record<number, string> = {
-  0: 'Walking', 1: 'Running', 2: 'Cycling', 3: 'Skipping', 4: 'Badminton', 5: 'Basketball', 6: 'Football', 7: 'Swimming', 8: 'Hiking', 9: 'Tennis', 12: 'Yoga',
-  13: 'Fitness', 14: 'Dancing', 16: 'Elliptical', 17: 'Indoor cycling', 18: 'Free training', 19: 'Rowing machine', 20: 'Trail running', 21: 'Skiing',
-  23: 'Dumbbells', 24: 'Sit-ups', 25: 'On foot', 26: 'Indoor walking', 27: 'Indoor running', 60: 'Core training', 62: 'Pilates', 64: 'Stretching', 65: 'Strength',
-  78: 'HIIT', 99: 'Volleyball', 101: 'Hockey', 102: 'Table tennis', 110: 'Ice skating', 251: 'Running (detected)', 252: 'Walking (detected)', 255: 'Activity (detected)',
-};
+const SPORT = SPORT_NAMES;
 export const knownSport = (type: number) => type in SPORT;
 /** The sports an owner can pick (the band's own guesses left out), sorted by name. */
 export const pickableSports = () => Object.keys(SPORT).map(Number).filter((n) => n < 250).sort((a, b) => sport(a).localeCompare(sport(b)));

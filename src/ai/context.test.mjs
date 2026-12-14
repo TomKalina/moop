@@ -33,3 +33,25 @@ test('what the owner wrote about themselves goes into the instructions', async (
   assert.match(p, /coach/);
   assert.doesNotMatch(systemPrompt('cs', { goal: '', health: '', routine: '', style: 'short' }), /wrote about themselves/);
 });
+
+test('the owner picks what goes in, up to everything', async () => {
+  const { ALL_SHARE, DEFAULT_SHARE } = await import('./context.ts');
+  const d = emptyData();
+  d.profile.birthYear = 1992;
+  for (const key of ['2026-11-01', '2026-12-12']) d.days[key] = { date: key, hr: Array(288).fill(0).map((_, i) => (i === 100 ? 140 : 0)), hrv: [], spo2: [], stress: [], temp: [], strength: [], steps: Array(48).fill(0), kcal: [], active: [] };
+  d.workouts = [{ start: Date.parse('2026-12-12T18:00:00'), end: Date.parse('2026-12-12T19:00:00'), seconds: 3600, type: 101, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [], fromHeartRate: true, avgHr: 140 }];
+  const base = dataSummary(d, '2026-12-12', NOW);
+  assert.equal(base, dataSummary(d, '2026-12-12', NOW, DEFAULT_SHARE));
+  assert.match(base, /- 2026-12-12 hockey 60 min, avg HR 140, named by the owner from raised heart rate/);
+  assert.doesNotMatch(base, /readings/);
+  const all = dataSummary(d, '2026-12-12', NOW, ALL_SHARE);
+  // from the first day held (1 Nov) to 12 Dec: 42 days in the table and in the readings
+  assert.match(all, /^Last 42 days/m);
+  assert.equal(all.split('\n').filter((l) => /^2026-\d\d-\d\d \|/.test(l)).length, 42);
+  assert.match(all, /## 2026-11-01\nhr: _100,140,_187/);
+  assert.match(all, /age \d+ · max \d+ · effort from/);
+  const bare = dataSummary(d, '2026-12-12', NOW, { profile: false, goals: false, days: 14, estimates: false, workouts: false, detail: 7 });
+  assert.match(bare, /profile not shared/);
+  assert.doesNotMatch(bare, /years|Daily goals|Sleep need|hockey|age \d|effort from/);
+  assert.match(bare, /## 2026-12-12\nhr: _100,140,_187/);
+});

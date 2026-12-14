@@ -6,9 +6,10 @@
   (AsyncStorage: app-private storage on the phone, the browser's storage for the page on the web).
 - **No network, unless you add an AI key.** MOOP has no server, no account, no telemetry and no update check. The one exception
   is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
-  any OpenAI-style API), and only when you tap a button, it sends a text summary of your last 14 days (profile without name,
+  any OpenAI-style API), and only when you tap a button, it sends a text summary, by default of your last 14 days (profile without name,
   daily sleep, resting heart rate, HRV, steps, skin temperature, workouts; no band name or address) to that provider. *What is
-  sent* shows the exact text first. The key stays in the phone's keystore. Remove the key and nothing is sent again.
+  sent* shows the exact text first. *AI settings → What the assistant gets* picks the parts: the profile, goals, estimates,
+  workouts, 14 to all days of the daily overview, and none to all days of the band's 5-minute readings (*Send everything*). The key stays in the phone's keystore. Remove the key and nothing is sent again.
   Follow-up questions send the last 10 messages of the conversation with them; the conversation itself is kept only on this
   device (AI settings → Delete the conversation). What you write under *About me* (goal, health and limits, routine) is also
   kept only on the device and is sent with every question, as *What is sent* shows; Delete removes it.

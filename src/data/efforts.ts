@@ -132,7 +132,8 @@ const packed = (values: readonly number[]) => {
  * the effort rules checked against real days). No name, no band address, nothing the band did not measure.
  */
 export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band'>, today: string, now: number,
-  meta: { version: string; sport: (type: number) => string }, days = 7): string {
+  meta: { version: string; sport: (type: number) => string; workouts?: boolean }, days = 7): string {
+  const withWorkouts = meta.workouts ?? true;
   const age = ageOn(data, today);
   const lines = [
     `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${Math.ceil(SHARE * (220 - age))} bpm · measuring every ${data.band.timing.hr ?? '?'} (band setting)`,
@@ -147,13 +148,13 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     if (!d) { lines.push('no data'); continue; }
     lines.push(`hr: ${packed(d.hr)}`, `steps: ${packed(d.steps)}`);
     const ws = data.workouts.filter((w) => w.start < to && w.end > from);
-    lines.push(`workouts: ${ws.length ? ws.map((w) => `${hhmm(w.start)}–${hhmm(w.end)} ${meta.sport(w.type)} (${w.detected ? 'band detected' : w.fromHeartRate ? 'named from heart rate' : 'band workout'})`).join(' · ') : 'none'}`);
+    if (withWorkouts) lines.push(`workouts: ${ws.length ? ws.map((w) => `${hhmm(w.start)}–${hhmm(w.end)} ${meta.sport(w.type)} (${w.detected ? 'band detected' : w.fromHeartRate ? 'named from heart rate' : 'band workout'})`).join(' · ') : 'none'}`);
     const sl = data.sleep.filter((x) => x.start < to && x.end > from);
     lines.push(`sleep: ${sl.length ? sl.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}${x.nap ? ' nap' : ''}`).join(' · ') : 'none'}`);
     const no = (data.dismissed ?? []).filter((x) => x.start < to && x.end > from);
     if (no.length) lines.push(`answered "not a workout": ${no.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}`).join(' · ')}`);
     const asked = findEfforts(data, key, now);
-    lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} avg ${e.avgHr} max ${e.maxHr}${e.guess !== null ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
+    lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} avg ${e.avgHr} max ${e.maxHr}${e.guess !== null && withWorkouts ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
   }
   return lines.join('\n');
 }
