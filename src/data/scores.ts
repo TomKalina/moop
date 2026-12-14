@@ -190,11 +190,15 @@ export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv:
  * earlier days; null until 3 such days exist. Our estimate, not the band's and not a medical assessment.
  */
 export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): Recovery | null {
+  // HRV of the night that ends on the day, from the readings during that sleep (the band files a day's HRV only once the day
+  // is over, so the morning's readings are often not there yet; the evening before is); the day's average without a night
   const dayVals = (k: string) => {
     const d = data.days[k];
     if (!d) return null;
     const s = summarize(data, d, key);
-    return s.hrv && s.restingHr ? { hrv: s.hrv.avg, resting: s.restingHr } : null;
+    const night = sleepOf(data, k).night;
+    const hrv = (night ? duringSleep(data, night, 'hrv') : null) ?? s.hrv?.avg ?? null;
+    return hrv && s.restingHr ? { hrv, resting: s.restingHr } : null;
   };
   const today = dayVals(key);
   if (!today) return null;
@@ -207,6 +211,20 @@ export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile
   const sleepPct = night ? Math.min(100, (stageMinutes(night).asleep / 480) * 100) : 85;
   const raw = 66 + (today.hrv / baseHrv - 1) * 120 - (today.resting - baseResting) * 4 + (sleepPct - 85) * 0.2;
   return { score: Math.max(1, Math.min(99, Math.round(raw))), hrv: today.hrv, restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting), baseDays: base.length };
+}
+
+/**
+ * Why a day has no recovery: `today` the day itself lacks HRV or a resting heart rate, `history` fewer than 3 earlier days have
+ * both; null when it has one.
+ */
+export function recoveryMissing(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): 'hrv' | 'resting' | 'history' | null {
+  if (recoveryOf(data, key)) return null;
+  const d = data.days[key];
+  const s = d ? summarize(data, d, key) : null;
+  const night = sleepOf(data, key).night;
+  if (!s?.hrv && !(night && duringSleep(data, night, 'hrv'))) return 'hrv';
+  if (!s?.restingHr) return 'resting';
+  return 'history';
 }
 
 /** Recovery bands as WHOOP has them: 67 and more good, 34–66 middle, 33 and less low. */

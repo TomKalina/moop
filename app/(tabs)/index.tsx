@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { dayKey } from '@/src/data/model';
-import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
+import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
@@ -17,6 +17,11 @@ import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
+const RECOVERY_MISSING = {
+  hrv: 'No recovery for this day: the band has no HRV reading for it yet. It measures HRV at the interval set under Band → Band settings.',
+  resting: 'No recovery for this day: there is no resting heart rate for it yet (it comes from the night\'s readings).',
+  history: 'Recovery shows once HRV and resting heart rate exist for at least 3 earlier days.',
+} as const;
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
 // the text under the number has to stay inside the innermost ring
@@ -101,7 +106,7 @@ export default function Today() {
           { label: t('Sleep'), value: 1, color: C.violet, text: score ? String(score.score) : '–' },
           { label: t('Activity'), value: 1, color: C.coral, text: `${Math.round((s.steps / Math.max(1, data.goals.steps)) * 100)} %` },
         ]} />
-        {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Recovery shows once HRV and resting heart rate exist for at least 3 earlier days.')}</Text> : null}
+        {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
       </Card>
 

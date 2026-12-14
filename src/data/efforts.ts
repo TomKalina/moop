@@ -1,14 +1,17 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
-import { addDays, type Data, dayStart, type Workout } from './model.ts';
+import { addDays, type Data, dayKey, dayStart, type Workout } from './model.ts';
 import { hrZones } from './scores.ts';
 
 const SLOT = 300_000;
-/** A reading counts as effort from this share of the maximum heart rate (220 − age) up. */
-const SHARE = 0.6;
-/** At least this many 5-minute readings (20 minutes), with gaps of one reading allowed. */
-const MIN_SLOTS = 4;
+/**
+ * A reading counts as effort from the resting heart rate plus this share of the reserve (maximum 220 − age minus resting): 40 %,
+ * the lower edge of moderate effort (Karvonen). For a resting 42 and a maximum 186 that is 100 bpm.
+ */
+export const DEFAULT_RULES = { reserve: 40, minutes: 30 };
+/** Half an hour of readings is judged together: a training of work and rest gives readings on both sides of the limit. */
+const WINDOW = 6;
 /** The band's own guesses (running, walking, activity) say nothing about what the owner does. */
 const DETECTED = new Set([251, 252, 255]);
 
@@ -17,38 +20,65 @@ export type Effort = { start: number; end: number; avgHr: number; maxHr: number;
 const ageOn = (data: Pick<Data, 'profile'>, key: string) => Number(key.slice(0, 4)) - data.profile.birthYear;
 const overlaps = (a: { start: number; end: number }, start: number, end: number) => a.start < end && a.end > start;
 
+/** The day's resting heart rate: the band's own, else the mean of its six lowest readings, else 60. */
+export function restingOf(d: Pick<Data['days'][string], 'hr' | 'restingHr'>): number {
+  if (d.restingHr) return d.restingHr;
+  const low = d.hr.filter((v) => v >= 30).sort((x, y) => x - y).slice(0, 6);
+  return low.length === 6 ? Math.round(low.reduce((n, v) => n + v, 0) / 6) : 60;
+}
+
+/** The heart rate from which a reading counts as effort on the day `key`. */
+export function effortLimit(data: Pick<Data, 'days' | 'profile' | 'effortRules'>, key: string): number {
+  const max = 220 - ageOn(data, key);
+  const d = data.days[key];
+  const rest = d ? restingOf(d) : 60;
+  return Math.round(rest + ((data.effortRules ?? DEFAULT_RULES).reserve / 100) * (max - rest));
+}
+
 /**
- * The unexplained efforts of the day `key`, oldest first. An effort still going on (its last reading within 15 minutes of `now`)
- * is left for later, and so is one the owner answered with "no" or whose workout they deleted.
+ * The unexplained efforts of the day `key`, oldest first: every half hour (six readings) whose mean is at the effort limit or
+ * above, with at least half of its readings there, outside workouts and sleep; overlapping half hours joined, the ends trimmed
+ * to a reading at the limit, at least 30 minutes long. An effort still going on (its last reading within 15 minutes of `now`) is
+ * left for later, and so is one the owner answered with "no" or whose workout they deleted.
  */
-export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed'>, key: string, now: number): Effort[] {
+export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'>, key: string, now: number): Effort[] {
   const d = data.days[key];
   if (!d) return [];
   const from = dayStart(key);
-  const limit = SHARE * (220 - ageOn(data, key));
-  const busy = (i: number) => {
+  const limit = effortLimit(data, key);
+  const busy = d.hr.map((_, i) => {
     const t = from + i * SLOT;
     return data.workouts.some((w) => overlaps(w, t, t + SLOT)) || data.sleep.some((s) => overlaps(s, t, t + SLOT));
-  };
-  const runs: [number, number][] = [];
-  let first = -1;
-  let last = -1;
-  for (let i = 0; i < d.hr.length; i++) {
-    const high = d.hr[i] >= limit && !busy(i);
-    if (high) {
-      if (first < 0 || i - last > 2) { if (first >= 0) runs.push([first, last]); first = i; }
-      last = i;
-    }
+  });
+  const marked = d.hr.map(() => false);
+  for (let i = 0; i + WINDOW <= d.hr.length; i++) {
+    const slots = Array.from({ length: WINDOW }, (_, k) => i + k);
+    if (slots.some((j) => busy[j])) continue;
+    const values = slots.map((j) => d.hr[j]).filter((v) => v > 0);
+    if (values.length < WINDOW - 2) continue;
+    const mean = values.reduce((n, v) => n + v, 0) / values.length;
+    if (mean >= limit && values.filter((v) => v >= limit).length * 2 >= values.length) for (const j of slots) marked[j] = true;
   }
-  if (first >= 0) runs.push([first, last]);
+  const runs: [number, number][] = [];
+  for (let i = 0; i < marked.length; i++) {
+    if (!marked[i]) continue;
+    let j = i;
+    while (j + 1 < marked.length && marked[j + 1]) j++;
+    // the ends at a reading at the limit
+    let a = i;
+    let b = j;
+    while (a < b && !(d.hr[a] >= limit)) a++;
+    while (b > a && !(d.hr[b] >= limit)) b--;
+    runs.push([a, b]);
+    i = j;
+  }
   const out: Effort[] = [];
   for (const [a, b] of runs) {
-    const values = d.hr.slice(a, b + 1).filter((v) => v >= limit);
-    if (values.length < MIN_SLOTS) continue;
     const start = from + a * SLOT;
     const end = from + (b + 1) * SLOT;
-    if (end > now - 15 * 60_000) continue;
+    if (end - start < (data.effortRules ?? DEFAULT_RULES).minutes * 60_000 || end > now - 15 * 60_000) continue;
     if (data.removed?.includes(start) || data.dismissed?.some((x) => overlaps(x, start, end))) continue;
+    const values = d.hr.slice(a, b + 1).filter((v) => v > 0);
     out.push({
       start, end,
       avgHr: Math.round(values.reduce((n, v) => n + v, 0) / values.length),
@@ -104,15 +134,47 @@ export function ownSports(workouts: readonly Workout[], now: number, count = 6):
 
 /** The workout an effort becomes once the owner says what it was: its heart rate readings, zones and steps. */
 export function effortWorkout(data: Pick<Data, 'days' | 'profile'>, e: Effort, type: number): Workout {
-  const key = Object.keys(data.days).find((k) => e.start >= dayStart(k) && e.start < dayStart(k) + 86_400_000);
-  const d = key ? data.days[key] : undefined;
-  const first = key ? Math.round((e.start - dayStart(key)) / SLOT) : 0;
-  const hr = d ? d.hr.slice(first, first + Math.round((e.end - e.start) / SLOT)) : [];
+  return { ...slotWorkout(data, type, e.start, e.end), fromHeartRate: true };
+}
+
+/**
+ * A workout made from the band's all-day readings between `start` and `end` (across midnight too): its 5-minute heart rates
+ * (0 where there was none), zones, average, and the steps and energy of the half-hours it covers. For one the owner adds or
+ * moves by hand, and for a named effort.
+ */
+export function slotWorkout(data: Pick<Data, 'days' | 'profile'>, type: number, start: number, end: number): Workout {
+  const hr: number[] = [];
+  let steps = 0;
+  let kcal = 0;
+  for (let key = dayKey(start); dayStart(key) < end; key = addDays(key, 1)) {
+    const d = data.days[key];
+    const from = dayStart(key);
+    const a = Math.max(start, from);
+    const b = Math.min(end, from + 86_400_000);
+    if (b <= a) continue;
+    for (let t = Math.floor((a - from) / SLOT); t * SLOT + from < b; t++) hr.push(d?.hr[t] ?? 0);
+    if (d) { steps += halfHourShare(d.steps, from, a, b); kcal += halfHourShare(d.kcal, from, a, b); }
+  }
+  const real = hr.filter((v) => v > 0);
   return {
-    start: e.start, end: e.end, seconds: Math.round((e.end - e.start) / 1000), type,
-    steps: e.steps, distanceM: 0, kcal: e.kcal, goalType: 0xff, goalValue: 0,
-    hr, zones: hrZones(hr, key ? ageOn(data, key) : 35), avgHr: e.avgHr, fromHeartRate: true,
+    start, end, seconds: Math.round((end - start) / 1000), type,
+    steps: Math.round(steps), distanceM: 0, kcal: Math.round(kcal), goalType: 0xff, goalValue: 0,
+    hr, zones: hrZones(real, ageOn(data, dayKey(start))), avgHr: real.length ? Math.round(real.reduce((n, v) => n + v, 0) / real.length) : null,
   };
+}
+
+/** Whether a record's times can be changed: not for one the band keeps, since the next reading would bring it back as it was. */
+export const timesEditable = (w: Workout) => !!(w.manual || w.fromHeartRate);
+
+/**
+ * A workout the owner added (`old` null) or moved: rebuilt from the readings of its new times. The old record goes; a band's own
+ * record keeps its times.
+ */
+export function saveManualWorkout(data: Data, old: Workout | null, type: number, start: number, end: number): Data {
+  if (old && !timesEditable(old)) return { ...data, workouts: data.workouts.map((w) => (w === old ? { ...w, type } : w)) };
+  const w: Workout = { ...slotWorkout(data, type, start, end), ...(old?.fromHeartRate ? { fromHeartRate: true } : { manual: true }) };
+  const rest = data.workouts.filter((x) => x !== old && x.start !== start);
+  return { ...data, workouts: [...rest, w].sort((a, b) => a.start - b.start) };
 }
 
 const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -131,13 +193,13 @@ const packed = (values: readonly number[]) => {
  * The last `days` days of heart rate, steps, sleep and workouts as plain text, for the owner to paste where they like (to have
  * the effort rules checked against real days). No name, no band address, nothing the band did not measure.
  */
-export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band'>, today: string, now: number,
+export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band' | 'effortRules'>, today: string, now: number,
   meta: { version: string; sport: (type: number) => string; workouts?: boolean }, days = 7): string {
   const withWorkouts = meta.workouts ?? true;
   const age = ageOn(data, today);
   const lines = [
-    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${Math.ceil(SHARE * (220 - age))} bpm · measuring every ${data.band.timing.hr ?? '?'} (band setting)`,
-    'hr: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
+    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${effortLimit(data, today)} bpm · measuring every ${data.band.timing.hr ?? '?'} (band setting)`,
+    'hr, hrv: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
   ];
   for (let i = days - 1; i >= 0; i--) {
     const key = addDays(today, -i);
@@ -146,7 +208,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const to = from + 86_400_000;
     lines.push('', `## ${key}`);
     if (!d) { lines.push('no data'); continue; }
-    lines.push(`hr: ${packed(d.hr)}`, `steps: ${packed(d.steps)}`);
+    lines.push(`hr: ${packed(d.hr)}`, `hrv: ${packed(d.hrv)}`, `steps: ${packed(d.steps)}`);
     const ws = data.workouts.filter((w) => w.start < to && w.end > from);
     if (withWorkouts) lines.push(`workouts: ${ws.length ? ws.map((w) => `${hhmm(w.start)}–${hhmm(w.end)} ${meta.sport(w.type)} (${w.detected ? 'band detected' : w.fromHeartRate ? 'named from heart rate' : 'band workout'})`).join(' · ') : 'none'}`);
     const sl = data.sleep.filter((x) => x.start < to && x.end > from);

@@ -150,8 +150,7 @@ export default function Me() {
       <View style={S.list}>
         <Item first title={t('Profile')} sub={`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`} onPress={() => router.push('/profile')} />
         <Item title={t('Daily goals')} sub={`${num(data.goals.steps)} ${t('steps')}, ${data.goals.kcal} kcal, ${data.goals.minutes} min`} onPress={() => router.push('/goals')} />
-        <Item title={t('Favourite sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Offered first when you pick a sport')} onPress={() => router.push('/sports')} />
-        <Item title={t('AI assistant')} sub={t('Your own key: OpenRouter and others')} onPress={() => router.push('/ai')} />
+        <Item title={t('Sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Favourites, your own sports, "Was it a workout?"')} onPress={() => router.push('/sports')} />
         <Item title={t('Calm down')} sub={t('Guided breathing with the band')} onPress={() => router.push('/relax')} />
         <Item title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />
         {/* to the web page, not to a payment: Google Play allows no other way of paying inside the app */}

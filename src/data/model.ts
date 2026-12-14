@@ -2,6 +2,7 @@
 // measurements, the workouts, and what is known of the band and its settings. Pure, so the tests run it under node.
 import type { Alarm, BandEvent, DetectedActivity, Goals, Reminder, TimingKind, Training } from '../crp/extra.ts';
 import type { SleepStage } from '../crp/protocol.ts';
+import { CUSTOM_FROM, type CustomSport } from './sportNames.ts';
 
 export type DayTotals = { steps: number; kcal: number; seconds: number; distance: number };
 
@@ -28,8 +29,11 @@ export type Sleep = { start: number; end: number; stages: string; nap: boolean; 
 
 export type Spot = { kind: 'hr' | 'hrv' | 'spo2' | 'stress' | 'temp' | 'bp'; at: number; value: number; value2?: number };
 
-/** `detected`: the band found it by itself; `fromHeartRate`: the owner named a stretch of raised heart rate (data/efforts.ts). */
-export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; fromHeartRate?: boolean; zones?: number[]; avgHr?: number | null };
+/**
+ * `detected`: the band found it by itself; `fromHeartRate`: the owner named a stretch of raised heart rate; `manual`: the owner
+ * added it by hand (both data/efforts.ts, from the all-day readings).
+ */
+export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; fromHeartRate?: boolean; manual?: boolean; zones?: number[]; avgHr?: number | null };
 
 export type Profile = { heightCm: number; weightKg: number; birthYear: number; male: boolean; strideCm: number };
 
@@ -101,6 +105,18 @@ export type Data = {
   relax?: RelaxSession[];
   /** The owner's favourite sports, in the order they picked them: offered first wherever a sport is chosen (app/sports.tsx). */
   sports?: number[];
+  /** Sports the owner made up (numbers from CUSTOM_FROM), and the ones they took off the lists (restorable). */
+  customSports?: CustomSport[];
+  hiddenSports?: number[];
+  /**
+   * Workouts started on the band as a stand-in kind (the band knows no CrossFit): when the band's record of that start comes in,
+   * it is filed under the sport the owner picked. Pruned after a month.
+   */
+  relabel?: { at: number; type: number }[];
+  /** How "Was it a workout?" finds an effort (data/efforts.ts): the share of the heart rate reserve in %, the shortest in minutes. */
+  effortRules?: { reserve: number; minutes: number };
+  /** The icon the owner picked for a sport, by its number (data/sportIcons.ts). */
+  sportIcons?: Record<string, string>;
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
   dismissed?: { start: number; end: number }[];
 };
@@ -220,9 +236,11 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
   return { ...data, days, sleep, spots, workouts, live, band };
 }
 
-/** A workout read from the band (or a detected activity) added once, by its start. */
+/** A workout read from the band (or a detected activity) added once, by its start; a stand-in kind gets the sport picked. */
 export function putWorkout(data: Data, w: Workout): Data {
   if (data.removed?.includes(w.start)) return data;
+  const r = !w.detected && !w.fromHeartRate ? data.relabel?.find((x) => Math.abs(x.at - w.start) < 5 * 60_000) : undefined;
+  if (r) { w = { ...w, type: r.type }; data = { ...data, relabel: data.relabel!.filter((x) => x !== r) }; }
   return { ...data, workouts: [...data.workouts.filter((x) => x.start !== w.start), w].sort((a, b) => a.start - b.start) };
 }
 
@@ -232,6 +250,30 @@ export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number
     steps: a.steps, distanceM: 0, kcal: a.kcal, goalType: 0xff, goalValue: 0, hr, detected: true, zones, avgHr: a.hr,
   };
 }
+
+/** Files a workout under another sport (a band's guess that was wrong, a stand-in kind). */
+export const setWorkoutSport = (data: Data, start: number, type: number): Data =>
+  ({ ...data, workouts: data.workouts.map((w) => (w.start === start ? { ...w, type } : w)) });
+
+/** A sport of the owner's own: a new number, the name trimmed; an existing name (any case) is not added twice. */
+export function addCustomSport(data: Data, name: string): Data {
+  const clean = name.trim().replace(/\s+/g, ' ').slice(0, 40);
+  const list = data.customSports ?? [];
+  if (!clean || list.some((c) => c.name.toLowerCase() === clean.toLowerCase())) return data;
+  const id = Math.max(CUSTOM_FROM - 1, ...list.map((c) => c.id)) + 1;
+  return { ...data, customSports: [...list, { id, name: clean }], sports: [...(data.sports ?? []), id] };
+}
+
+/**
+ * Takes a sport off the lists. One of the owner's own that no workout uses is deleted; any other is only hidden (records keep
+ * their name) and can come back.
+ */
+export function removeSport(data: Data, type: number): Data {
+  const sports = data.sports?.filter((x) => x !== type);
+  if (type >= CUSTOM_FROM && !data.workouts.some((w) => w.type === type)) return { ...data, sports, customSports: data.customSports?.filter((c) => c.id !== type) };
+  return { ...data, sports, hiddenSports: [...new Set([...(data.hiddenSports ?? []), type])] };
+}
+export const restoreSport = (data: Data, type: number): Data => ({ ...data, hiddenSports: data.hiddenSports?.filter((x) => x !== type) });
 
 /** Adds a sport to the favourites (at the end) or takes it out. */
 export const toggleSport = (sports: readonly number[] | undefined, type: number): number[] =>
@@ -268,6 +310,7 @@ export function prune(data: Data, now: number): Data {
   // a deleted entry is past the band's memory (about a week) after a month
   const removedFrom = now - 30 * 86_400_000;
   if (data.removed?.some((t) => t < removedFrom)) data = { ...data, removed: data.removed.filter((t) => t >= removedFrom) };
+  if (data.relabel?.some((x) => x.at < removedFrom)) data = { ...data, relabel: data.relabel.filter((x) => x.at >= removedFrom) };
   if (data.dismissed?.some((x) => x.end < removedFrom)) data = { ...data, dismissed: data.dismissed.filter((x) => x.end >= removedFrom) };
   if (!Object.keys(data.days).some((k) => k < oldest)) return data;
   return {

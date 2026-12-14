@@ -27,6 +27,10 @@ export function parseBackup(text: string, now: number): Data {
     goals: o.goals ? { ...base.goals, ...o.goals } : base.goals,
     managed: o.managed,
     sports: Array.isArray(o.sports) ? o.sports.filter((x) => typeof x === 'number') : undefined,
+    customSports: Array.isArray(o.customSports) ? o.customSports.filter((c) => typeof c?.id === 'number' && typeof c?.name === 'string') : undefined,
+    hiddenSports: Array.isArray(o.hiddenSports) ? o.hiddenSports.filter((x) => typeof x === 'number') : undefined,
+    sportIcons: o.sportIcons && typeof o.sportIcons === 'object' ? o.sportIcons : undefined,
+    effortRules: o.effortRules && typeof o.effortRules.reserve === 'number' && typeof o.effortRules.minutes === 'number' ? o.effortRules : undefined,
     schema: o.schema ?? 1,
   };
   return migrate(prune(data, now));
@@ -59,6 +63,11 @@ export function mergeBackup(current: Data, backup: Data): Data {
     managed: current.managed || backup.managed,
     removed,
     sports: current.sports?.length ? current.sports : backup.sports,
+    // the owner's own sports of both, by number (this phone's name wins); hidden on either side stays hidden
+    customSports: [...new Map([...(backup.customSports ?? []), ...(current.customSports ?? [])].map((c) => [c.id, c])).values()],
+    hiddenSports: [...new Set([...(backup.hiddenSports ?? []), ...(current.hiddenSports ?? [])])],
+    effortRules: current.effortRules ?? backup.effortRules,
+    sportIcons: { ...backup.sportIcons, ...current.sportIcons },
     relax: [...new Map([...(backup.relax ?? []), ...(current.relax ?? [])].map((r) => [r.at, r])).values()].sort((a, b) => a.at - b.at),
   };
 }

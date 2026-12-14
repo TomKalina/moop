@@ -2,8 +2,10 @@
 // keep the thread, the provider and model behind the gear. Nothing is sent until the owner sets a key and sends something; "What
 // is sent" shows the exact data first. The conversation stays on this device.
 import { getStringAsync } from 'expo-clipboard';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withTiming } from 'react-native-reanimated';
+import { barHidden } from '@/src/ui/barState';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -153,6 +155,9 @@ function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =
   );
 }
 
+/** Room for the floating menu under the question field (ui/tabbar.tsx). */
+const TAB_SPACE = 84;
+
 /** Characters above which a summary is large: about 25 000 tokens, sent again with every question. */
 const LARGE = 100_000;
 
@@ -221,6 +226,8 @@ export default function Ai() {
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState<AiAbout>(emptyAbout());
   const [share, setShareState] = useState<AiShare>(DEFAULT_SHARE);
+  // the chat does not scroll the menu away: bring it back when this tab opens
+  useFocusEffect(useCallback(() => { barHidden.value = withTiming(0, { duration: 200 }); }, []));
   const setShare = (s: AiShare) => { setShareState(s); void saveShare(s); };
   const scroll = useRef<ScrollViewInstance>(null);
   // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
@@ -267,10 +274,10 @@ export default function Ai() {
   // once, when the settings are loaded; `report` and the params are read at that moment
   }, [ready]);
 
-  if (!cfg) return <Screen title={t('AI assistant')} back>{null}</Screen>;
+  if (!cfg) return <Screen tabs title={t('AI assistant')}>{null}</Screen>;
   if (!ready) {
     return (
-      <Screen title={t('AI assistant')} back>
+      <Screen tabs title={t('AI assistant')}>
         <Card><Text style={S.dim}>{t('Optional. An AI service of your choice answers questions about your data. Set it up once below; nothing is sent until you tap a button.')}</Text></Card>
         <Setup cfg={cfg} setCfg={setCfg} done={() => void loadAi().then(setCfg)} />
       </Screen>
@@ -279,10 +286,10 @@ export default function Ai() {
 
   const offers = suggestions(data, today);
   return (
-    <SafeAreaView style={S.screen} edges={['top', 'left', 'right', 'bottom']}>
+    // a tab: the question field sits above the floating menu
+    <SafeAreaView style={[S.screen, { paddingBottom: TAB_SPACE }]} edges={['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[S.row, { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable>
           <Text style={[S.h1, { flex: 1 }]} accessibilityRole="header">{t('AI assistant')}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('AI settings')} onPress={() => setSettings(true)} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="settings" size={20} color={C.text} /></Pressable>
         </View>

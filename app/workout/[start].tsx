@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { timesEditable } from '@/src/data/efforts';
 import { deleteEntry, useApp } from '@/src/state/store';
 import { hrZones, stats } from '@/src/data/scores';
 import { Line, Shares } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
-import { Card, ConfirmDelete, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
+import { Btn, Card, ConfirmDelete, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 export default function Workout() {
@@ -15,7 +16,7 @@ export default function Workout() {
   if (!w) return <Screen title={t('Workouts')} back><Text style={S.dim}>{t('Record not found.')}</Text></Screen>;
   const st = stats(w.hr);
   // the band keeps one heart-rate value per 10 seconds of a workout; a detected activity has one a minute
-  const zones = w.zones ?? hrZones(w.hr, age, w.detected ? 1 : 1 / 6).map((v) => Math.round(v));
+  const zones = w.zones ?? hrZones(w.hr, age, w.detected ? 1 : w.manual || w.fromHeartRate ? 5 : 1 / 6).map((v) => Math.round(v));
   return (
     <Screen title={sport(w.type)} back>
       <Text style={S.dim}>{dateTime(w.start)} · {duration(w.seconds)}</Text>
@@ -30,6 +31,8 @@ export default function Workout() {
       {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
       {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
       {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
+      {w.manual ? <Text style={S.dim}>{t('Added by you; heart rate from the band\'s readings every 5 minutes.')}</Text> : null}
+      <Btn style={{ marginTop: 10 }} label={timesEditable(w) ? t('Change the workout') : t('Change the sport')} onPress={() => router.push({ pathname: '/workout-edit', params: { start: String(w.start) } })} />
       {w.fromHeartRate ? <Text style={S.dim}>{t('Named by you from a stretch of raised heart rate; the heart rate is the band\'s reading every 5 minutes.')}</Text> : null}
       <ConfirmDelete label={t('Delete this workout')} note={t('The workout is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')}
         onDelete={() => { deleteEntry('workout', w.start); router.back(); }} />

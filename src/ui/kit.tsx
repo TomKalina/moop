@@ -6,9 +6,10 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
+import { connectAny, dismiss, getState, sync, useApp } from '../state/store.ts';
 import { addDays, dayKey, sportsFirst } from '../data/model.ts';
-import { SPORT_NAMES } from '../data/sportNames.ts';
+import { bandKind, CUSTOM_FROM, SPORT_NAMES } from '../data/sportNames.ts';
+import { sportIcon } from '../data/sportIcons.ts';
 import { LOCALE, t } from './i18n.ts';
 import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
@@ -94,12 +95,16 @@ export function Kicker({ color, children, chevron }: { color?: string; children:
 }
 
 /** With `icon` the label is not shown but read out by screen readers. */
-export function Btn({ label, onPress, primary, danger, disabled, small, style, icon }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName }) {
+/** `icon`: an icon instead of the label (the label is read out); `leading`: an icon before the label. */
+export function Btn({ label, onPress, primary, danger, disabled, small, style, icon, leading }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName; leading?: IconName }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={icon ? label : undefined} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 36, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
       {icon ? <Icon name={icon} size={20} color={primary ? C.onPrimary : C.text} />
-        : <Text style={[S.btnText, primary && S.btnTextPrimary, danger && { color: C.danger }, small && { fontSize: 13 }]}>{label}</Text>}
+        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {leading ? <Icon name={leading} size={16} color={primary ? C.onPrimary : C.text} /> : null}
+            <Text style={[S.btnText, primary && S.btnTextPrimary, danger && { color: C.danger }, small && { fontSize: 13 }]}>{label}</Text>
+          </View>}
     </Pressable>
   );
 }
@@ -163,9 +168,10 @@ function Select<T extends string | number>({ value, options, onChange, label, pl
   );
 }
 
-export function Item({ title, sub, onPress, right, first, disabled }: { title: string; sub?: string; onPress?: () => void; right?: ReactNode; first?: boolean; disabled?: boolean }) {
+export function Item({ title, sub, onPress, right, first, disabled, icon }: { title: string; sub?: string; onPress?: () => void; right?: ReactNode; first?: boolean; disabled?: boolean; icon?: IconName }) {
   const body = (
     <>
+      {icon ? <View style={{ marginRight: 12 }}><Icon name={icon} size={22} color={C.dim} /></View> : null}
       <View style={{ flex: 1 }}><Text style={S.text}>{title}</Text>{sub ? <Text style={S.dim}>{sub}</Text> : null}</View>
       {right ?? (onPress ? <Icon name="next" size={18} color={C.faint} /> : null)}
     </>
@@ -254,20 +260,33 @@ export function useTick(ms: number, on = true) {
 
 const SPORT = SPORT_NAMES;
 export const knownSport = (type: number) => type in SPORT;
-/** The sports an owner can pick (the band's own guesses left out), sorted by name. */
-export const pickableSports = () => Object.keys(SPORT).map(Number).filter((n) => n < 250).sort((a, b) => sport(a).localeCompare(sport(b)));
+/** Every sport there is to pick, the hidden ones too: the band's kinds (its own guesses left out), MOOP's, the owner's own. */
+export const allSports = () => [...Object.keys(SPORT).map(Number).filter((n) => n < 250 || (n >= 1000 && n < CUSTOM_FROM)), ...(getState().data.customSports ?? []).map((c) => c.id)];
+/** The sports an owner can pick, sorted by name: all of them but the ones they hid. */
+export const pickableSports = () => {
+  const hidden = getState().data.hiddenSports ?? [];
+  return allSports().filter((n) => !hidden.includes(n)).sort((a, b) => sport(a).localeCompare(sport(b)));
+};
+/** What can be started on a band that knows `kinds`: those kinds, and MOOP's and the owner's sports whose stand-in it knows. */
+export const startable = (kinds: readonly number[]) => [...kinds, ...allSports().filter((n) => n >= 1000 && kinds.includes(bandKind(n)))];
 
 /**
  * Picking a sport: the owner's favourites as buttons (or `fallback` while there are none), every other sport under "More sports",
  * and the way to the favourites setting. `allowed` keeps both to what the band can record.
  */
 export function SportPicker({ value, onChange, favourites, fallback, allowed }: { value: number | undefined; onChange: (type: number) => void; favourites: readonly number[] | undefined; fallback: readonly number[]; allowed?: readonly number[] }) {
-  const first = sportsFirst(favourites, fallback, allowed);
-  const rest = (allowed ? [...allowed].sort((a, b) => sport(a).localeCompare(sport(b))) : pickableSports()).filter((x) => !first.includes(x));
+  const preferred = sportsFirst(favourites, fallback, allowed);
+  const hidden = useApp((s) => s.data.hiddenSports) ?? [];
+  useApp((s) => s.data.customSports);
+  useApp((s) => s.data.sportIcons);
+  const others = (allowed ? [...allowed].filter((x) => !hidden.includes(x)).sort((a, b) => sport(a).localeCompare(sport(b))) : pickableSports()).filter((x) => !preferred.includes(x));
+  // a select only for more than three others; a few more are buttons like the favourites
+  const first = others.length > 3 ? preferred : [...preferred, ...others];
+  const rest = others.length > 3 ? others : [];
   return (
     <>
       <View style={[S.row, { flexWrap: 'wrap' }]}>
-        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} onPress={() => { tick(); onChange(type); }} />)}
+        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} leading={sportIconName(type)} onPress={() => { tick(); onChange(type); }} />)}
       </View>
       {rest.length ? (
         <View style={{ marginTop: 8 }}>
@@ -281,7 +300,9 @@ export function SportPicker({ value, onChange, favourites, fallback, allowed }: 
     </>
   );
 }
-export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : t('Sport no. {n}', { n: type }));
+/** A sport's icon as an icon name, with the owner's choice. */
+export const sportIconName = (type: number): IconName => `sport_${sportIcon(type, getState().data.sportIcons)}` as IconName;
+export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : getState().data.customSports?.find((c) => c.id === type)?.name ?? t('Sport no. {n}', { n: type }));
 
 /**
  * A number that counts up to its value when it first shows and runs to a new value when it changes (0.8 s, easing out); shown

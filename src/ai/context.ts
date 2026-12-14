@@ -100,13 +100,13 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
       lines.push(`Workouts in the last ${days} days:`);
       for (const w of workouts) {
         const how = w.detected ? ', recognised by the band' : w.fromHeartRate ? ', named by the owner from raised heart rate' : '';
-        lines.push(`- ${dayKey(w.start)} ${sportName(w.type).toLowerCase()} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}${how}`);
+        lines.push(`- ${dayKey(w.start)} ${sportName(w.type, data.customSports).toLowerCase()} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}${how}`);
       }
     }
   }
   if (share.detail) {
     const n = share.detail > 0 ? share.detail : daysHeld(data, today);
-    lines.push('', 'The band\'s own readings:', heartRateText(data, today, now, { version: '', sport: (x) => sportName(x).toLowerCase(), workouts: share.workouts }, n).replace(/^MOOP  · /, '')
+    lines.push('', 'The band\'s own readings:', heartRateText(data, today, now, { version: '', sport: (x) => sportName(x, data.customSports).toLowerCase(), workouts: share.workouts }, n).replace(/^MOOP  · /, '')
       // the age (and the effort limit that follows from it) only when the profile is shared
       .replace(share.profile ? /$^/ : / · age \d+ · max \d+ · effort from \d+ bpm/, ''));
   }

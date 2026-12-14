@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { effortWorkout, findEfforts, guessSport, heartRateText, ownSports } from './efforts.ts';
+import { effortLimit, effortWorkout, findEfforts, guessSport, heartRateText, ownSports } from './efforts.ts';
 import { addDays, dayStart, emptyData } from './model.ts';
 import { strainOf } from './strain.ts';
 
@@ -36,19 +36,32 @@ test('a stretch of raised heart rate without a workout is found, with its averag
   assert.equal(e.guess, null);
 });
 
-test('short bursts, a dip of one reading, and readings under 60 % of the maximum', () => {
+test('half hours judged together: a training of work and rest counts, a short burst or a calm day does not', () => {
   const d = base();
-  // 15 minutes only: too short
+  // resting 70 here (six lowest readings), maximum 185: the limit is 70 + 0.4 × 115 = 116
+  day(d, KEY, () => 70);
+  assert.equal(effortLimit(d, KEY), 116);
+  d.days[KEY].restingHr = 45;
+  assert.equal(effortLimit(d, KEY), 101);
+  delete d.days[KEY].restingHr;
+  // 15 minutes at 150: a half hour around it averages 110, under the limit
   day(d, KEY, (i) => (i >= 100 && i < 103 ? 150 : 70));
   assert.deepEqual(findEfforts(d, KEY, LATE), []);
-  // 25 minutes with one missing reading in the middle: one effort
-  day(d, KEY, (i) => (i >= 100 && i < 106 && i !== 102 ? 150 : 70));
-  assert.equal(findEfforts(d, KEY, LATE).length, 1);
-  // a gap of two readings splits it into two short ones: none
-  day(d, KEY, (i) => ((i >= 100 && i < 103) || (i >= 105 && i < 108) ? 150 : 70));
+  // a CrossFit-like hour: work and rest, more than half the readings above the limit, the mean above it
+  const crossfit = [95, 142, 115, 87, 93, 111, 121, 71, 80, 103, 115, 116, 99, 104, 115, 113, 105, 95, 111, 137, 109, 116, 102, 98];
+  d.days[KEY] = undefined;
+  day(d, KEY, (i) => (i >= 216 && i < 240 ? crossfit[i - 216] : 65));
+  d.days[KEY].restingHr = 42;
+  const [e, ...rest] = findEfforts(d, KEY, LATE);
+  assert.equal(rest.length, 0);
+  assert.equal(e.start, at(KEY, 18, 5)); // the first reading at the limit (142) inside the first half hour that counts
+  assert.ok(e.end - e.start >= 90 * 60_000);
+  // the same readings 20 bpm lower: nothing
+  day(d, KEY, (i) => (i >= 216 && i < 240 ? crossfit[i - 216] - 20 : 65));
+  d.days[KEY].restingHr = 42;
   assert.deepEqual(findEfforts(d, KEY, LATE), []);
-  // 105 bpm is under 111 for a 35-year-old
-  day(d, KEY, (i) => (i >= 100 && i < 120 ? 105 : 70));
+  // 25 minutes of effort only: shorter than half an hour
+  day(d, KEY, (i) => (i >= 100 && i < 105 ? 150 : 70));
   assert.deepEqual(findEfforts(d, KEY, LATE), []);
 });
 
@@ -129,7 +142,7 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   d.band.timing.hr = 5;
   const text = heartRateText(d, KEY, LATE, { version: '0.5.18', sport: (x) => `sport ${x}` }, 2);
   const lines = text.split('\n');
-  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 111 bpm · measuring every 5/);
+  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 116 bpm · measuring every 5/);
   assert.ok(text.includes(`## ${addDays(KEY, -1)}\nno data`));
   assert.ok(text.includes('hr: _2,70,70,'));
   assert.ok(text.includes('steps: _36,900,_11'));
@@ -137,4 +150,48 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   assert.ok(text.includes('sleep: 00:30–06:30'));
   assert.ok(text.includes('asked about: 18:00–19:15 avg 140 max 140'));
   assert.ok(!/[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}/.test(text), 'no band address');
+});
+
+test('the owner sets how readily it asks', () => {
+  const d = base();
+  day(d, KEY, (i) => (i >= 216 && i < 222 ? 110 : 65));
+  d.days[KEY].restingHr = 45;
+  // middle: 45 + 0.4 × 140 = 101, but 30 minutes at 110 is just the shortest
+  assert.equal(effortLimit(d, KEY), 101);
+  assert.equal(findEfforts(d, KEY, LATE).length, 1);
+  d.effortRules = { reserve: 50, minutes: 30 };
+  assert.equal(effortLimit(d, KEY), 115);
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  d.effortRules = { reserve: 30, minutes: 45 };
+  assert.deepEqual(findEfforts(d, KEY, LATE), [], 'shorter than 45 minutes');
+});
+
+test('a workout added by hand takes the readings of its time, across midnight too; a band record keeps its times', async () => {
+  const { saveManualWorkout, slotWorkout, timesEditable } = await import('./efforts.ts');
+  const d = base();
+  const next = addDays(KEY, 1);
+  day(d, KEY, (i) => (i >= 282 ? 130 : 0), (i) => (i === 47 ? 600 : 0));
+  day(d, next, (i) => (i < 3 ? 120 : 0), (i) => (i === 0 ? 300 : 0));
+  // 23:30 to 00:15: six readings before midnight, three after
+  const w = slotWorkout(d, 1001, at(KEY, 23, 30), at(next, 0, 15));
+  assert.equal(w.hr.length, 9);
+  assert.equal(w.avgHr, 127);
+  assert.equal(w.steps, 600 + 150);
+  assert.equal(w.seconds, 45 * 60);
+  let e = saveManualWorkout(d, null, 1001, at(KEY, 23, 30), at(next, 0, 15));
+  const added = e.workouts[0];
+  assert.equal(added.manual, true);
+  assert.ok(timesEditable(added));
+  // moved by ten minutes: the old one goes
+  e = saveManualWorkout(e, added, 1002, at(KEY, 23, 40), at(next, 0, 15));
+  assert.equal(e.workouts.length, 1);
+  assert.equal(e.workouts[0].start, at(KEY, 23, 40));
+  assert.equal(e.workouts[0].type, 1002);
+  // a band record: only the sport changes
+  const band = { start: at(KEY, 8), end: at(KEY, 9), seconds: 3600, type: 1, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [100] };
+  e.workouts.push(band);
+  e = saveManualWorkout(e, band, 1004, at(KEY, 10), at(KEY, 11));
+  const kept = e.workouts.find((x) => x.type === 1004);
+  assert.equal(kept.start, at(KEY, 8));
+  assert.ok(!timesEditable(kept));
 });

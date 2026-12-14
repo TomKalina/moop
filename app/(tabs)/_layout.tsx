@@ -12,6 +12,7 @@ export default function TabsLayout() {
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg }, animation: 'shift' }}>
       <Tabs.Screen name="index" options={{ title: t('Today') }} />
       <Tabs.Screen name="workouts" options={{ title: t('Workouts') }} />
+      <Tabs.Screen name="ai" options={{ title: t('AI') }} />
       <Tabs.Screen name="band" options={{ title: t('Band') }} />
       <Tabs.Screen name="me" options={{ title: t('Me') }} />
     </Tabs>
