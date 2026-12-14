@@ -257,6 +257,8 @@ const SPORT: Record<number, string> = {
   78: 'HIIT', 99: 'Volleyball', 101: 'Hockey', 102: 'Table tennis', 110: 'Ice skating', 251: 'Running (detected)', 252: 'Walking (detected)', 255: 'Activity (detected)',
 };
 export const knownSport = (type: number) => type in SPORT;
+/** The sports an owner can pick (the band's own guesses left out), sorted by name. */
+export const pickableSports = () => Object.keys(SPORT).map(Number).filter((n) => n < 250).sort((a, b) => sport(a).localeCompare(sport(b)));
 export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : t('Sport no. {n}', { n: type }));
 
 /**

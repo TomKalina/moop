@@ -28,7 +28,8 @@ export type Sleep = { start: number; end: number; stages: string; nap: boolean; 
 
 export type Spot = { kind: 'hr' | 'hrv' | 'spo2' | 'stress' | 'temp' | 'bp'; at: number; value: number; value2?: number };
 
-export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; zones?: number[]; avgHr?: number | null };
+/** `detected`: the band found it by itself; `fromHeartRate`: the owner named a stretch of raised heart rate (data/efforts.ts). */
+export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; fromHeartRate?: boolean; zones?: number[]; avgHr?: number | null };
 
 export type Profile = { heightCm: number; weightKg: number; birthYear: number; male: boolean; strideCm: number };
 
@@ -98,6 +99,8 @@ export type Data = {
   removed?: number[];
   /** Guided breathing sessions (app/relax.tsx): when, which rhythm, how long, heart rate before and after when measured. */
   relax?: RelaxSession[];
+  /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
+  dismissed?: { start: number; end: number }[];
 };
 
 export type RelaxSession = { at: number; rhythm: string; seconds: number; hrBefore?: number; hrAfter?: number };
@@ -253,6 +256,7 @@ export function prune(data: Data, now: number): Data {
   // a deleted entry is past the band's memory (about a week) after a month
   const removedFrom = now - 30 * 86_400_000;
   if (data.removed?.some((t) => t < removedFrom)) data = { ...data, removed: data.removed.filter((t) => t >= removedFrom) };
+  if (data.dismissed?.some((x) => x.end < removedFrom)) data = { ...data, dismissed: data.dismissed.filter((x) => x.end >= removedFrom) };
   if (!Object.keys(data.days).some((k) => k < oldest)) return data;
   return {
     ...data,

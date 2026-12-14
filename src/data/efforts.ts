@@ -1,0 +1,116 @@
+// Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
+// itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
+// about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
+import { type Data, dayStart, type Workout } from './model.ts';
+import { hrZones } from './scores.ts';
+
+const SLOT = 300_000;
+/** A reading counts as effort from this share of the maximum heart rate (220 − age) up. */
+const SHARE = 0.6;
+/** At least this many 5-minute readings (20 minutes), with gaps of one reading allowed. */
+const MIN_SLOTS = 4;
+/** The band's own guesses (running, walking, activity) say nothing about what the owner does. */
+const DETECTED = new Set([251, 252, 255]);
+
+export type Effort = { start: number; end: number; avgHr: number; maxHr: number; steps: number; kcal: number; guess: number | null };
+
+const ageOn = (data: Pick<Data, 'profile'>, key: string) => Number(key.slice(0, 4)) - data.profile.birthYear;
+const overlaps = (a: { start: number; end: number }, start: number, end: number) => a.start < end && a.end > start;
+
+/**
+ * The unexplained efforts of the day `key`, oldest first. An effort still going on (its last reading within 15 minutes of `now`)
+ * is left for later, and so is one the owner answered with "no" or whose workout they deleted.
+ */
+export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed'>, key: string, now: number): Effort[] {
+  const d = data.days[key];
+  if (!d) return [];
+  const from = dayStart(key);
+  const limit = SHARE * (220 - ageOn(data, key));
+  const busy = (i: number) => {
+    const t = from + i * SLOT;
+    return data.workouts.some((w) => overlaps(w, t, t + SLOT)) || data.sleep.some((s) => overlaps(s, t, t + SLOT));
+  };
+  const runs: [number, number][] = [];
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < d.hr.length; i++) {
+    const high = d.hr[i] >= limit && !busy(i);
+    if (high) {
+      if (first < 0 || i - last > 2) { if (first >= 0) runs.push([first, last]); first = i; }
+      last = i;
+    }
+  }
+  if (first >= 0) runs.push([first, last]);
+  const out: Effort[] = [];
+  for (const [a, b] of runs) {
+    const values = d.hr.slice(a, b + 1).filter((v) => v >= limit);
+    if (values.length < MIN_SLOTS) continue;
+    const start = from + a * SLOT;
+    const end = from + (b + 1) * SLOT;
+    if (end > now - 15 * 60_000) continue;
+    if (data.removed?.includes(start) || data.dismissed?.some((x) => overlaps(x, start, end))) continue;
+    out.push({
+      start, end,
+      avgHr: Math.round(values.reduce((n, v) => n + v, 0) / values.length),
+      maxHr: Math.max(...values),
+      steps: Math.round(halfHourShare(d.steps, from, start, end)),
+      kcal: Math.round(halfHourShare(d.kcal, from, start, end)),
+      guess: guessSport(data.workouts, start),
+    });
+  }
+  return out;
+}
+
+/** A half-hourly value (steps, energy) of the half-hours an effort overlaps, each in the share of the half-hour it covers. */
+function halfHourShare(values: readonly number[], from: number, start: number, end: number): number {
+  let n = 0;
+  values.forEach((s, i) => {
+    const a = from + i * 1_800_000;
+    const cover = Math.min(end, a + 1_800_000) - Math.max(start, a);
+    if (s && cover > 0) n += (s * cover) / 1_800_000;
+  });
+  return n;
+}
+
+/** Minutes after midnight, local time. */
+const minuteOfDay = (t: number) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+
+/**
+ * What the owner most likely did at `start`, from their own workouts within 8 weeks before or after (a day is often answered
+ * later than the next one): the same weekday within 90 minutes of the time counts three times, any other day within 90 minutes
+ * once. Workouts of the same few hours do not count. Null when nothing comes near.
+ */
+export function guessSport(workouts: readonly Workout[], start: number): number | null {
+  const score = new Map<number, number>();
+  const day = new Date(start).getDay();
+  for (const w of workouts) {
+    const apart = Math.abs(start - w.start);
+    if (DETECTED.has(w.type) || apart < 6 * 3_600_000 || apart > 56 * 86_400_000) continue;
+    const gap = Math.abs(minuteOfDay(w.start) - minuteOfDay(start));
+    if (Math.min(gap, 1440 - gap) > 90) continue;
+    score.set(w.type, (score.get(w.type) ?? 0) + (new Date(w.start).getDay() === day ? 3 : 1));
+  }
+  let best: number | null = null;
+  for (const [type, s] of score) if (best === null || s > score.get(best)! || (s === score.get(best) && type < best)) best = type;
+  return best;
+}
+
+/** The owner's own sports, most used first (the band's guesses left out), for the choice "something else". */
+export function ownSports(workouts: readonly Workout[], now: number, count = 6): number[] {
+  const n = new Map<number, number>();
+  for (const w of workouts) if (!DETECTED.has(w.type) && now - w.start < 120 * 86_400_000) n.set(w.type, (n.get(w.type) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, count).map(([type]) => type);
+}
+
+/** The workout an effort becomes once the owner says what it was: its heart rate readings, zones and steps. */
+export function effortWorkout(data: Pick<Data, 'days' | 'profile'>, e: Effort, type: number): Workout {
+  const key = Object.keys(data.days).find((k) => e.start >= dayStart(k) && e.start < dayStart(k) + 86_400_000);
+  const d = key ? data.days[key] : undefined;
+  const first = key ? Math.round((e.start - dayStart(key)) / SLOT) : 0;
+  const hr = d ? d.hr.slice(first, first + Math.round((e.end - e.start) / SLOT)) : [];
+  return {
+    start: e.start, end: e.end, seconds: Math.round((e.end - e.start) / 1000), type,
+    steps: e.steps, distanceM: 0, kcal: e.kcal, goalType: 0xff, goalValue: 0,
+    hr, zones: hrZones(hr, key ? ageOn(data, key) : 35), avgHr: e.avgHr, fromHeartRate: true,
+  };
+}

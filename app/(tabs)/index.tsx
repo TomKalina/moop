@@ -12,7 +12,7 @@ import { halfHours, recoveryBand, recoveryOf, scoreOfDay, sleepOf, stageMinutes,
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, BatteryCard, JournalCard, RelaxCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
+import { AiCard, BatteryCard, EffortCard, JournalCard, RelaxCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
@@ -105,6 +105,7 @@ export default function Today() {
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
       </Card>
 
+      <EffortCard data={data} day={day} today={today} />
       <StrainCard data={data} day={day} today={today} />
 
       <Card onPress={go('/activity')} label={t('Activity')}>

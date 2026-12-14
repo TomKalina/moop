@@ -1,20 +1,21 @@
-// Cards of the Today screen that stand on their own: the day's strain with tonight's sleep need, the habit journal, the way to
-// the AI assistant, and a request for support.
+// Cards of the Today screen that stand on their own: the day's strain with tonight's sleep need, a question about raised heart
+// rate without a workout, the habit journal, the way to the AI assistant, and a request for support.
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Pressable, Text, View } from 'react-native';
 
+import { type Effort, findEfforts, ownSports } from '../data/efforts.ts';
 import { HABITS } from '../data/habits.ts';
-import type { Data } from '../data/model.ts';
+import { addDays, type Data } from '../data/model.ts';
 import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { logNoHabits, setHabit } from '../state/store.ts';
-import { tick } from './haptics.ts';
+import { confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
+import { success, tick } from './haptics.ts';
 import { LANG, t } from './i18n.ts';
-import { Btn, Card, hm, Kicker } from './kit.tsx';
+import { Btn, Card, clock, hm, Kicker, num, pickableSports, Seg, sport } from './kit.tsx';
 import { C, S } from './theme.ts';
 
 const STRAIN_TEXT: Record<StrainLevel, string> = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' };
@@ -46,6 +47,53 @@ export function StrainCard({ data, day, today }: { data: Data; day: string; toda
         </>
       ) : null}
       <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{t('Strain is MOOP\'s estimate from heart rate zones, workouts and steps.')}</Text>
+    </Card>
+  );
+}
+
+/** Sports offered first when the owner has none of their own yet. */
+const COMMON_SPORTS = [1, 2, 13, 65, 6, 101];
+/** Only the last week is asked about: older stretches are hard to remember. */
+const ASK_DAYS = 7;
+
+/**
+ * A stretch of raised heart rate that no workout explains (data/efforts.ts), as a question: "Hockey?" when the owner's own
+ * workouts suggest one, else "What was it?". The answer makes it a workout; "not a workout" keeps it from being asked again.
+ */
+export function EffortCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const efforts = useMemo(() => (day < addDays(today, -ASK_DAYS) ? [] : findEfforts(data, day, Date.now())), [data, day, today]);
+  const [picking, setPicking] = useState(false);
+  const e: Effort | undefined = efforts[efforts.length - 1];
+  useEffect(() => setPicking(false), [e?.start]);
+  if (!e) return null;
+  const own = ownSports(data.workouts, Date.now());
+  const offered = [...own, ...COMMON_SPORTS.filter((x) => !own.includes(x))].slice(0, 6);
+  const name = (type: number) => { success(); confirmEffort(e, type); };
+  const asking = e.guess === null || picking;
+  return (
+    <Card>
+      <Kicker color={C.coral}>{efforts.length > 1 ? t('Was it a workout? ({n} to answer)', { n: efforts.length }) : t('Was it a workout?')}</Kicker>
+      <Text style={S.text}>{t('{from}–{to}: heart rate {avg} on average, up to {max}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr, max: e.maxHr })}{e.steps >= 100 ? ` ${t('{n} steps.', { n: num(e.steps) })}` : ''}</Text>
+      {asking ? (
+        <>
+          <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{t('What was it?')}</Text>
+          <View style={[S.row, { flexWrap: 'wrap' }]}>
+            {offered.map((type) => <Btn key={type} small style={{ flexGrow: 1 }} label={sport(type)} onPress={() => name(type)} />)}
+          </View>
+          <Text style={[S.dim, { marginTop: 8, marginBottom: 4 }]}>{t('Another sport')}</Text>
+          <Seg value={undefined} label={t('Another sport')} options={pickableSports().map((type) => ({ value: type, label: sport(type) }))} onChange={name} />
+        </>
+      ) : (
+        <>
+          <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{`${sport(e.guess!)}?`}</Text>
+          <View style={[S.row, { flexWrap: 'wrap' }]}>
+            <Btn small primary style={{ flexGrow: 1 }} label={t('Yes')} onPress={() => name(e.guess!)} />
+            <Btn small style={{ flexGrow: 1 }} label={t('Something else')} onPress={() => { tick(); setPicking(true); }} />
+          </View>
+        </>
+      )}
+      <Btn small style={{ marginTop: 8 }} label={t('Not a workout')} onPress={() => { tick(); dismissEffort(e); }} />
+      <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{t('A raised heart rate can also be stress, heat or coffee, so MOOP asks instead of guessing.')}</Text>
     </Card>
   );
 }

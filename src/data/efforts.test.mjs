@@ -1,0 +1,122 @@
+// Run: node --test src/data/efforts.test.mjs
+process.env.TZ = 'Europe/Prague';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { effortWorkout, findEfforts, guessSport, ownSports } from './efforts.ts';
+import { addDays, dayStart, emptyData } from './model.ts';
+import { strainOf } from './strain.ts';
+
+const KEY = '2026-12-15'; // a Tuesday
+const LATE = dayStart(KEY) + 86_400_000 + 3_600_000;
+const slots = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const at = (key, h, m = 0) => dayStart(key) + (h * 60 + m) * 60_000;
+/** A 35-year-old (max 185 bpm, effort from 111): `hr(i)` per 5-minute slot, `steps(i)` per half-hour. */
+function day(data, key, hr, steps = () => 0, kcal = () => 0) {
+  data.days[key] = { date: key, hr: slots(288, hr), hrv: [], spo2: [], stress: [], temp: [], strength: [], steps: slots(48, steps), kcal: slots(48, kcal), active: [] };
+}
+const base = () => { const d = emptyData(); d.profile.birthYear = 1991; return d; };
+/** 18:00–19:15 (slots 216–230) at 140 bpm, the rest at 70. */
+const hockeyHr = (i) => (i >= 216 && i < 231 ? 140 : 70);
+const workout = (start, minutes, type) => ({ start, end: start + minutes * 60_000, seconds: minutes * 60, type, steps: 0, distanceM: 0, kcal: 0, goalType: 255, goalValue: 0, hr: [] });
+
+test('a stretch of raised heart rate without a workout is found, with its average, peak and steps', () => {
+  const d = base();
+  day(d, KEY, hockeyHr, (i) => (i === 36 ? 900 : i === 37 ? 300 : 0), (i) => (i >= 36 && i <= 38 ? 200 : 10));
+  const [e, ...rest] = findEfforts(d, KEY, LATE);
+  assert.equal(rest.length, 0);
+  assert.equal(e.start, at(KEY, 18));
+  assert.equal(e.end, at(KEY, 19, 15));
+  assert.equal(e.avgHr, 140);
+  assert.equal(e.maxHr, 140);
+  // all of 18:00–18:30 and 18:30–19:00, half of 19:00–19:30 (which has none)
+  assert.equal(e.steps, 1200);
+  // the band's energy the same way: 200 + 200 + half of 200
+  assert.equal(e.kcal, 500);
+  assert.equal(e.guess, null);
+});
+
+test('short bursts, a dip of one reading, and readings under 60 % of the maximum', () => {
+  const d = base();
+  // 15 minutes only: too short
+  day(d, KEY, (i) => (i >= 100 && i < 103 ? 150 : 70));
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  // 25 minutes with one missing reading in the middle: one effort
+  day(d, KEY, (i) => (i >= 100 && i < 106 && i !== 102 ? 150 : 70));
+  assert.equal(findEfforts(d, KEY, LATE).length, 1);
+  // a gap of two readings splits it into two short ones: none
+  day(d, KEY, (i) => ((i >= 100 && i < 103) || (i >= 105 && i < 108) ? 150 : 70));
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  // 105 bpm is under 111 for a 35-year-old
+  day(d, KEY, (i) => (i >= 100 && i < 120 ? 105 : 70));
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+});
+
+test('a workout, a detected walk or a night already explains the heart rate', () => {
+  const d = base();
+  day(d, KEY, hockeyHr);
+  d.workouts = [{ ...workout(at(KEY, 18, 10), 30, 252), detected: true }];
+  // 18:00–18:10 and 18:40–19:15 are left: only the second is long enough
+  const found = findEfforts(d, KEY, LATE);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].start, at(KEY, 18, 40));
+  d.workouts = [];
+  d.sleep = [{ start: at(KEY, 17, 30), end: at(KEY, 20), stages: '', nap: false }];
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+});
+
+test('not while it is still going on, nor after "no" or after deleting its workout', () => {
+  const d = base();
+  day(d, KEY, hockeyHr);
+  assert.deepEqual(findEfforts(d, KEY, at(KEY, 19, 20)), []);
+  assert.equal(findEfforts(d, KEY, at(KEY, 19, 35)).length, 1);
+  d.dismissed = [{ start: at(KEY, 18), end: at(KEY, 19, 15) }];
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  d.dismissed = [];
+  d.removed = [at(KEY, 18)];
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+});
+
+test('the guess: the owner\'s own workouts near that time, the same weekday counting most', () => {
+  const tuesday = addDays(KEY, -7);
+  const monday = addDays(KEY, -8);
+  const ws = [
+    workout(at(tuesday, 18, 30), 60, 101), // hockey last Tuesday at 18:30
+    workout(at(monday, 18), 60, 13), workout(at(addDays(KEY, -9), 18), 60, 13), // fitness on two other days
+    { ...workout(at(addDays(KEY, -2), 18), 60, 252), detected: true }, // the band's walk: no say
+    workout(at(addDays(KEY, -3), 8), 60, 1), // a morning run: too far from 18:00
+  ];
+  assert.equal(guessSport(ws, at(KEY, 18)), 101);
+  // 3 for the Tuesday against 2 for the two other days; without the Tuesday it is fitness
+  assert.equal(guessSport(ws.slice(1), at(KEY, 18)), 13);
+  // older than 8 weeks, or the same evening: nothing
+  assert.equal(guessSport([workout(at(addDays(KEY, -60), 18), 60, 101), workout(at(KEY, 20), 60, 101)], at(KEY, 18)), null);
+  // a later Tuesday answered first counts as well
+  assert.equal(guessSport([workout(at(addDays(KEY, 7), 18), 60, 101)], at(KEY, 18)), 101);
+  // around midnight the clock wraps
+  assert.equal(guessSport([workout(at(addDays(KEY, -7), 23, 40), 60, 14)], at(KEY, 0, 30)), 14);
+
+  const d = base();
+  day(d, KEY, hockeyHr);
+  d.workouts = ws;
+  assert.equal(findEfforts(d, KEY, LATE)[0].guess, 101);
+  assert.deepEqual(ownSports(ws, LATE), [13, 1, 101]);
+});
+
+test('a named effort becomes a workout with its own readings, and the strain counts it once', () => {
+  const d = base();
+  day(d, KEY, hockeyHr, () => 0, () => 60);
+  const before = strainOf(d, KEY);
+  const [e] = findEfforts(d, KEY, LATE);
+  const w = effortWorkout(d, e, 101);
+  assert.equal(w.type, 101);
+  assert.equal(w.seconds, 75 * 60);
+  assert.equal(w.hr.length, 15);
+  assert.ok(w.hr.every((v) => v === 140));
+  assert.equal(w.fromHeartRate, true);
+  assert.equal(w.kcal, 150);
+  assert.equal(w.zones.reduce((a, b) => a + b, 0), 75);
+  d.workouts = [w];
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  assert.deepEqual(strainOf(d, KEY).zoneMinutes, before.zoneMinutes);
+});

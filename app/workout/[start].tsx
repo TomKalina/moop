@@ -30,6 +30,7 @@ export default function Workout() {
       {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
       {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
       {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
+      {w.fromHeartRate ? <Text style={S.dim}>{t('Named by you from a stretch of raised heart rate; the heart rate is the band\'s reading every 5 minutes.')}</Text> : null}
       <ConfirmDelete label={t('Delete this workout')} note={t('The workout is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')}
         onDelete={() => { deleteEntry('workout', w.start); router.back(); }} />
     </Screen>
