@@ -15,6 +15,6 @@ Everything is computed on the device from what the band stores. The code is `src
 | **Heart rate zones** | share of `220 − age`: 50–60, 60–70, 70–80, 80–90, 90+ %. One 5-minute reading counts as 5 minutes. |
 | **Skin temperature deviation** | the day's average minus the average of up to 30 earlier days; shown from 3 days of data |
 | Stress levels | up to 30 relaxed, up to 60 normal, up to 80 raised, above high |
-| **Was it a workout?** | at least 20 minutes of the band's 5-minute heart rate at 60 % of `220 − age` or more (one missing reading allowed), not covered by a workout or sleep, ended at least 15 minutes ago, in the last 7 days. The suggested sport is the one of your own workouts within 90 minutes of that time of day in the last 8 weeks, the same weekday counting three times. Named, it becomes a workout with those readings; "not a workout" is remembered for a month. |
+| **Was it a workout?** | at least 20 minutes of the band's 5-minute heart rate at 60 % of `220 − age` or more (one missing reading allowed), not covered by a workout or sleep, ended at least 15 minutes ago, in the last 7 days. The suggested sport is the one of your own workouts within 90 minutes of that time of day, up to 8 weeks before or after (not the same evening), the same weekday counting three times. Named, it becomes a workout with those readings; "not a workout" is remembered for a month. |
 
 None of this is validated against medical equipment.
