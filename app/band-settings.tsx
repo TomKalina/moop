@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { sendMessage, setAutoLock, setBrightness, setHrAlert, setReminder, setRfPower, setSos, setVibration, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen, Seg, Toggle } from '@/src/ui/kit';
-import { ForwardCard } from '@/src/ui/forwardCard';
+import { ForwardCard, WandCard } from '@/src/ui/forwardCard';
 import { MeasuringCard } from '@/src/ui/measuring';
 import { KIND } from '@/src/notify/forward';
 import { C, S } from '@/src/ui/theme';
@@ -25,6 +25,7 @@ export default function BandSettings() {
       {rows.length ? <View style={S.list}>{rows.map((row, i) => <View key={i} style={i === 0 ? { marginTop: -1 } : undefined}>{row}</View>)}</View> : null}
       <MeasuringCard />
       <ForwardCard />
+      <WandCard />
       {b.vibration !== undefined ? <Card><Text style={S.h2}>{t('Vibration strength')}</Text><Seg label={t('Vibration strength')} value={b.vibration} options={[{ value: 0, label: t('Off') }, { value: 1, label: t('Weak') }, { value: 2, label: t('Medium') }, { value: 3, label: t('Strong') }]} onChange={(v) => { if (!off) void setVibration(v); }} /></Card> : null}
       {b.brightness !== undefined ? <Card><Text style={S.h2}>{t('Display brightness')}</Text><Seg label={t('Display brightness')} value={b.brightness} options={[{ value: 30, label: t('Low') }, { value: 45, label: t('Medium') }, { value: 60, label: t('High') }]} onChange={(v) => { if (!off) void setBrightness(v); }} /></Card> : null}
       {b.autoLock !== undefined ? <Card><Text style={S.h2}>{t('Display timeout')}</Text><Seg label={t('Display timeout')} value={b.autoLock} options={[5, 10, 15, 20, 30].map((v) => ({ value: v, label: `${v} s` }))} onChange={(v) => { if (!off) void setAutoLock(v); }} /></Card> : null}

@@ -9,6 +9,9 @@
   It never reads the title or text. For a call, SMS or message from an app you enabled it sends the band one number, the kind
   of message, so the band buzzes in that pattern. Nothing leaves the phone except that byte to your band over Bluetooth. While
   it is on, a foreground service with a quiet notification keeps MOOP and the Bluetooth connection alive in the background.
+- **Magic wand (Android, off by default).** The band's own shake gesture, counted (one, two or three shakes), can play or pause
+  music, skip a track, ring the phone, or call a web address you enter (for example a Home Assistant webhook). Only that last
+  action uses the network: an empty POST with the number of shakes, to your address only.
 - **No network, unless you add an AI key.** MOOP has no server, no account, no telemetry and no update check. The one exception
   is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
   any OpenAI-style API), and only when you tap a button, it sends a text summary of your last 14 days (profile without name,
