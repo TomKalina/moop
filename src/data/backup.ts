@@ -26,6 +26,7 @@ export function parseBackup(text: string, now: number): Data {
     profile: o.profile ? { ...base.profile, ...o.profile } : base.profile,
     goals: o.goals ? { ...base.goals, ...o.goals } : base.goals,
     managed: o.managed,
+    sports: Array.isArray(o.sports) ? o.sports.filter((x) => typeof x === 'number') : undefined,
     schema: o.schema ?? 1,
   };
   return migrate(prune(data, now));
@@ -57,6 +58,7 @@ export function mergeBackup(current: Data, backup: Data): Data {
     goals: current.managed ? current.goals : backup.goals,
     managed: current.managed || backup.managed,
     removed,
+    sports: current.sports?.length ? current.sports : backup.sports,
     relax: [...new Map([...(backup.relax ?? []), ...(current.relax ?? [])].map((r) => [r.at, r])).values()].sort((a, b) => a.at - b.at),
   };
 }

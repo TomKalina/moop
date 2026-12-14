@@ -42,3 +42,12 @@ test('merging keeps the later reading of a day and joins the rest', () => {
   assert.equal(m.profile.heightCm, 190, 'this phone still had the default profile');
   assert.equal(m.managed, true);
 });
+
+test('favourite sports come back from a backup unless this phone has its own', () => {
+  const d = emptyData();
+  d.sports = [101, 13];
+  const back = parseBackup(JSON.stringify({ app: 'moop', ...d, sports: [101, 'x', 13] }), NOW);
+  assert.deepEqual(back.sports, [101, 13]);
+  assert.deepEqual(mergeBackup(emptyData(), back).sports, [101, 13]);
+  assert.deepEqual(mergeBackup({ ...emptyData(), sports: [2] }, back).sports, [2]);
+});

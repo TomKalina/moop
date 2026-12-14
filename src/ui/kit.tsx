@@ -7,7 +7,7 @@ import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, w
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { connectAny, dismiss, sync, useApp } from '../state/store.ts';
-import { addDays, dayKey } from '../data/model.ts';
+import { addDays, dayKey, sportsFirst } from '../data/model.ts';
 import { LOCALE, t } from './i18n.ts';
 import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
@@ -112,8 +112,9 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
  * than three: a select, one row with the current value that opens the list from the bottom. The same rule everywhere, so no
  * row of choices wraps.
  */
-export function Seg<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  if (options.length > 3) return <Select value={value} options={options} onChange={onChange} label={label} />;
+/** `placeholder`: shown in a select (more than three options) while nothing is chosen. */
+export function Seg<T extends string | number>({ value, options, onChange, label, placeholder }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; placeholder?: string }) {
+  if (options.length > 3) return <Select value={value} options={options} onChange={onChange} label={label} placeholder={placeholder} />;
   return (
     <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={label}>
       {options.map((o) => {
@@ -130,7 +131,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
 }
 
 /** The select of Seg: the current value with a chevron; a tap opens the options in a sheet from the bottom. */
-function Select<T extends string | number>({ value, options, onChange, label }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+function Select<T extends string | number>({ value, options, onChange, label, placeholder }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; placeholder?: string }) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value);
@@ -138,7 +139,7 @@ function Select<T extends string | number>({ value, options, onChange, label }: 
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? ''}`} onPress={() => setOpen(true)}
         style={({ pressed }) => [S.btn, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 }, pressed && { opacity: 0.7 }]}>
-        <Text style={[S.btnText, { flex: 1 }]} numberOfLines={1}>{current?.label ?? '–'}</Text>
+        <Text style={[S.btnText, { flex: 1 }, !current && placeholder ? { color: C.dim, fontWeight: '400' } : null]} numberOfLines={1}>{current?.label ?? placeholder ?? '–'}</Text>
         <Icon name="next" size={18} color={C.dim} />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -259,6 +260,31 @@ const SPORT: Record<number, string> = {
 export const knownSport = (type: number) => type in SPORT;
 /** The sports an owner can pick (the band's own guesses left out), sorted by name. */
 export const pickableSports = () => Object.keys(SPORT).map(Number).filter((n) => n < 250).sort((a, b) => sport(a).localeCompare(sport(b)));
+
+/**
+ * Picking a sport: the owner's favourites as buttons (or `fallback` while there are none), every other sport under "More sports",
+ * and the way to the favourites setting. `allowed` keeps both to what the band can record.
+ */
+export function SportPicker({ value, onChange, favourites, fallback, allowed }: { value: number | undefined; onChange: (type: number) => void; favourites: readonly number[] | undefined; fallback: readonly number[]; allowed?: readonly number[] }) {
+  const first = sportsFirst(favourites, fallback, allowed);
+  const rest = (allowed ? [...allowed].sort((a, b) => sport(a).localeCompare(sport(b))) : pickableSports()).filter((x) => !first.includes(x));
+  return (
+    <>
+      <View style={[S.row, { flexWrap: 'wrap' }]}>
+        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} onPress={() => { tick(); onChange(type); }} />)}
+      </View>
+      {rest.length ? (
+        <View style={{ marginTop: 8 }}>
+          <Seg label={t('More sports')} placeholder={t('More sports')} value={value !== undefined && rest.includes(value) ? value : undefined}
+            options={rest.map((type) => ({ value: type, label: sport(type) }))} onChange={onChange} />
+        </View>
+      ) : null}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/sports')} style={{ paddingVertical: 8 }}>
+        <Text style={[S.dim, { textDecorationLine: 'underline' }]}>{favourites?.length ? t('Edit favourite sports') : t('Choose your favourite sports')}</Text>
+      </Pressable>
+    </>
+  );
+}
 export const sport = (type: number) => (SPORT[type] ? t(SPORT[type]) : t('Sport no. {n}', { n: type }));
 
 /**

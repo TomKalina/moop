@@ -15,7 +15,7 @@ import { batteryGuide, openBatterySettings } from '../state/battery';
 import { confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, t } from './i18n.ts';
-import { Btn, Card, clock, hm, Kicker, num, pickableSports, Seg, sport } from './kit.tsx';
+import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
 import { C, S } from './theme.ts';
 
 const STRAIN_TEXT: Record<StrainLevel, string> = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' };
@@ -77,11 +77,7 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
       {asking ? (
         <>
           <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{t('What was it?')}</Text>
-          <View style={[S.row, { flexWrap: 'wrap' }]}>
-            {offered.map((type) => <Btn key={type} small style={{ flexGrow: 1 }} label={sport(type)} onPress={() => name(type)} />)}
-          </View>
-          <Text style={[S.dim, { marginTop: 8, marginBottom: 4 }]}>{t('Another sport')}</Text>
-          <Seg value={undefined} label={t('Another sport')} options={pickableSports().map((type) => ({ value: type, label: sport(type) }))} onChange={name} />
+          <SportPicker value={undefined} onChange={name} favourites={data.sports} fallback={offered} />
         </>
       ) : (
         <>

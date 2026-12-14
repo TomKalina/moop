@@ -1,5 +1,6 @@
 Neu in dieser Version:
 • Schlafwert mit MOOPs eigener Formel: Dauer, Effizienz, Tief- und REM-Schlaf, Wachzeit. Frühere Tage werden neu berechnet, die Zahlen ändern sich
 • „War das ein Training?“: erhöhter Puls ohne Training erscheint als Frage, z. B. „Hockey?“
+• Lieblingssportarten (Ich): werden bei der Auswahl zuerst angeboten
 • Zur Ruhe kommen: geführtes Atmen mit dem Armband
 • Die geteilte Übersicht zeigt nicht mehr die volle Adresse des Armbands; keine Cloud-Sicherung Ihrer Daten

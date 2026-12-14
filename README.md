@@ -65,7 +65,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 | **A value in detail** | The day's chart, lowest/average/highest, a week, heart rate zones, a measurement on request, the all-day measuring interval. |
 | **Sleep** | Hypnogram, stages, score, efficiency, naps, heart rate/HRV/SpO2 in sleep, chronotype, the band's own score. |
 | **Activity** | Steps, energy, active minutes against your goals, per half-hour. |
-| **Workouts** | Start, pause and end a workout on the band, follow it live; records with heart rate and zones; activities the band recognised by itself. A stretch of raised heart rate without a workout comes up on Today as a question ("Hockey?", from your own habits), so a match or a gym hour counts too. |
+| **Workouts** | Start, pause and end a workout on the band, follow it live; records with heart rate and zones; activities the band recognised by itself. A stretch of raised heart rate without a workout comes up on Today as a question ("Hockey?", from your own habits), so a match or a gym hour counts too. Your favourite sports (Me → Favourite sports) are offered first wherever you pick one. |
 | **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. On Android the band is also read in the background every few hours (on by default, can be turned off). |
 | **Survey of functions** | 84 read-only questions that show what your band's firmware answers. The way to add support for a new model. |
 | **Communication log** | Every command and reply, for debugging. |

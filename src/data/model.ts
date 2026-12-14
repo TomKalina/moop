@@ -99,6 +99,8 @@ export type Data = {
   removed?: number[];
   /** Guided breathing sessions (app/relax.tsx): when, which rhythm, how long, heart rate before and after when measured. */
   relax?: RelaxSession[];
+  /** The owner's favourite sports, in the order they picked them: offered first wherever a sport is chosen (app/sports.tsx). */
+  sports?: number[];
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
   dismissed?: { start: number; end: number }[];
 };
@@ -229,6 +231,16 @@ export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number
     start: a.start, end: a.end, seconds: Math.max(0, Math.round((a.end - a.start) / 1000)), type: a.type === 1 ? 252 : a.type === 2 ? 251 : 255,
     steps: a.steps, distanceM: 0, kcal: a.kcal, goalType: 0xff, goalValue: 0, hr, detected: true, zones, avgHr: a.hr,
   };
+}
+
+/** Adds a sport to the favourites (at the end) or takes it out. */
+export const toggleSport = (sports: readonly number[] | undefined, type: number): number[] =>
+  sports?.includes(type) ? sports.filter((x) => x !== type) : [...(sports ?? []), type];
+
+/** The sports to offer first: the favourites among `allowed` (all when not given), else `fallback`. */
+export function sportsFirst(favourites: readonly number[] | undefined, fallback: readonly number[], allowed?: readonly number[]): number[] {
+  const fav = (favourites ?? []).filter((x) => !allowed || allowed.includes(x));
+  return fav.length ? fav : fallback.filter((x) => !allowed || allowed.includes(x));
 }
 
 /** Deletes a night (or nap) or a workout by its start, and remembers it so the next sync does not bring it back. */

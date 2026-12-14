@@ -1,5 +1,6 @@
 Nowości w tej wersji:
 • Wynik snu według własnego wzoru MOOP: długość, wydajność, sen głęboki i REM, czuwanie. Wcześniejsze dni też są przeliczane, więc liczby się zmienią
 • „Czy to był trening?”: podwyższone tętno bez treningu pojawia się jako pytanie, np. „Hokej?”
+• Ulubione sporty (Ja): proponowane jako pierwsze przy wyborze
 • Uspokój się: prowadzone oddychanie z opaską
 • Udostępniany przegląd nie pokazuje już pełnego adresu opaski; brak kopii w chmurze

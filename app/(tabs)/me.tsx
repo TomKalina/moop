@@ -15,7 +15,7 @@ import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/st
 import { useData } from '@/src/state/useData';
 import { supportUrl } from '@/src/ui/dayCards';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, Item, num, Screen, Seg, Toggle } from '@/src/ui/kit';
+import { ago, Btn, Card, Item, num, Screen, Seg, sport, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
 
 // the version this build was made with (app.json), the same on the phone and on the web
@@ -147,6 +147,7 @@ export default function Me() {
       <View style={S.list}>
         <Item first title={t('Profile')} sub={`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`} onPress={() => router.push('/profile')} />
         <Item title={t('Daily goals')} sub={`${num(data.goals.steps)} ${t('steps')}, ${data.goals.kcal} kcal, ${data.goals.minutes} min`} onPress={() => router.push('/goals')} />
+        <Item title={t('Favourite sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Offered first when you pick a sport')} onPress={() => router.push('/sports')} />
         <Item title={t('AI assistant')} sub={t('Your own key: OpenRouter and others')} onPress={() => router.push('/ai')} />
         <Item title={t('Calm down')} sub={t('Guided breathing with the band')} onPress={() => router.push('/relax')} />
         <Item title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />

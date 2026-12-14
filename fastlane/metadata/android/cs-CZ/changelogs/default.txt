@@ -1,5 +1,6 @@
 Novinky v této verzi:
 • Skóre spánku podle vlastního vzorce MOOP: délka, efektivita, hluboký a REM spánek, bdění. Přepočítají se i dřívější dny, čísla se proto změní
 • „Bylo to cvičení?“: zvýšený tep bez cvičení se objeví jako otázka, např. „Hokej?“
+• Oblíbené sporty (Já): nabízejí se jako první při výběru sportu
 • Zklidnit se: řízené dýchání s náramkem
 • Sdílený přehled už neukazuje celou adresu náramku; data se nezálohují do cloudu

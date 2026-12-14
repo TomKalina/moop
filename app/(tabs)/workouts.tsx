@@ -6,7 +6,8 @@ import { Text, View } from 'react-native';
 import { endTraining, pauseTraining, startTraining, useApp } from '@/src/state/store';
 import { stats } from '@/src/data/scores';
 import { t } from '@/src/ui/i18n';
-import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, Seg, sport, Stat, useTick } from '@/src/ui/kit';
+import { sportsFirst } from '@/src/data/model';
+import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, useTick } from '@/src/ui/kit';
 import { S } from '@/src/ui/theme';
 
 const DEFAULT_TYPES = [0, 1, 2, 8, 12, 13, 18, 65];
@@ -41,17 +42,20 @@ export default function Workouts() {
   const types = useApp((s) => s.data.band.trainingTypes);
   const workouts = useApp((s) => s.data.workouts);
   const battery = useApp((s) => s.data.band.battery);
-  const [type, setType] = useState(1);
-  // the phone-GPS workouts of the vendor's app (30–34) are not offered: this app records no route; nor are the kinds the band
-  // lists without a known name ("Sport no. 22" says nothing). A workout of such a kind recorded on the band keeps its number.
+  const favourites = useApp((s) => s.data.sports);
+  // phone-GPS workouts (30–34) are not offered: this app records no route; nor are the kinds the band lists without a known
+  // name ("Sport no. 22" says nothing). A workout of such a kind recorded on the band keeps its number.
   const options = (types?.length ? types : DEFAULT_TYPES).filter((x) => (x < 30 || x > 34) && knownSport(x)).slice(0, 24);
+  const [picked, setType] = useState<number | null>(null);
+  const type = picked ?? sportsFirst(favourites, DEFAULT_TYPES, options)[0] ?? 1;
   const low = battery !== undefined && battery <= 5;
   return (
     <Screen tabs title={t('Workouts')}>
       {training ? <Live /> : (
         <Card>
           <Text style={S.h2}>{t('Start a workout')}</Text>
-          <Seg label={t('Kind of workout')} value={type} options={options.map((x) => ({ value: x, label: sport(x) }))} onChange={setType} />
+          <SportPicker value={type} onChange={setType} favourites={favourites} fallback={DEFAULT_TYPES} allowed={options} />
+          {favourites?.some((x) => !options.includes(x)) ? <Text style={[S.dim, { marginBottom: 6 }]}>{t('The band cannot record: {list}. Such a workout still counts when you name it under "Was it a workout?" on Today.', { list: favourites.filter((x) => !options.includes(x)).map(sport).join(', ') })}</Text> : null}
           <Btn primary style={{ marginTop: 12 }} label={`${t('Start')}: ${sport(type)}`} disabled={conn !== 'on' || low} onPress={() => void startTraining(type)} />
           {conn !== 'on' ? <Text style={[S.dim, { marginTop: 6 }]}>{t('Connect the band. The workout is measured by the band, not the phone.')}</Text> : low ? <Text style={[S.dim, { marginTop: 6 }]}>{t('The band\'s battery is almost empty.')}</Text> : null}
         </Card>

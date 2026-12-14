@@ -1,5 +1,6 @@
 New in this version:
 • Sleep score with MOOP's own formula: length, efficiency, deep and REM sleep, time awake. Earlier days are recalculated too, so the numbers change
 • "Was it a workout?": a raised heart rate without a workout comes up as a question, e.g. "Hockey?"
+• Favourite sports (Me): offered first wherever you pick a sport
 • Calm down: guided breathing with the band
 • The shared survey no longer shows your band's full address; no cloud backup of your data

@@ -1,5 +1,6 @@
 Novedades de esta versión:
-• Puntuación del sueño con la fórmula propia de MOOP: duración, eficiencia, sueño profundo y REM, tiempo despierto. Los días anteriores se recalculan, así que los números cambian
+• Puntuación del sueño con la fórmula propia de MOOP: duración, eficiencia, sueño profundo y REM, tiempo despierto. También se recalculan los días anteriores
 • «¿Fue un entrenamiento?»: un pulso alto sin entrenamiento aparece como pregunta, p. ej. «¿Hockey?»
+• Deportes favoritos (Yo): se ofrecen primero al elegir
 • Calmarse: respiración guiada con la pulsera
 • El resumen compartido ya no muestra la dirección completa de la pulsera; sin copia en la nube
