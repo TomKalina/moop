@@ -513,6 +513,17 @@ export const deleteAlarm = (id: number) =>
 /** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
 /** Deletes a wrong night or workout for good (model.ts removeEntry). */
+/**
+ * One short buzz of the band, for guided breathing: a message of the kind "other" (or SMS where the band lists no "other").
+ * False when no band is connected, so the screen can buzz the phone instead.
+ */
+export async function pulse(): Promise<boolean> {
+  if (!band?.connected || state.demo) return false;
+  const kinds = state.data.band.messageTypes ?? [];
+  await band.tell(cmd.message(kinds.includes(128) || !kinds.length ? 128 : 1)).catch(() => {});
+  return true;
+}
+
 export const deleteEntry = (kind: 'sleep' | 'workout', start: number) => update((d) => removeEntry(d, kind, start));
 export const logNoHabits = (key: string) => update((d) => markLogged(d, key));
 

@@ -158,3 +158,13 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
     </Card>
   );
 }
+
+/** The way to guided breathing (app/relax.tsx). */
+export function RelaxCard() {
+  return (
+    <Card onPress={() => router.push('/relax')} label={t('Calm down')}>
+      <Kicker color={C.teal} chevron>{t('Calm down')}</Kicker>
+      <Text style={S.dim}>{t('A few minutes of slow breathing; the band buzzes when to breathe in and out.')}</Text>
+    </Card>
+  );
+}
