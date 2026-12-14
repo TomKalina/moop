@@ -146,8 +146,8 @@ function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =
       </View>
       <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('Kept only on this phone. Sent with every question to your AI provider.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
-        <Btn small primary label={saved ? t('Saved') : t('Save')} onPress={() => { void saveAbout(draft); setAbout(draft); setSaved(true); }} />
-        <Btn small danger label={t('Delete')} onPress={() => { const e = emptyAbout(); setDraft(e); void saveAbout(e); setAbout(e); }} />
+        <Btn small primary style={{ flex: 1 }} label={saved ? t('Saved') : t('Save')} onPress={() => { void saveAbout(draft); setAbout(draft); setSaved(true); }} />
+        <Btn small danger style={{ flex: 1 }} label={t('Delete')} onPress={() => { const e = emptyAbout(); setDraft(e); void saveAbout(e); setAbout(e); }} />
       </View>
     </Card>
   );
@@ -278,7 +278,7 @@ export default function Ai() {
             : m.error ? (
               <View key={i} style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg, alignSelf: 'stretch' }]}>
                 <Text style={S.text}>{m.error}</Text>
-                {i === messages.length - 1 ? <View style={[S.row, { marginTop: 8 }]}><Btn small label={t('Try again')} disabled={busy} onPress={retry} /><Btn small label={t('Change the model')} onPress={() => setSettings(true)} /></View> : null}
+                {i === messages.length - 1 ? <View style={[S.row, { marginTop: 8 }]}><Btn small style={{ flex: 1 }} label={t('Try again')} disabled={busy} onPress={retry} /><Btn small style={{ flex: 1 }} label={t('Change the model')} onPress={() => setSettings(true)} /></View> : null}
               </View>
             ) : (
               <View key={i} style={bubble.ai}>

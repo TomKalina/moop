@@ -31,7 +31,7 @@ export default function BandSettings() {
           <Text style={S.h2}>{t('Notifications from the phone')}</Text>
           <Text style={[S.dim, { marginBottom: 8 }]}>{t('This app does not forward calls, messages or app notifications yet. Here you can only try how the band reacts to each kind.')}</Text>
           <View style={[S.row, { flexWrap: 'wrap' }]}>
-            {([[0, 'Call'], [1, 'SMS'], [8, 'WhatsApp'], [11, 'E-mail'], [128, 'Other']] as const).filter(([k]) => types.includes(k)).map(([k, label]) => <Btn key={k} small disabled={off} label={t(label)} onPress={() => void sendMessage(k)} />)}
+            {([[0, 'Call'], [1, 'SMS'], [4, 'WhatsApp'], [11, 'E-mail'], [128, 'Other']] as const).filter(([k]) => types.includes(k)).map(([k, label]) => <Btn key={k} small disabled={off} style={{ flexGrow: 1 }} label={t(label)} onPress={() => void sendMessage(k)} />)}
           </View>
         </Card>
       ) : null}

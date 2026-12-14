@@ -114,7 +114,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }}
-            style={[S.btn, { minHeight: 40, paddingHorizontal: 12 }, on && S.btnPrimary]}>
+            style={[S.btn, { minHeight: 40, paddingHorizontal: 12, flexGrow: 1 }, on && S.btnPrimary]}>
             <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]}>{o.label}</Text>
           </Pressable>
         );
@@ -255,8 +255,8 @@ export function ConfirmDelete({ label, note, onDelete }: { label: string; note: 
     <View style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg }]}>
       <Text style={S.text}>{note}</Text>
       <View style={[S.row, { marginTop: 8 }]}>
-        <Btn small danger label={t('Yes, delete')} onPress={() => { setAsking(false); onDelete(); }} />
-        <Btn small label={t('No')} onPress={() => setAsking(false)} />
+        <Btn small danger style={{ flex: 1 }} label={t('Yes, delete')} onPress={() => { setAsking(false); onDelete(); }} />
+        <Btn small style={{ flex: 1 }} label={t('No')} onPress={() => setAsking(false)} />
       </View>
     </View>
   );

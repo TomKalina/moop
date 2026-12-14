@@ -58,19 +58,21 @@ export function JournalCard({ data, day }: { data: Data; day: string }) {
     <Card>
       <Kicker color={C.violet}>{t('Journal')}</Kicker>
       <Text style={[S.dim, { marginBottom: 8 }]}>{t('Tick what was part of this day. After a few weeks Trends shows how each habit goes with your sleep and recovery.')}</Text>
+      {/* two even columns: the rows end flush whatever the labels' length */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {HABITS.map(([id, label]) => {
           const active = on.has(id);
           return (
             <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: active }} onPress={() => { tick(); setHabit(day, id, !active); }}
-              style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: active ? C.violet : C.line, backgroundColor: active ? C.pill : C.card2 }}>
-              <Text style={{ color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' : '400' }}>{t(label)}</Text>
+              style={{ flexBasis: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: active ? C.violet : C.line, backgroundColor: active ? C.pill : C.card2 }}>
+              <Text style={{ width: 14, color: active ? C.pillText : C.faint, fontSize: 13, fontWeight: '700' }}>{active ? '✓' : ''}</Text>
+              <Text style={{ flex: 1, color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' : '400' }} numberOfLines={2}>{t(label)}</Text>
             </Pressable>
           );
         })}
       </View>
       {entry ? <Text style={[S.dim, { marginTop: 8 }]}>{on.size ? t('Saved for this day.') : t('Saved: none of them.')}</Text>
-        : <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
+        : <Btn small style={{ marginTop: 8 }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
     </Card>
   );
 }
@@ -88,16 +90,16 @@ export function AiCard() {
         <>
           <Text style={[S.dim, { marginBottom: 8 }]}>{t('Your data explained in plain words, with a tip for today.')}</Text>
           <View style={[S.row, { flexWrap: 'wrap' }]}>
-            <Btn small primary label={t('Report of today')} onPress={() => router.push({ pathname: '/ai', params: { task: 'day' } })} />
-            <Btn small label={t('Report of the week')} onPress={() => router.push({ pathname: '/ai', params: { task: 'week' } })} />
-            <Btn small label={t('Ask')} onPress={() => router.push('/ai')} />
+            <Btn small primary style={{ flexGrow: 1 }} label={t('Report of today')} onPress={() => router.push({ pathname: '/ai', params: { task: 'day' } })} />
+            <Btn small style={{ flexGrow: 1 }} label={t('Report of the week')} onPress={() => router.push({ pathname: '/ai', params: { task: 'week' } })} />
+            <Btn small style={{ flexGrow: 1 }} label={t('Ask')} onPress={() => router.push('/ai')} />
           </View>
         </>
       ) : (
         <>
           <Text style={[S.text, { marginBottom: 4 }]}>{t('Let an AI explain your sleep, recovery and training.')}</Text>
           <Text style={[S.dim, { marginBottom: 8 }]}>{t('A daily report, the week against the week before, and answers to your questions. With your own key (OpenRouter); nothing is sent until you tap.')}</Text>
-          <Btn small label={t('Set up the AI assistant')} style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/ai')} />
+          <Btn small label={t('Set up the AI assistant')} onPress={() => router.push('/ai')} />
         </>
       )}
     </Card>
@@ -124,8 +126,8 @@ export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
       <Text style={[S.text, { marginTop: 4 }]}>{t('MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('If MOOP is useful to you, you can send a small gift. Thank you!')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
-        <Btn small primary label={t('Support MOOP')} onPress={() => void Linking.openURL(supportUrl())} />
-        <Btn small label={t('Not now')} onPress={later} />
+        <Btn small primary style={{ flex: 1 }} label={t('Support MOOP')} onPress={() => void Linking.openURL(supportUrl())} />
+        <Btn small style={{ flex: 1 }} label={t('Not now')} onPress={later} />
       </View>
     </Card>
   );
@@ -152,8 +154,8 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
       <Text style={[S.text, { marginTop: 4 }]}>{t('Android probably puts MOOP to sleep in the background, so the band is not read.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('In the battery settings set MOOP to "Unrestricted" (or "Don\'t optimize"). On Xiaomi also allow Autostart, on Samsung remove MOOP from Sleeping apps.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
-        <Btn small primary label={t('Open battery settings')} onPress={() => void openBatterySettings()} />
-        <Btn small label={t('Not now')} onPress={later} />
+        <Btn small primary style={{ flex: 1 }} label={t('Open battery settings')} onPress={() => void openBatterySettings()} />
+        <Btn small style={{ flex: 1 }} label={t('Not now')} onPress={later} />
       </View>
     </Card>
   );

@@ -55,9 +55,9 @@ export function ShareDay(p: DayCard) {
               {row(C.coral, t('Steps'), num(p.steps))}
               <Text style={[S.dim, { textAlign: 'center', marginTop: 14, fontSize: 11 }]}>moop.kaln.cz</Text>
             </View>
-            <View style={[S.row, { marginTop: 14, justifyContent: 'center' }]}>
-              <Btn label={t('Close')} onPress={() => setOpen(false)} />
-              <Btn primary label={t('Share')} disabled={busy} onPress={() => void share()} />
+            <View style={[S.row, { marginTop: 14 }]}>
+              <Btn style={{ flex: 1 }} label={t('Close')} onPress={() => setOpen(false)} />
+              <Btn primary style={{ flex: 1 }} label={t('Share')} disabled={busy} onPress={() => void share()} />
             </View>
           </Pressable>
         </Pressable>
