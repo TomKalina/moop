@@ -30,7 +30,7 @@
   nothing.
 - **Backup.** *Me → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
   and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
-  Android's automatic app backup to the Google account is turned off for MOOP (from the release after 0.5.15), so the data does not go to the
+  Android's automatic app backup to the Google account is turned off for MOOP (from 0.5.16), so the data does not go to the
   cloud that way either.
 - **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
