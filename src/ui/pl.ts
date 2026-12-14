@@ -470,7 +470,7 @@ export const pl: Record<string, string> = {
   "Demo: the file holds made-up data.": "Demo: plik zawiera zmyślone dane.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Plik kopii {file} jest gotowy. Zapisz go na Dysku lub wyślij sobie e-mailem; na nowym telefonie otwórz Ja → Przywróć z kopii zapasowej.",
   "Lower is better.": "Niższy jest lepszy.",
-  "Magic wand": "Magiczna różdżka",
+  "Shake control": "Sterowanie potrząśnięciem",
   "Shake your wrist once, twice or three times and the phone does what you choose. The band recognises the shake by itself.": "Potrząśnij nadgarstkiem raz, dwa lub trzy razy, a telefon zrobi, co wybierzesz. Opaska sama rozpoznaje potrząśnięcie.",
   "One shake": "Jedno potrząśnięcie",
   "Two shakes": "Dwa potrząśnięcia",

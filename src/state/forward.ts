@@ -1,4 +1,4 @@
-// Notifications to the band and the magic wand exist only on Android (forward.android.ts).
+// Notifications to the band and shake control exist only on Android (forward.android.ts).
 import type { GroupId } from '../notify/forward.ts';
 import type { WandAction } from '../notify/wand.ts';
 

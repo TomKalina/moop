@@ -470,7 +470,7 @@ export const es: Record<string, string> = {
   "Demo: the file holds made-up data.": "Demo: el archivo contiene datos inventados.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "El archivo de copia {file} está listo. Guárdalo en Drive o envíatelo por correo; en el teléfono nuevo abre Yo → Restaurar desde una copia de seguridad.",
   "Lower is better.": "Más bajo es mejor.",
-  "Magic wand": "Varita mágica",
+  "Shake control": "Control por sacudida",
   "Shake your wrist once, twice or three times and the phone does what you choose. The band recognises the shake by itself.": "Agita la muñeca una, dos o tres veces y el teléfono hace lo que elijas. La pulsera reconoce el movimiento por sí misma.",
   "One shake": "Una sacudida",
   "Two shakes": "Dos sacudidas",

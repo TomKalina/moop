@@ -17,7 +17,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * Phone notifications to the band. NotifyListener hands each new notification's app, flags and category (never its text) to
  * JavaScript as "onNotification"; JavaScript decides whether the band buzzes (src/notify/forward.ts). BandService is the
  * foreground service that keeps MOOP, and so its Bluetooth connection, alive in the background. mediaKey and ring are what
- * the band's shake (the magic wand, src/notify/wand.ts) can do on the phone.
+ * the band's shake (shake control, src/notify/wand.ts) can do on the phone.
  */
 class MoopNotifyModule : Module() {
   private val context: Context

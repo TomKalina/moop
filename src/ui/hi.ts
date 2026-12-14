@@ -470,7 +470,7 @@ export const hi: Record<string, string> = {
   "Demo: the file holds made-up data.": "डेमो: फ़ाइल में काल्पनिक डेटा है।",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "बैकअप फ़ाइल {file} तैयार है। इसे Drive में रखें या खुद को ईमेल करें; नए फ़ोन पर मैं → बैकअप से वापस लाएँ खोलें।",
   "Lower is better.": "कम होना बेहतर है।",
-  "Magic wand": "जादुई छड़ी",
+  "Shake control": "हिलाकर नियंत्रण",
   "Shake your wrist once, twice or three times and the phone does what you choose. The band recognises the shake by itself.": "कलाई को एक, दो या तीन बार हिलाएँ और फ़ोन वही करेगा जो आप चुनें। बैंड हिलाने को खुद पहचानता है।",
   "One shake": "एक बार हिलाना",
   "Two shakes": "दो बार हिलाना",

@@ -1,5 +1,5 @@
 // Band settings: phone notifications to the band (a switch, the system permission when it is missing, which kinds go, and what
-// is read: the app and kind of a notification, never its text), and the magic wand (what one, two or three shakes do).
+// is read: the app and kind of a notification, never its text), and shake control (what one, two or three shakes do).
 import { TextInput, Text, View } from 'react-native';
 
 import { GROUPS, KIND } from '../notify/forward.ts';
@@ -47,7 +47,7 @@ export function ForwardCard() {
   );
 }
 
-/** The magic wand: the band's own shake gesture, counted, as three commands for the phone. */
+/** Shake control: the band's own shake gesture, counted, as three commands for the phone. */
 export function WandCard() {
   const f = useForward();
   if (!forwardAvailable) return null;
@@ -56,10 +56,10 @@ export function WandCard() {
     <Card>
       <View style={S.between}>
         <View style={{ flex: 1 }}>
-          <Text style={S.h2}>{t('Magic wand')}</Text>
+          <Text style={S.h2}>{t('Shake control')}</Text>
           <Text style={S.dim}>{t('Shake your wrist once, twice or three times and the phone does what you choose. The band recognises the shake by itself.')}</Text>
         </View>
-        <Toggle label={t('Magic wand')} value={f.wand} onChange={(on) => void setWand(on)} />
+        <Toggle label={t('Shake control')} value={f.wand} onChange={(on) => void setWand(on)} />
       </View>
       {f.wand ? ([1, 2, 3] as const).map((n) => (
         <View key={n} style={{ marginTop: 12 }}>

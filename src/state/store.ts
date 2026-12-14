@@ -514,7 +514,7 @@ export const deleteAlarm = (id: number) =>
 /** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
 /** Deletes a wrong night or workout for good (model.ts removeEntry). */
-/** Who hears the band's shake gesture (the magic wand, state/forward). */
+/** Who hears the band's shake gesture (shake control, state/forward). */
 const shakeListeners = new Set<(at: number) => void>();
 export const onShake = (fn: (at: number) => void) => { shakeListeners.add(fn); return () => { shakeListeners.delete(fn); }; };
 

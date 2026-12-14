@@ -1,4 +1,4 @@
-// The band linked to the phone, on Android: notifications to the band and the magic wand (the band's shake as a command). The
+// The band linked to the phone, on Android: notifications to the band and shake control (the band's shake as a command). The
 // settings, the foreground service that keeps the connection while either is on, the bridge from the notification listener
 // (modules/moop-notify) to the band (notify/forward.ts decides, store.buzz sends), and from the band's shake to an action
 // (notify/wand.ts). The browser has forward.ts with the same exports.

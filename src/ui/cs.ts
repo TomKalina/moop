@@ -470,7 +470,7 @@ export const cs: Record<string, string> = {
   "Demo: the file holds made-up data.": "Ukázka: soubor obsahuje vymyšlená data.",
   "The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.": "Soubor zálohy {file} je připravený. Uložte si ho na Disk nebo pošlete sobě e-mailem; v novém telefonu otevřete Já → Obnovit ze zálohy.",
   "Lower is better.": "Nižší je lepší.",
-  "Magic wand": "Kouzelná hůlka",
+  "Shake control": "Ovládání zatřesením",
   "Shake your wrist once, twice or three times and the phone does what you choose. The band recognises the shake by itself.": "Zatřeste zápěstím jednou, dvakrát nebo třikrát a telefon udělá, co si vyberete. Zatřesení pozná náramek sám.",
   "One shake": "Jedno zatřesení",
   "Two shakes": "Dvě zatřesení",

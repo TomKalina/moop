@@ -1,4 +1,4 @@
-// The band as a magic wand: the band recognises a shake of the wrist by itself (its camera-shutter gesture) and tells the phone.
+// Shake control: the band recognises a shake of the wrist by itself (its camera-shutter gesture) and tells the phone.
 // Shakes close together are counted, so one, two and three shakes are three commands. Pure, so the tests run it under node.
 
 export type WandAction = 'none' | 'playPause' | 'next' | 'previous' | 'findPhone' | 'webhook';
