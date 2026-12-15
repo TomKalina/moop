@@ -1,6 +1,7 @@
 Novinky v této verzi:
-• Sporty: crossfit, MMA, box, BJJ i vlastní; oblíbené nahoře; ikonka u každého; skrytí těch, které neděláte
-• Cvičení: přidání ručně, dodatečná změna sportu nebo času
-• „Bylo to cvičení?“ zachytí i tréninky se střídáním zátěže a pauz, citlivost jde nastavit
-• AI asistent v menu: vyberete, co dostane; navrhuje změny a pamatuje si poznámky, vše potvrzujete
-• Zotavení z nočního HRV; opravené grafy v telefonu
+• Sporty: crossfit, MMA, box, BJJ i vlastní, s ikonkami; oblíbené nahoře
+• Cvičení: přidání i dodatečná úprava; energie z tepu
+• „Bylo to cvičení?“ pozná trénink podle tepu, citlivost jde nastavit
+• AI asistent v menu: vyberete, co dostane; pamatuje si poznámky a navrhuje změny, které potvrdíte
+• Obrazovku Dnes si uspořádáte po svém
+• Zotavení z nočního HRV, opravené grafy, žádná záloha do cloudu

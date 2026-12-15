@@ -1,6 +1,7 @@
 New in this version:
-• Sports: CrossFit, MMA, boxing, BJJ and your own; favourites first; an icon for each; hide the ones you don't do
-• Workouts: add one by hand, change its sport or time afterwards
-• "Was it a workout?" catches trainings of work and rest, with adjustable sensitivity
-• AI assistant in the menu: pick what it gets; it can propose changes and remember notes, you confirm each
-• Recovery from the night's HRV; charts on the phone fixed
+• Sports: CrossFit, MMA, boxing, BJJ and your own, with icons; favourites first
+• Workouts: add or change them afterwards; energy from heart rate
+• "Was it a workout?" spots trainings by heart rate, sensitivity adjustable
+• AI assistant in the menu: pick what it gets; it remembers notes and proposes changes you confirm
+• Arrange the Today screen your way
+• Recovery from the night's HRV, charts fixed, no cloud backup

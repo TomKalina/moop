@@ -1,6 +1,7 @@
 Novedades de esta versión:
-• Deportes: CrossFit, MMA, boxeo, BJJ y los tuyos; favoritos primero; un icono para cada uno; oculta los que no practicas
-• Entrenamientos: añádelos a mano, cambia su deporte o su hora después
-• «¿Fue un entrenamiento?» detecta entrenamientos con pausas, sensibilidad ajustable
-• Asistente de IA en el menú: eliges qué recibe; propone cambios y guarda notas, tú confirmas
-• Recuperación con la HRV nocturna; gráficos del móvil corregidos
+• Deportes: CrossFit, MMA, boxeo, BJJ y los tuyos, con iconos; favoritos primero
+• Entrenamientos: añádelos o cámbialos después; energía según el pulso
+• «¿Fue un entrenamiento?» detecta entrenamientos por el pulso, sensibilidad ajustable
+• Asistente de IA en el menú: recuerda notas y propone cambios que tú confirmas
+• Ordena la pantalla Hoy a tu gusto
+• Recuperación con la HRV nocturna, gráficos corregidos, sin copia en la nube

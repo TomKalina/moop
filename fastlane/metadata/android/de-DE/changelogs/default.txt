@@ -1,6 +1,7 @@
 Neu in dieser Version:
-• Sportarten: CrossFit, MMA, Boxen, BJJ und eigene; Favoriten zuerst; ein Symbol für jede; ausblenden, was Sie nicht machen
-• Trainings: von Hand hinzufügen, Sportart oder Zeit nachträglich ändern
-• „War das ein Training?“ erkennt auch Trainings mit Pausen, Empfindlichkeit einstellbar
-• KI-Assistent im Menü: Sie wählen, was er bekommt; er schlägt Änderungen vor und merkt sich Notizen, Sie bestätigen
-• Erholung aus der nächtlichen HRV; Diagramme auf dem Handy repariert
+• Sportarten: CrossFit, MMA, Boxen, BJJ und eigene, mit Symbolen; Favoriten zuerst
+• Trainings: nachträglich hinzufügen oder ändern; Energie aus dem Puls
+• „War das ein Training?“ erkennt Trainings am Puls, Empfindlichkeit einstellbar
+• KI-Assistent im Menü: merkt sich Notizen, schlägt Änderungen vor, Sie bestätigen
+• Heute-Ansicht nach Wunsch anordnen
+• Erholung aus nächtlicher HRV, Diagramme repariert, keine Cloud-Sicherung

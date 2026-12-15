@@ -1,6 +1,7 @@
 Nowości w tej wersji:
-• Sporty: CrossFit, MMA, boks, BJJ i własne; ulubione na górze; ikona dla każdego; ukryj te, których nie uprawiasz
-• Treningi: dodawanie ręczne, późniejsza zmiana sportu lub czasu
-• „Czy to był trening?” wychwytuje też treningi z przerwami, czułość do ustawienia
-• Asystent AI w menu: wybierasz, co dostaje; proponuje zmiany i zapamiętuje notatki, ty potwierdzasz
-• Regeneracja z nocnego HRV; poprawione wykresy w telefonie
+• Sporty: CrossFit, MMA, boks, BJJ i własne, z ikonami; ulubione na górze
+• Treningi: dodawanie i późniejsza zmiana; energia z tętna
+• „Czy to był trening?” rozpoznaje treningi po tętnie, czułość do ustawienia
+• Asystent AI w menu: zapamiętuje notatki i proponuje zmiany, które potwierdzasz
+• Ekran Dziś ułożysz po swojemu
+• Regeneracja z nocnego HRV, poprawione wykresy, brak kopii w chmurze
