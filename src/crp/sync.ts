@@ -241,7 +241,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     const done = clock().getTime();
     ctx.put((d) => {
       const m = markSynced(d, mode === 'full' ? days.map((i) => dayKeys[i]) : [], done);
-      return { ...m, band: { ...m.band, lastSync: done } };
+      return { ...m, band: { ...m.band, lastSync: done, ...(mode === 'full' ? { fullSyncAt: done } : {}) } };
     });
     ctx.progress(phases.length, phases.length, 'Done');
   }

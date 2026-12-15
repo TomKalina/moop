@@ -11,7 +11,7 @@ import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/p
 import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
 import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
-import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
+import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
 import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
@@ -145,7 +145,8 @@ export async function init() {
   if (!demo) void updateWidget(data).catch(() => {});
   if (demo) await connectDemo();
   else {
-    void autoConnect();
+    // the screens first: the band is reached once the first screen has drawn and settled, so the menu answers at once
+    setTimeout(() => void afterInteractions().then(() => autoConnect()), 1_200);
     // the vendor's app reconnects when it comes to the foreground; so does this one
     AppState.addEventListener('change', (st) => { if (st === 'active') void autoConnect(); });
   }
@@ -218,7 +219,7 @@ async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, 
     retry = 0;
     update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
     set({ conn: 'on' });
-    void sync('full');
+    void sync(readMode(state.data, Date.now()));
   } catch (e) {
     b.onClosed = () => {};
     b.disconnect();
@@ -290,7 +291,7 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
 
 /** Pull to refresh on Today: read the connected band, or reach the remembered one (which then reads itself). */
 export async function refreshBand() {
-  if (state.demo || state.conn === 'on') { if (!state.sync) await sync('light'); return; }
+  if (state.demo || state.conn === 'on') { if (!state.sync) await sync(readMode(state.data, Date.now())); return; }
   if (state.conn === 'off') await connectKnown();
 }
 

@@ -49,6 +49,8 @@ export type BandInfo = {
   batteryAt?: number;
   worn?: boolean;
   lastSync?: number;
+  /** When a full read (every day not yet complete, workouts, settings) ended last; light reads in between take today only. */
+  fullSyncAt?: number;
   /** When this app set the band's clock last, and the zone offset (minutes) it used. */
   clockSetAt?: number;
   clockZone?: number;
@@ -323,4 +325,14 @@ export function prune(data: Data, now: number): Data {
     spots: data.spots.filter((s) => s.at >= from),
     workouts: data.workouts.filter((w) => w.end >= from),
   };
+}
+
+/**
+ * How much to read when the app connects or the owner pulls to refresh: a full read when the last one is 4 hours old or
+ * yesterday was not read after it ended (the band's evening and the night's end), else only today, which takes a few seconds.
+ */
+export function readMode(data: Pick<Data, 'days' | 'band'>, now: number): 'full' | 'light' {
+  const yesterday = data.days[dayKey(now - 86_400_000)];
+  if (!data.band.fullSyncAt || now - data.band.fullSyncAt > 4 * 3_600_000) return 'full';
+  return yesterday && !dayComplete(yesterday) ? 'full' : 'light';
 }

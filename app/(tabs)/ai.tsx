@@ -3,7 +3,7 @@
 // is sent" shows the exact data first. The conversation stays on this device.
 import { getStringAsync } from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { withTiming } from 'react-native-reanimated';
 import { barHidden } from '@/src/ui/barState';
 import { Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
@@ -311,7 +311,8 @@ export default function Ai() {
   useEffect(() => { void Promise.all([loadAi(), loadChat(), loadAbout(), loadShare()]).then(([s, chat, a, sh]) => { setCfg(s); setMessages(chat); setAbout(a); setShareState(sh); }); }, []);
   useEffect(() => { if (params.q) setInput(params.q); }, [params.q]);
   const today = dayKey(Date.now());
-  const summary = useMemo(() => dataSummary(data, today, Date.now(), share), [data, today, share]);
+  // built when it is needed (a question, the open settings), not on every change while the band is read
+  const summaryNow = () => dataSummary(data, today, Date.now(), share);
   const ready = !!cfg?.apiKey;
 
   const ask = async (thread: ChatMessage[]) => {
@@ -322,7 +323,7 @@ export default function Ai() {
     let reply: ChatMessage;
     try {
       const names = [...Object.entries(SPORT_NAMES).filter(([k]) => Number(k) < 250 || Number(k) >= 1000).map(([, n]) => n), ...(data.customSports ?? []).map((c) => c.name)];
-      const raw = await askAi(cfg, apiMessages(systemPrompt(LANG, about, actionsPrompt(names, new Date())), summary, thread));
+      const raw = await askAi(cfg, apiMessages(systemPrompt(LANG, about, actionsPrompt(names, new Date())), summaryNow(), thread));
       logNote(`AI ${cfg.model}: answer of ${raw.length} characters in ${Date.now() - t0} ms`);
       const { text, actions } = parseActions(raw, data.customSports);
       // notes are kept at once (the owner can forget them); changes to records wait for "Do it"
@@ -460,7 +461,7 @@ export default function Ai() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-      <Settings cfg={cfg} setCfg={setCfg} summary={summary} about={about} setAbout={setAbout} share={share} setShare={setShare} open={settings} close={() => setSettings(false)}
+      <Settings cfg={cfg} setCfg={setCfg} summary={settings ? summaryNow() : ''} about={about} setAbout={setAbout} share={share} setShare={setShare} open={settings} close={() => setSettings(false)}
         cleared={() => { setMessages([]); setSettings(false); }} removed={() => { setCfg({ ...cfg, apiKey: '' }); setSettings(false); }} />
     </SafeAreaView>
   );
