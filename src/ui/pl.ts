@@ -762,4 +762,6 @@ export const pl: Record<string, string> = {
   "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Wyłącz, czego nie potrzebujesz, a resztę ułóż strzałkami. Pierścienie u góry zostają zawsze.",
   "The small tiles; a value the band did not measure that day shows no tile anyway.": "Małe kafelki; wartość, której opaska tego dnia nie zmierzyła, i tak się nie pokaże.",
   "Values": "Wartości",
+  "Copy all data": "Kopiuj wszystkie dane",
+  "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "Skopiowano: wszystko, co przechowuje MOOP ({n} znaków): profil, cele, każdy dzień, szacunki MOOP, treningi i pomiary opaski, jako tekst do wklejenia, gdzie chcesz. Bez imienia i bez adresu opaski.",
 };

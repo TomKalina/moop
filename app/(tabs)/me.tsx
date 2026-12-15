@@ -9,6 +9,7 @@ import { setTheme, useThemeChoice } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
 import { daysCsv } from '@/src/data/csv';
 import { heartRateText } from '@/src/data/efforts';
+import { ALL_SHARE, dataSummary } from '@/src/ai/context';
 import { dayKey } from '@/src/data/model';
 import { reminderTime } from '@/src/data/digest';
 import { pickFile, saveFile } from '@/src/state/files';
@@ -175,6 +176,9 @@ export default function Me() {
         <Btn style={{ marginTop: 10 }} label={t('Copy heart rate of 7 days')} onPress={() => void setStringAsync(heartRateText(data, dayKey(Date.now()), Date.now(), { version: VERSION, sport }))
           .then(() => setNote(t('Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.')))
           .catch(() => setNote(t('Copying failed.')))} />
+        <Btn style={{ marginTop: 10 }} label={t('Copy all data')} onPress={() => { const text = dataSummary(data, dayKey(Date.now()), Date.now(), ALL_SHARE); void setStringAsync(text)
+          .then(() => setNote(t('Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP\'s estimates, workouts and the band\'s readings, as text to paste where you want. No name and no band address.', { n: num(text.length) })))
+          .catch(() => setNote(t('Copying failed.'))); }} />
         {note ? <Text style={[S.dim, { marginTop: 8 }]}>{note}</Text> : null}
         <View style={{ height: 1, backgroundColor: C.line, marginTop: 18, marginBottom: 8 }} />
         {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>

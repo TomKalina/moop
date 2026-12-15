@@ -762,4 +762,6 @@ export const cs: Record<string, string> = {
   "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Vypněte, co nepotřebujete, a zbytek seřaďte šipkami. Kroužky nahoře zůstávají vždy.",
   "The small tiles; a value the band did not measure that day shows no tile anyway.": "Malé dlaždice; hodnota, kterou náramek ten den nenaměřil, se nezobrazí tak jako tak.",
   "Values": "Hodnoty",
+  "Copy all data": "Zkopírovat všechna data",
+  "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "Zkopírováno: vše, co MOOP uchovává ({n} znaků): profil, cíle, všechny dny, odhady MOOP, cvičení a měření náramku jako text, který můžete vložit, kam chcete. Bez jména a bez adresy náramku.",
 };

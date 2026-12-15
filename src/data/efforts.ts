@@ -217,7 +217,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
   const withWorkouts = meta.workouts ?? true;
   const age = ageOn(data, today);
   const lines = [
-    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${effortLimit(data, today)} bpm · measuring every ${data.band.timing.hr ?? '?'} (band setting)`,
+    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${effortLimit(data, today)} bpm · band's heart rate setting ${data.band.timing.hr ?? '?'}`,
     'hr, hrv: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
   ];
   for (let i = days - 1; i >= 0; i--) {

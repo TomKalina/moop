@@ -142,7 +142,7 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   d.band.timing.hr = 5;
   const text = heartRateText(d, KEY, LATE, { version: '0.5.18', sport: (x) => `sport ${x}` }, 2);
   const lines = text.split('\n');
-  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 116 bpm · measuring every 5/);
+  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 116 bpm · band's heart rate setting 5/);
   assert.ok(text.includes(`## ${addDays(KEY, -1)}\nno data`));
   assert.ok(text.includes('hr: _2,70,70,'));
   assert.ok(text.includes('steps: _36,900,_11'));

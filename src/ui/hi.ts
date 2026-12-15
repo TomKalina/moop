@@ -762,4 +762,6 @@ export const hi: Record<string, string> = {
   "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "जो ज़रूरी नहीं उसे बंद करें और बाकी को तीरों से क्रम दें। ऊपर के रिंग हमेशा रहते हैं।",
   "The small tiles; a value the band did not measure that day shows no tile anyway.": "छोटी टाइलें; जो मान बैंड ने उस दिन नहीं मापा वह वैसे भी नहीं दिखता।",
   "Values": "मान",
+  "Copy all data": "सारा डेटा कॉपी करें",
+  "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "कॉपी हो गया: MOOP में जो कुछ है ({n} अक्षर): प्रोफ़ाइल, लक्ष्य, हर दिन, MOOP के अनुमान, वर्कआउट और बैंड के माप, टेक्स्ट के रूप में जहाँ चाहें पेस्ट करने के लिए। नाम और बैंड का पता नहीं।",
 };
