@@ -42,7 +42,7 @@ function friendly(e: unknown) {
   }
   const message = e instanceof Error ? e.message : String(e);
   if (/user not found|authenticat|unauthori|invalid.*key|no auth|\b401\b/i.test(message)) return t('The provider did not accept this key. Check that it was copied whole, or create a new key (step 2).');
-  if (/network|failed to fetch|timeout|load failed/i.test(message)) return t('No connection to the AI provider. Check the internet connection and try again.');
+  if (/network|fetch failed|failed to fetch|failed to connect|connectexception|unknownhost|unable to resolve|timeout|timed out|load failed|socket/i.test(message)) return t('No connection to the AI provider. Check the internet connection and try again.');
   if (/credit|insufficient|\b402\b|quota|rate limit|\b429\b/i.test(message)) return t('The provider refused because of credit or too many requests. Try again later or pick the free model.');
   return t('The provider answered: {message}', { message });
 }
@@ -178,6 +178,7 @@ function proposalText(a: AiAction): string {
   if (a.kind === 'add') return t('Add {sport}: {when}, {n} min', { sport: name(a.type, a.sport), when: when(a), n: a.minutes });
   if (a.kind === 'sport') return t('Change the workout of {when} to {sport}', { when: when(a), sport: name(a.type, a.sport) });
   if (a.kind === 'delete') return t('Delete the workout of {when}', { when: when(a) });
+  if (a.kind === 'goals') return t('Set the daily goals: {goals}', { goals: [a.steps ? `${num(a.steps)} ${t('steps')}` : '', a.kcal ? `${a.kcal} kcal` : '', a.minutes ? `${a.minutes} min` : ''].filter(Boolean).join(', ') });
   return t('Remember: {text}', { text: a.text });
 }
 
@@ -219,7 +220,7 @@ function ShareCard({ share, setShare, size }: { share: AiShare; setShare: (s: Ai
         options={[14, 30, 90, 0].map((n) => ({ value: n, label: n ? t('{n} days', { n }) : t('All days') }))} />
       <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('The band\'s own readings (heart rate every 5 minutes, steps, sleep)')}</Text>
       <Seg label={t('The band\'s own readings')} value={share.detail} onChange={(detail) => set({ detail })}
-        options={[0, 1, 7, 30, -1].map((n) => ({ value: n, label: n === 0 ? t('None') : n === -1 ? t('All days') : n === 1 ? t('Today') : t('{n} days', { n }) }))} />
+        options={[0, 1, 2, 7, 30, -1].map((n) => ({ value: n, label: n === 0 ? t('None') : n === -1 ? t('All days') : n === 1 ? t('Today') : n === 2 ? t('Today and yesterday') : t('{n} days', { n }) }))} />
       <Text style={[S.dim, { marginTop: 10 }]}>{t('About {n} characters with each question.', { n: num(size) })}</Text>
       {size > LARGE ? <Text style={[S.text, { color: C.warn, marginTop: 4 }]}>{t('That is a lot: it goes again with every question and follow-up. Free models may refuse it or read only a part; paid ones charge for all of it.')}</Text> : null}
       <View style={[S.row, { marginTop: 10 }]}>

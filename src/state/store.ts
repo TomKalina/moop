@@ -557,6 +557,10 @@ export function applyAiAction(a: AiAction): string | null {
     update((d) => saveManualWorkout(d, null, kind, at, end));
     return null;
   }
+  if (a.kind === 'goals') {
+    void saveGoals({ ...state.data.goals, ...(a.steps ? { steps: a.steps } : {}), ...(a.kcal ? { kcal: a.kcal } : {}), ...(a.minutes ? { minutes: a.minutes } : {}) });
+    return null;
+  }
   if (a.kind === 'sport' || a.kind === 'delete') {
     const w = state.data.workouts.find(near);
     if (!w) return 'No workout starts then.';

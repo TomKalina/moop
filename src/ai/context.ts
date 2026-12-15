@@ -17,7 +17,7 @@ const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hind
  * (0: none, -1: all there are).
  */
 export type AiShare = { profile: boolean; goals: boolean; days: number; estimates: boolean; workouts: boolean; detail: number };
-export const DEFAULT_SHARE: AiShare = { profile: true, goals: true, days: 14, estimates: true, workouts: true, detail: 0 };
+export const DEFAULT_SHARE: AiShare = { profile: true, goals: true, days: 14, estimates: true, workouts: true, detail: 2 };
 export const ALL_SHARE: AiShare = { profile: true, goals: true, days: 0, estimates: true, workouts: true, detail: -1 };
 
 /** Days from the first day the app holds to `today`, counted inclusive (at least 1). */

@@ -768,4 +768,6 @@ export const cs: Record<string, string> = {
   "Version {v} is out; your band has {cur}.": "Vyšla verze {v}; váš náramek má {cur}.",
   "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP firmware náramku aktualizovat neumí. Nainstalujte oficiální aplikaci náramku (u WOWME Vital je to Da Halo), náramek v ní aktualizujte a pak ji vynuceně ukončete, aby se k náramku MOOP zase dostal.",
   "Hide until the next version": "Skrýt do další verze",
+  "Today and yesterday": "Dnes a včera",
+  "Set the daily goals: {goals}": "Nastavit denní cíle: {goals}",
 };

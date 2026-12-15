@@ -768,4 +768,6 @@ export const hi: Record<string, string> = {
   "Version {v} is out; your band has {cur}.": "संस्करण {v} आ गया है; आपके बैंड में {cur} है।",
   "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP बैंड का फ़र्मवेयर अपडेट नहीं कर सकता। बैंड का आधिकारिक ऐप (WOWME Vital के लिए Da Halo) इंस्टॉल करें, वहाँ बैंड अपडेट करें, फिर उस ऐप को फ़ोर्स स्टॉप करें ताकि MOOP फिर से बैंड तक पहुँच सके।",
   "Hide until the next version": "अगले संस्करण तक छिपाएँ",
+  "Today and yesterday": "आज और कल",
+  "Set the daily goals: {goals}": "दैनिक लक्ष्य तय करें: {goals}",
 };

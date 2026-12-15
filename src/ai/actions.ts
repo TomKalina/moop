@@ -7,7 +7,8 @@ export type AiAction =
   | { kind: 'add'; sport: string; type: number | null; date: string; start: string; minutes: number }
   | { kind: 'sport'; date: string; start: string; sport: string; type: number | null }
   | { kind: 'delete'; date: string; start: string }
-  | { kind: 'remember'; text: string };
+  | { kind: 'remember'; text: string }
+  | { kind: 'goals'; steps?: number; kcal?: number; minutes?: number };
 
 /** What the instructions say about proposing changes; `sports` are the names the model should use. */
 export function actionsPrompt(sports: readonly string[], now: Date): string {
@@ -21,6 +22,7 @@ export function actionsPrompt(sports: readonly string[], now: Date): string {
     '[[change_sport date="2026-12-14" start="18:00" sport="Hockey"]]',
     '[[delete_workout date="2026-12-14" start="18:00"]]',
     '[[remember text="Trains CrossFit on Mondays and Wednesdays at 18:00."]]',
+    '[[set_goals steps="10000" kcal="500" minutes="45"]]   (daily goals; give only the ones to change)',
     'date and start are the workout\'s local start; for change_sport and delete_workout use a workout from the data. Use these sport',
     `names where one fits: ${sports.join(', ')}; another name makes a new sport. The app shows each proposal to the owner, who`,
     'confirms it or not: never say it is done. Keep notes short and only about what matters for advice. No proposals otherwise.',
@@ -51,6 +53,11 @@ export function parseActions(text: string, custom?: readonly CustomSport[]): { t
       actions.push({ kind: 'sport', date: d, start: s, sport: a.sport.trim(), type: resolveSport(a.sport, custom) });
     } else if (m[1] === 'delete_workout' && d && s) {
       actions.push({ kind: 'delete', date: d, start: s });
+    } else if (m[1] === 'set_goals') {
+      // the limits the Goals screen keeps
+      const n = (v: string | undefined, lo: number, hi: number) => { const x = Math.round(Number(v)); return x >= lo && x <= hi ? x : undefined; };
+      const g = { steps: n(a.steps, 1000, 100_000), kcal: n(a.kcal, 50, 10_000), minutes: n(a.minutes, 5, 600) };
+      if (g.steps || g.kcal || g.minutes) actions.push({ kind: 'goals', ...Object.fromEntries(Object.entries(g).filter(([, v]) => v !== undefined)) });
     } else if (m[1] === 'remember' && a.text?.trim()) {
       actions.push({ kind: 'remember', text: a.text.trim().slice(0, 300) });
     }

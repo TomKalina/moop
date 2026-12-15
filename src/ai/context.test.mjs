@@ -43,7 +43,8 @@ test('the owner picks what goes in, up to everything', async () => {
   const base = dataSummary(d, '2026-12-12', NOW);
   assert.equal(base, dataSummary(d, '2026-12-12', NOW, DEFAULT_SHARE));
   assert.match(base, /- 2026-12-12 18:00 hockey 60 min, avg HR 140, named by the owner from raised heart rate/);
-  assert.doesNotMatch(base, /readings/);
+  // by default today's and yesterday's 5-minute readings go with it
+  assert.match(base, /The band's own readings:\nlast 2 days/);
   const all = dataSummary(d, '2026-12-12', NOW, ALL_SHARE);
   // from the first day held (1 Nov) to 12 Dec: 42 days in the table and in the readings
   assert.match(all, /^Last 42 days/m);

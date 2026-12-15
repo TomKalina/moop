@@ -768,4 +768,6 @@ export const es: Record<string, string> = {
   "Version {v} is out; your band has {cur}.": "Ha salido la versión {v}; tu pulsera tiene la {cur}.",
   "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP no puede actualizar el firmware de una pulsera. Instala la app oficial de la pulsera (Da Halo para la WOWME Vital), actualiza allí y luego fuerza su cierre para que MOOP vuelva a llegar a la pulsera.",
   "Hide until the next version": "Ocultar hasta la próxima versión",
+  "Today and yesterday": "Hoy y ayer",
+  "Set the daily goals: {goals}": "Fijar los objetivos diarios: {goals}",
 };

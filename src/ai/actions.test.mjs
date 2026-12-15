@@ -15,6 +15,8 @@ test('proposals are read off the end of an answer, and the answer keeps only its
     '[[add_workout sport="Climbing" date="2026-12-13" start="10:00" minutes="60"]]',
     '[[add_workout sport="Yoga" date="tomorrow" start="10:00" minutes="60"]]',
     '[[launch_rocket now="yes"]]',
+    '[[set_goals steps="10000" minutes="45" kcal="3"]]',
+    '[[set_goals steps="lots"]]',
   ].join('\n');
   const { text, actions } = parseActions(answer, [{ id: 2001, name: 'climbing' }]);
   assert.equal(text, 'Your CrossFit on Sunday is missing. I can add it.');
@@ -24,6 +26,7 @@ test('proposals are read off the end of an answer, and the answer keeps only its
     { kind: 'delete', date: '2026-12-08', start: '07:15' },
     { kind: 'remember', text: 'Trains CrossFit on Mondays and Wednesdays.' },
     { kind: 'add', sport: 'Climbing', type: 2001, date: '2026-12-13', start: '10:00', minutes: 60 },
+    { kind: 'goals', steps: 10000, minutes: 45 },
   ]);
 });
 
