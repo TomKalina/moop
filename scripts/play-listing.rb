@@ -3,10 +3,12 @@
 # does not have, so this uses its Play client directly.
 #   ruby scripts/play-listing.rb            validates the edit with Google and throws it away
 #   ruby scripts/play-listing.rb commit     saves it
+#   ... title-only                           only the titles: the descriptions and images on Google Play stay as they are
 require 'fastlane'
 require 'supply'
 
 commit = ARGV.include?('commit')
+title_only = ARGV.include?('title-only')
 root = File.expand_path('../fastlane/metadata/android', __dir__)
 Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, {
   package_name: 'cz.kaln.moop',
@@ -20,6 +22,16 @@ begin
     read = ->(name) { f = File.join(dir, name); File.exist?(f) ? File.read(f).strip : nil }
     title = read.('title.txt')
     next unless title
+    if title_only
+      live = client.listing_for_language(lang)
+      if live.nil? || live.full_description.to_s.empty?
+        puts "#{lang}: not on Google Play yet, left out"
+        next
+      end
+      puts "#{lang}: title #{live.title} -> #{title}"
+      client.update_listing_for_language(language: lang, title: title, short_description: live.short_description, full_description: live.full_description, video: live.video)
+      next
+    end
     puts "#{lang}: texts"
     client.update_listing_for_language(language: lang, title: title, short_description: read.('short_description.txt'), full_description: read.('full_description.txt'), video: nil)
     images = File.join(dir, 'images')
