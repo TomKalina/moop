@@ -3,6 +3,7 @@
 import type { Alarm, BandEvent, DetectedActivity, Goals, Reminder, TimingKind, Training } from '../crp/extra.ts';
 import type { SleepStage } from '../crp/protocol.ts';
 import { CUSTOM_FROM, type CustomSport } from './sportNames.ts';
+import type { TodayLayout } from './today.ts';
 
 export type DayTotals = { steps: number; kcal: number; seconds: number; distance: number };
 
@@ -117,6 +118,8 @@ export type Data = {
   effortRules?: { reserve: number; minutes: number };
   /** The icon the owner picked for a sport, by its number (data/sportIcons.ts). */
   sportIcons?: Record<string, string>;
+  /** Which cards Today shows and in what order (data/today.ts). */
+  todayLayout?: TodayLayout;
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
   dismissed?: { start: number; end: number }[];
 };

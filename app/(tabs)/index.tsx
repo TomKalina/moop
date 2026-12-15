@@ -1,13 +1,14 @@
-// Today: the chosen day in cards (rings of recovery, sleep and activity; then activity, sleep, heart rate, HRV, SpO2, stress,
-// body energy, skin temperature, workouts).
+// Today: the chosen day in cards: the rings of recovery, sleep and activity, then the cards the owner keeps, in their order
+// (data/today.ts, set up in app/today-edit.tsx).
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { dayKey } from '@/src/data/model';
+import { type TodayCard, visibleCards } from '@/src/data/today';
 import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
@@ -69,6 +70,78 @@ export default function Today() {
   const napMin = naps.reduce((n, x) => n + stageMinutes(x).asleep, 0);
   // remarks look at four weeks of data: computed once per change, not on every redraw
   const notes = useMemo(() => insights(data, day), [data, day]);
+  const layout = useApp((s) => s.data.todayLayout);
+  const order = visibleCards(layout);
+  const hiddenTiles = layout?.hiddenTiles ?? [];
+  const cards: Record<TodayCard, ReactNode> = {
+    effort: <EffortCard data={data} day={day} today={today} />,
+    strain: <StrainCard data={data} day={day} today={today} />,
+    activity: (
+      <Card onPress={go('/activity')} label={t('Activity')}>
+        <Kicker color={C.steps} chevron>{t('Activity')}</Kicker>
+        <Big value={<CountUp value={s.steps} />} unit={t('steps of {goal}', { goal: num(data.goals.steps) })} />
+        <Text style={S.dim}>{num(s.kcal)} kcal · {km(s.distanceM)}{s.activeMin ? ` · ${num(s.activeMin)} ${t('min of movement')}` : ''}</Text>
+        {d?.steps.some(Boolean) ? <Bars values={d.steps} color={C.steps} height={70} unit={t('steps')} label={t('Steps per half-hour')} /> : null}
+      </Card>
+    ),
+    sleep: (
+      <Card onPress={go('/sleep')} label={t('Sleep')}>
+        <Kicker color={C.violet} chevron>{t('Sleep')}</Kicker>
+        {night && m ? (
+          <>
+            <View style={S.between}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
+            <Text style={S.dim}>{clock(night.start)} – {clock(night.end)}{napMin ? ` · ${t('naps')} ${hm(napMin)}` : ''}</Text>
+            <Shares parts={[
+              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
+              { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) }, { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) },
+            ]} />
+          </>
+        ) : <Text style={S.dim}>{napMin ? `${t('Only naps')}: ${hm(napMin)}` : day < today ? t('The band has no sleep for this night') : t('Sleep shows after you wake up and the band is read')}</Text>}
+      </Card>
+    ),
+    values: (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {(([
+          s.hr ? ['hr', t('Heart rate'), C.hr, String(s.hr.last), 'bpm', `${s.hr.min}–${s.hr.max}${s.restingHr ? ` · ${t('resting')} ${s.restingHr}` : ''}`, <Line key="c" values={d!.hr} color={C.hr} height={64} axis={false} unit="bpm" label={t('Heart rate during the day')} />] : null,
+          s.hrv ? ['hrv', 'HRV', C.hrv, String(s.hrv.avg), 'ms', `${t('day average')} · ${s.hrv.min}–${s.hrv.max}`, <Line key="c" values={d!.hrv} color={C.hrv} height={64} axis={false} unit="ms" label="HRV" />] : null,
+          s.spo2 ? ['spo2', t('Blood oxygen'), C.spo2, String(s.spo2.avg), '%', `${t('lowest')} ${s.spo2.min} %`, <Line key="c" values={d!.spo2} color={C.spo2} height={64} min={88} max={100} axis={false} unit="%" label={t('Blood oxygen')} />] : null,
+          s.stress ? ['stress', t('Stress'), C.stress, String(s.stress.avg), '', `${t(STRESS_LABEL[stressLevel(s.stress.avg)])} · ${t('highest')} ${s.stress.max}`, <Bars key="c" values={halfHours(d!.stress)} color={C.stress} height={64} max={100} axis={false} label={t('Stress')} />]
+            : stressSpots.length ? ['stress', t('Stress'), C.stress, String(stressSpots[stressSpots.length - 1].value), '', `${t(STRESS_LABEL[stressLevel(stressSpots[stressSpots.length - 1].value)])} · ${t('measured')} ${clock(stressSpots[stressSpots.length - 1].at)}`, null] : null,
+          s.strength ? ['strength', t('Body energy'), C.strength, String(Math.round(s.strength.last)), '%', `${t('highest')} ${Math.round(s.strength.max)} %`, <Line key="c" values={d!.strength} color={C.strength} height={64} min={0} max={100} axis={false} unit="%" label={t('Body energy')} />] : null,
+          s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${signed(temp.deviation)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} decimals={1} unit="°C" label={t('Skin temperature')} />] : null,
+        ] as (Tile | null)[]).filter((x): x is Tile => x !== null && !hiddenTiles.includes(x[0]))).map(([kind, title, color, value, unit, sub, chart]) => (
+          <Card key={kind} style={{ flexGrow: 1, flexBasis: 150, marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
+            <Kicker color={color} chevron>{title}</Kicker>
+            <Big value={value} unit={unit} />
+            <Text style={S.dim}>{sub}</Text>
+            {chart}
+          </Card>
+        ))}
+      </View>
+    ),
+    trends: (
+      <Card onPress={() => router.push('/trends')} label={t('Trends')}>
+        <Kicker chevron>{t('Trends')}</Kicker>
+        {notes.length ? notes.map((n) => (
+          <View key={n.id} style={[S.row, { alignItems: 'flex-start', marginTop: 8 }]}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: n.tone === 'warn' ? C.warn : n.tone === 'good' ? C.ok : C.faint }} />
+            <Text style={[S.text, { flex: 1 }]}>{t(n.text, n.vars)}</Text>
+          </View>
+        )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days.')}</Text>}
+      </Card>
+    ),
+    ai: <AiCard />,
+    relax: <RelaxCard />,
+    workouts: (
+      <Card onPress={() => router.push('/workouts')} label={t('Workouts')}>
+        <Kicker color={C.kcal} chevron>{t('Workouts')}</Kicker>
+        {workouts.length ? workouts.map((w) => (
+          <View key={w.start} style={[S.between, { marginTop: 6 }]}><Text style={S.text}>{sport(w.type)}</Text><Text style={S.dim}>{clock(w.start)} · {Math.round(w.seconds / 60)} min · {num(w.kcal)} kcal</Text></View>
+        )) : <Text style={S.dim}>{t('No workout this day')}</Text>}
+      </Card>
+    ),
+    journal: <JournalCard data={data} day={day} />,
+  };
 
   return (
     <Screen tabs title="MOOP" right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
@@ -110,70 +183,9 @@ export default function Today() {
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
       </Card>
 
-      <EffortCard data={data} day={day} today={today} />
-      <StrainCard data={data} day={day} today={today} />
+      {order.map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
+      <Btn small style={{ alignSelf: 'center', marginTop: 4 }} label={t('Edit Today')} onPress={() => router.push('/today-edit')} />
 
-      <Card onPress={go('/activity')} label={t('Activity')}>
-        <Kicker color={C.steps} chevron>{t('Activity')}</Kicker>
-        <Big value={<CountUp value={s.steps} />} unit={t('steps of {goal}', { goal: num(data.goals.steps) })} />
-        <Text style={S.dim}>{num(s.kcal)} kcal · {km(s.distanceM)}{s.activeMin ? ` · ${num(s.activeMin)} ${t('min of movement')}` : ''}</Text>
-        {d?.steps.some(Boolean) ? <Bars values={d.steps} color={C.steps} height={70} unit={t('steps')} label={t('Steps per half-hour')} /> : null}
-      </Card>
-
-      <Card onPress={go('/sleep')} label={t('Sleep')}>
-        <Kicker color={C.violet} chevron>{t('Sleep')}</Kicker>
-        {night && m ? (
-          <>
-            <View style={S.between}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
-            <Text style={S.dim}>{clock(night.start)} – {clock(night.end)}{napMin ? ` · ${t('naps')} ${hm(napMin)}` : ''}</Text>
-            <Shares parts={[
-              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
-              { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) }, { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) },
-            ]} />
-          </>
-        ) : <Text style={S.dim}>{napMin ? `${t('Only naps')}: ${hm(napMin)}` : day < today ? t('The band has no sleep for this night') : t('Sleep shows after you wake up and the band is read')}</Text>}
-      </Card>
-
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {(([
-          s.hr ? ['hr', t('Heart rate'), C.hr, String(s.hr.last), 'bpm', `${s.hr.min}–${s.hr.max}${s.restingHr ? ` · ${t('resting')} ${s.restingHr}` : ''}`, <Line key="c" values={d!.hr} color={C.hr} height={64} axis={false} unit="bpm" label={t('Heart rate during the day')} />] : null,
-          s.hrv ? ['hrv', 'HRV', C.hrv, String(s.hrv.avg), 'ms', `${t('day average')} · ${s.hrv.min}–${s.hrv.max}`, <Line key="c" values={d!.hrv} color={C.hrv} height={64} axis={false} unit="ms" label="HRV" />] : null,
-          s.spo2 ? ['spo2', t('Blood oxygen'), C.spo2, String(s.spo2.avg), '%', `${t('lowest')} ${s.spo2.min} %`, <Line key="c" values={d!.spo2} color={C.spo2} height={64} min={88} max={100} axis={false} unit="%" label={t('Blood oxygen')} />] : null,
-          s.stress ? ['stress', t('Stress'), C.stress, String(s.stress.avg), '', `${t(STRESS_LABEL[stressLevel(s.stress.avg)])} · ${t('highest')} ${s.stress.max}`, <Bars key="c" values={halfHours(d!.stress)} color={C.stress} height={64} max={100} axis={false} label={t('Stress')} />]
-            : stressSpots.length ? ['stress', t('Stress'), C.stress, String(stressSpots[stressSpots.length - 1].value), '', `${t(STRESS_LABEL[stressLevel(stressSpots[stressSpots.length - 1].value)])} · ${t('measured')} ${clock(stressSpots[stressSpots.length - 1].at)}`, null] : null,
-          s.strength ? ['strength', t('Body energy'), C.strength, String(Math.round(s.strength.last)), '%', `${t('highest')} ${Math.round(s.strength.max)} %`, <Line key="c" values={d!.strength} color={C.strength} height={64} min={0} max={100} axis={false} unit="%" label={t('Body energy')} />] : null,
-          s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${signed(temp.deviation)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} decimals={1} unit="°C" label={t('Skin temperature')} />] : null,
-        ] as (Tile | null)[]).filter((x): x is Tile => x !== null)).map(([kind, title, color, value, unit, sub, chart]) => (
-          <Card key={kind} style={{ flexGrow: 1, flexBasis: 150, marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
-            <Kicker color={color} chevron>{title}</Kicker>
-            <Big value={value} unit={unit} />
-            <Text style={S.dim}>{sub}</Text>
-            {chart}
-          </Card>
-        ))}
-      </View>
-
-      <Card onPress={() => router.push('/trends')} label={t('Trends')}>
-        <Kicker chevron>{t('Trends')}</Kicker>
-        {notes.length ? notes.map((n) => (
-          <View key={n.id} style={[S.row, { alignItems: 'flex-start', marginTop: 8 }]}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: n.tone === 'warn' ? C.warn : n.tone === 'good' ? C.ok : C.faint }} />
-            <Text style={[S.text, { flex: 1 }]}>{t(n.text, n.vars)}</Text>
-          </View>
-        )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days.')}</Text>}
-      </Card>
-
-      <AiCard />
-      <RelaxCard />
-
-      <Card onPress={() => router.push('/workouts')} label={t('Workouts')}>
-        <Kicker color={C.kcal} chevron>{t('Workouts')}</Kicker>
-        {workouts.length ? workouts.map((w) => (
-          <View key={w.start} style={[S.between, { marginTop: 6 }]}><Text style={S.text}>{sport(w.type)}</Text><Text style={S.dim}>{clock(w.start)} · {Math.round(w.seconds / 60)} min · {num(w.kcal)} kcal</Text></View>
-        )) : <Text style={S.dim}>{t('No workout this day')}</Text>}
-      </Card>
-
-      <JournalCard data={data} day={day} />
       <SupportCard data={data} demo={demo} />
     </Screen>
   );

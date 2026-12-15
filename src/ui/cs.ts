@@ -756,4 +756,10 @@ export const cs: Record<string, string> = {
   "The proposal has no valid time.": "Návrh nemá platný čas.",
   "The proposal has no valid sport.": "Návrh nemá platný sport.",
   "No workout starts then.": "V tu dobu žádné cvičení nezačíná.",
+  "Edit Today": "Upravit přehled",
+  "Move {card} down": "Posunout {card} dolů",
+  "Move {card} up": "Posunout {card} nahoru",
+  "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Vypněte, co nepotřebujete, a zbytek seřaďte šipkami. Kroužky nahoře zůstávají vždy.",
+  "The small tiles; a value the band did not measure that day shows no tile anyway.": "Malé dlaždice; hodnota, kterou náramek ten den nenaměřil, se nezobrazí tak jako tak.",
+  "Values": "Hodnoty",
 };

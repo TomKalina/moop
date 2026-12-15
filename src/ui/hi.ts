@@ -756,4 +756,10 @@ export const hi: Record<string, string> = {
   "The proposal has no valid time.": "प्रस्ताव में मान्य समय नहीं है।",
   "The proposal has no valid sport.": "प्रस्ताव में मान्य खेल नहीं है।",
   "No workout starts then.": "उस समय कोई वर्कआउट शुरू नहीं होता।",
+  "Edit Today": "आज बदलें",
+  "Move {card} down": "{card} नीचे करें",
+  "Move {card} up": "{card} ऊपर करें",
+  "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "जो ज़रूरी नहीं उसे बंद करें और बाकी को तीरों से क्रम दें। ऊपर के रिंग हमेशा रहते हैं।",
+  "The small tiles; a value the band did not measure that day shows no tile anyway.": "छोटी टाइलें; जो मान बैंड ने उस दिन नहीं मापा वह वैसे भी नहीं दिखता।",
+  "Values": "मान",
 };

@@ -60,7 +60,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 
 | Screen | What it does |
 |---|---|
-| **Today** | Rings of recovery, sleep and activity; cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. A first-run guide while no band is connected. |
+| **Today** | Rings of recovery, sleep and activity; below them the cards you keep, in your order (*Edit Today*): cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. A first-run guide while no band is connected. |
 | **Trends** | Sleep, sleep score, resting heart rate, HRV, steps and skin temperature over 7, 30 and 90 days against the period before, and short remarks on Today (HRV or resting heart rate off your usual, a warm night, a shorter week of sleep). Computed on the device. |
 | **A value in detail** | The day's chart, lowest/average/highest, a week, heart rate zones, a measurement on request, the all-day measuring interval. |
 | **Sleep** | Hypnogram, stages, score, efficiency, naps, heart rate/HRV/SpO2 in sleep, chronotype, the band's own score. |

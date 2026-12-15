@@ -756,4 +756,10 @@ export const es: Record<string, string> = {
   "The proposal has no valid time.": "La propuesta no tiene una hora válida.",
   "The proposal has no valid sport.": "La propuesta no tiene un deporte válido.",
   "No workout starts then.": "No empieza ningún entrenamiento a esa hora.",
+  "Edit Today": "Editar Hoy",
+  "Move {card} down": "Bajar {card}",
+  "Move {card} up": "Subir {card}",
+  "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Desactiva lo que no necesites y ordena el resto con las flechas. Los anillos de arriba se quedan siempre.",
+  "The small tiles; a value the band did not measure that day shows no tile anyway.": "Los mosaicos pequeños; un valor que la pulsera no midió ese día no aparece de todos modos.",
+  "Values": "Valores",
 };

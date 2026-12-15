@@ -13,6 +13,7 @@ import { SimBand } from '../crp/sim.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
+import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
 import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.ts';
 import type { Workout } from '../data/model.ts';
@@ -105,7 +106,7 @@ async function save() {
   const deletes: string[] = [];
   for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
   for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
-  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
   saved = d;
   try {
     if (puts.length) await AsyncStorage.multiSet(puts);
@@ -129,7 +130,7 @@ export async function init() {
       const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
       for (const [k, v] of all) {
         if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
-        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons') (data as Record<string, unknown>)[k] = v ?? undefined;
+        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons' || k === 'todayLayout') (data as Record<string, unknown>)[k] = v ?? undefined;
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
       if (all.size && !all.has('schema')) data.schema = 1;
@@ -569,6 +570,7 @@ export function applyAiAction(a: AiAction): string | null {
   }
   return null;
 }
+export const setTodayLayout = (layout: TodayLayout) => update((d) => ({ ...d, todayLayout: layout }));
 export const setSportIcon = (type: number, icon: string) => update((d) => ({ ...d, sportIcons: { ...d.sportIcons, [String(type)]: icon } }));
 export const addOwnSport = (name: string) => update((d) => addCustomSport(d, name));
 export const hideSport = (type: number) => update((d) => removeSport(d, type));

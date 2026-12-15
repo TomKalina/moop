@@ -30,6 +30,7 @@ export function parseBackup(text: string, now: number): Data {
     customSports: Array.isArray(o.customSports) ? o.customSports.filter((c) => typeof c?.id === 'number' && typeof c?.name === 'string') : undefined,
     hiddenSports: Array.isArray(o.hiddenSports) ? o.hiddenSports.filter((x) => typeof x === 'number') : undefined,
     sportIcons: o.sportIcons && typeof o.sportIcons === 'object' ? o.sportIcons : undefined,
+    todayLayout: o.todayLayout && Array.isArray(o.todayLayout.order) && Array.isArray(o.todayLayout.hidden) ? { ...o.todayLayout, hiddenTiles: Array.isArray(o.todayLayout.hiddenTiles) ? o.todayLayout.hiddenTiles : [] } : undefined,
     effortRules: o.effortRules && typeof o.effortRules.reserve === 'number' && typeof o.effortRules.minutes === 'number' ? o.effortRules : undefined,
     schema: o.schema ?? 1,
   };
@@ -68,6 +69,7 @@ export function mergeBackup(current: Data, backup: Data): Data {
     hiddenSports: [...new Set([...(backup.hiddenSports ?? []), ...(current.hiddenSports ?? [])])],
     effortRules: current.effortRules ?? backup.effortRules,
     sportIcons: { ...backup.sportIcons, ...current.sportIcons },
+    todayLayout: current.todayLayout ?? backup.todayLayout,
     relax: [...new Map([...(backup.relax ?? []), ...(current.relax ?? [])].map((r) => [r.at, r])).values()].sort((a, b) => a.at - b.at),
   };
 }

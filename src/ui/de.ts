@@ -756,4 +756,10 @@ export const de: Record<string, string> = {
   "The proposal has no valid time.": "Der Vorschlag hat keine gültige Zeit.",
   "The proposal has no valid sport.": "Der Vorschlag hat keine gültige Sportart.",
   "No workout starts then.": "Zu dieser Zeit beginnt kein Training.",
+  "Edit Today": "Heute anpassen",
+  "Move {card} down": "{card} nach unten",
+  "Move {card} up": "{card} nach oben",
+  "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Schalten Sie aus, was Sie nicht brauchen, und ordnen Sie den Rest mit den Pfeilen. Die Ringe oben bleiben immer.",
+  "The small tiles; a value the band did not measure that day shows no tile anyway.": "Die kleinen Kacheln; ein Wert, den das Armband an dem Tag nicht gemessen hat, erscheint ohnehin nicht.",
+  "Values": "Werte",
 };

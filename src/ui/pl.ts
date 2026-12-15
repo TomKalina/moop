@@ -756,4 +756,10 @@ export const pl: Record<string, string> = {
   "The proposal has no valid time.": "Propozycja nie ma prawidłowego czasu.",
   "The proposal has no valid sport.": "Propozycja nie ma prawidłowego sportu.",
   "No workout starts then.": "O tej porze nie zaczyna się żaden trening.",
+  "Edit Today": "Edytuj Dziś",
+  "Move {card} down": "Przesuń {card} w dół",
+  "Move {card} up": "Przesuń {card} w górę",
+  "Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.": "Wyłącz, czego nie potrzebujesz, a resztę ułóż strzałkami. Pierścienie u góry zostają zawsze.",
+  "The small tiles; a value the band did not measure that day shows no tile anyway.": "Małe kafelki; wartość, której opaska tego dnia nie zmierzyła, i tak się nie pokaże.",
+  "Values": "Wartości",
 };
