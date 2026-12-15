@@ -6,7 +6,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withTiming } from 'react-native-reanimated';
 import { barHidden } from '@/src/ui/barState';
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, EmptyAnswer, isOpenRouter } from '@/src/ai/client';
@@ -269,6 +269,13 @@ export default function Ai() {
   const [share, setShareState] = useState<AiShare>(DEFAULT_SHARE);
   // the chat does not scroll the menu away: bring it back when this tab opens
   useFocusEffect(useCallback(() => { barHidden.value = withTiming(0, { duration: 200 }); }, []));
+  // while typing the menu steps aside and the question field sits right on the keyboard
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => { setTyping(true); barHidden.value = withTiming(1, { duration: 150 }); });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => { setTyping(false); barHidden.value = withTiming(0, { duration: 200 }); });
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const setShare = (s: AiShare) => { setShareState(s); void saveShare(s); };
   const scroll = useRef<ScrollViewInstance>(null);
   // opened from Today, Sleep or Trends: a report to run at once, or a question to start from
@@ -348,8 +355,9 @@ export default function Ai() {
   const offers = suggestions(data, today);
   return (
     // a tab: the question field sits above the floating menu
-    <SafeAreaView style={[S.screen, { paddingBottom: TAB_SPACE }]} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // Android draws edge to edge, so the window does not shrink for the keyboard: the view makes room itself, on both systems
+    <SafeAreaView style={[S.screen, { paddingBottom: typing ? 0 : TAB_SPACE }]} edges={['top', 'left', 'right', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={[S.row, { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }]}>
           <Text style={[S.h1, { flex: 1 }]} accessibilityRole="header">{t('AI assistant')}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('AI settings')} onPress={() => setSettings(true)} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="settings" size={20} color={C.text} /></Pressable>
