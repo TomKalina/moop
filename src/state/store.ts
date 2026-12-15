@@ -15,7 +15,7 @@ import { type DailyTag, type Data, dayKey, emptyData, fold, migrate, type Profil
 import { bandKind } from '../data/sportNames.ts';
 import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
-import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.ts';
+import { type Effort, effortWorkout, refreshEnergy, saveManualWorkout } from '../data/efforts.ts';
 import type { Workout } from '../data/model.ts';
 import { markLogged, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
@@ -134,7 +134,7 @@ export async function init() {
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
       if (all.size && !all.has('schema')) data.schema = 1;
-      data = migrate(prune(data, Date.now()));
+      data = refreshEnergy(migrate(prune(data, Date.now())));
     } catch (e) {
       console.warn('load failed', e);
     }

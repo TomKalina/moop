@@ -156,11 +156,30 @@ export function slotWorkout(data: Pick<Data, 'days' | 'profile'>, type: number, 
     if (d) { steps += halfHourShare(d.steps, from, a, b); kcal += halfHourShare(d.kcal, from, a, b); }
   }
   const real = hr.filter((v) => v > 0);
+  // the band's energy per half-hour where it gives one (the WOWME Vital does not), else from the heart rate
+  if (!kcal) kcal = heartRateKcal(real, (end - start) / 60_000, data.profile, ageOn(data, dayKey(start)));
   return {
     start, end, seconds: Math.round((end - start) / 1000), type,
     steps: Math.round(steps), distanceM: 0, kcal: Math.round(kcal), goalType: 0xff, goalValue: 0,
     hr, zones: hrZones(real, ageOn(data, dayKey(start))), avgHr: real.length ? Math.round(real.reduce((n, v) => n + v, 0) / real.length) : null,
   };
+}
+
+/**
+ * Energy from heart rate (Keytel et al. 2005, J Sports Sci 23:289): kcal a minute from the mean of the readings, weight, age and
+ * sex, times the minutes. Never below 0; nothing without readings.
+ */
+export function heartRateKcal(readings: readonly number[], minutes: number, p: Pick<Data['profile'], 'weightKg' | 'male'>, age: number): number {
+  if (!readings.length || minutes <= 0) return 0;
+  const hr = readings.reduce((n, v) => n + v, 0) / readings.length;
+  const kj = p.male ? -55.0969 + 0.6309 * hr + 0.1988 * p.weightKg + 0.2017 * age : -20.4022 + 0.4472 * hr - 0.1263 * p.weightKg + 0.074 * age;
+  return Math.max(0, kj / 4.184) * minutes;
+}
+
+/** Workouts added by hand or named before energy came from heart rate: their 0 kcal worked out again. */
+export function refreshEnergy(data: Data): Data {
+  if (!data.workouts.some((w) => (w.manual || w.fromHeartRate) && !w.kcal)) return data;
+  return { ...data, workouts: data.workouts.map((w) => ((w.manual || w.fromHeartRate) && !w.kcal ? { ...w, kcal: slotWorkout(data, w.type, w.start, w.end).kcal } : w)) };
 }
 
 /** Whether a record's times can be changed: not for one the band keeps, since the next reading would bring it back as it was. */

@@ -195,3 +195,20 @@ test('a workout added by hand takes the readings of its time, across midnight to
   assert.equal(kept.start, at(KEY, 8));
   assert.ok(!timesEditable(kept));
 });
+
+test('energy from heart rate when the band gives none per half-hour (the WOWME Vital)', async () => {
+  const { heartRateKcal, refreshEnergy, slotWorkout } = await import('./efforts.ts');
+  // the owner: a man of 34, 77 kg; CrossFit at an average 107 bpm for 105 minutes: about 8.3 kcal a minute
+  assert.equal(Math.round(heartRateKcal([107], 105, { weightKg: 77, male: true }, 34)), 868);
+  assert.equal(heartRateKcal([], 60, { weightKg: 77, male: true }, 34), 0);
+  assert.equal(heartRateKcal([40], 60, { weightKg: 50, male: false }, 20), 0, 'never below 0');
+  const d = base();
+  day(d, KEY, (i) => (i >= 216 && i < 228 ? 140 : 70));
+  const w = slotWorkout(d, 1001, at(KEY, 18), at(KEY, 19));
+  assert.ok(w.kcal > 500 && w.kcal < 900, `${w.kcal} kcal for an hour at 140`);
+  // a hand-made workout saved with 0 kcal by 0.5.19–0.5.21 gets its energy back
+  d.workouts = [{ ...w, kcal: 0, manual: true }, { ...w, start: at(KEY, 6), end: at(KEY, 7), kcal: 0 }];
+  const fixed = refreshEnergy(d);
+  assert.equal(fixed.workouts[0].kcal, w.kcal);
+  assert.equal(fixed.workouts[1].kcal, 0, 'a band record keeps what the band said');
+});
