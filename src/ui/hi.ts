@@ -764,4 +764,8 @@ export const hi: Record<string, string> = {
   "Values": "मान",
   "Copy all data": "सारा डेटा कॉपी करें",
   "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "कॉपी हो गया: MOOP में जो कुछ है ({n} अक्षर): प्रोफ़ाइल, लक्ष्य, हर दिन, MOOP के अनुमान, वर्कआउट और बैंड के माप, टेक्स्ट के रूप में जहाँ चाहें पेस्ट करने के लिए। नाम और बैंड का पता नहीं।",
+  "Firmware update for the band": "बैंड के फ़र्मवेयर का अपडेट",
+  "Version {v} is out; your band has {cur}.": "संस्करण {v} आ गया है; आपके बैंड में {cur} है।",
+  "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP बैंड का फ़र्मवेयर अपडेट नहीं कर सकता। बैंड का आधिकारिक ऐप (WOWME Vital के लिए Da Halo) इंस्टॉल करें, वहाँ बैंड अपडेट करें, फिर उस ऐप को फ़ोर्स स्टॉप करें ताकि MOOP फिर से बैंड तक पहुँच सके।",
+  "Hide until the next version": "अगले संस्करण तक छिपाएँ",
 };

@@ -8,6 +8,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { type Effort, findEfforts, ownSports } from '../data/efforts.ts';
 import { HABITS } from '../data/habits.ts';
 import { addDays, type Data } from '../data/model.ts';
+import { firmwareUpdate, parseFirmware } from '../data/firmware.ts';
 import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
@@ -184,6 +185,28 @@ const STALE_MS = 8 * 3_600_000;
  * When the band was not read for eight hours though reading in the background is on: Android most likely puts MOOP to sleep.
  * Leads to the battery settings; "Not now" hides it for a week.
  */
+const FIRMWARE_KEY = 'moop-firmware-hidden';
+
+/**
+ * A newer firmware for the band than it has (data/firmware.ts): MOOP cannot install it, the band's official app can. Hidden for
+ * that version once the owner says so; the next version shows again.
+ */
+export function FirmwareCard({ data }: { data: Data }) {
+  const newer = firmwareUpdate(data.band.firmware);
+  const [hidden, setHidden] = useState<string | null | undefined>(undefined);
+  useEffect(() => { void AsyncStorage.getItem(FIRMWARE_KEY).then(setHidden).catch(() => setHidden(null)); }, []);
+  if (!newer || hidden === undefined || hidden === newer) return null;
+  const hide = () => { setHidden(newer); void AsyncStorage.setItem(FIRMWARE_KEY, newer).catch(() => {}); };
+  return (
+    <Card style={{ borderColor: C.teal }}>
+      <Kicker color={C.teal}>{t('Firmware update for the band')}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{t('Version {v} is out; your band has {cur}.', { v: newer, cur: parseFirmware(data.band.firmware)?.version ?? '?' })}</Text>
+      <Text style={[S.dim, { marginTop: 6 }]}>{t('MOOP cannot update a band\'s firmware. Install the band\'s official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.')}</Text>
+      <Btn small style={{ marginTop: 10 }} label={t('Hide until the next version')} onPress={hide} />
+    </Card>
+  );
+}
+
 export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
   const [state, setState] = useState<{ wanted: boolean; hiddenUntil: number } | null>(null);
   useEffect(() => {

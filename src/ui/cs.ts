@@ -764,4 +764,8 @@ export const cs: Record<string, string> = {
   "Values": "Hodnoty",
   "Copy all data": "Zkopírovat všechna data",
   "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "Zkopírováno: vše, co MOOP uchovává ({n} znaků): profil, cíle, všechny dny, odhady MOOP, cvičení a měření náramku jako text, který můžete vložit, kam chcete. Bez jména a bez adresy náramku.",
+  "Firmware update for the band": "Aktualizace firmwaru náramku",
+  "Version {v} is out; your band has {cur}.": "Vyšla verze {v}; váš náramek má {cur}.",
+  "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP firmware náramku aktualizovat neumí. Nainstalujte oficiální aplikaci náramku (u WOWME Vital je to Da Halo), náramek v ní aktualizujte a pak ji vynuceně ukončete, aby se k náramku MOOP zase dostal.",
+  "Hide until the next version": "Skrýt do další verze",
 };

@@ -39,6 +39,9 @@
 - **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
 
+- **Firmware.** MOOP never updates the band's firmware and asks no server about it. Each release of the app carries the newest
+  firmware known for each model; when your band has an older one, Today says so and points to the band's official app.
+
 ## What MOOP writes to the band
 
 A sync sets the band's clock (once a day) and, in the morning, may close a sleep session the band still holds open, as the

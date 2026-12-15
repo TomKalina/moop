@@ -764,4 +764,8 @@ export const es: Record<string, string> = {
   "Values": "Valores",
   "Copy all data": "Copiar todos los datos",
   "Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP's estimates, workouts and the band's readings, as text to paste where you want. No name and no band address.": "Copiado: todo lo que guarda MOOP ({n} caracteres): perfil, objetivos, todos los días, estimaciones de MOOP, entrenamientos y mediciones de la pulsera, como texto para pegar donde quieras. Sin nombre ni dirección de la pulsera.",
+  "Firmware update for the band": "Actualización de firmware de la pulsera",
+  "Version {v} is out; your band has {cur}.": "Ha salido la versión {v}; tu pulsera tiene la {cur}.",
+  "MOOP cannot update a band's firmware. Install the band's official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.": "MOOP no puede actualizar el firmware de una pulsera. Instala la app oficial de la pulsera (Da Halo para la WOWME Vital), actualiza allí y luego fuerza su cierre para que MOOP vuelva a llegar a la pulsera.",
+  "Hide until the next version": "Ocultar hasta la próxima versión",
 };
