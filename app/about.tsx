@@ -15,7 +15,7 @@ export default function About() {
       </Card>
       <Card>
         <Text style={S.h2}>{t('What it cannot do')}</Text>
-        <Text style={S.text}>{t('It does not update the band\'s firmware (on purpose: a failed update can break the band). It does not forward calls and notifications yet. In a browser it reads the band only while the page is open, and only in Chrome or Edge.')}</Text>
+        <Text style={S.text}>{t('It does not update the band\'s firmware (on purpose: a failed update can break the band). In a browser it reads the band only while the page is open, and only in Chrome or Edge; notifications go to the band only from the Android app.')}</Text>
       </Card>
       <Card>
         <Text style={S.h2}>{t('Not a medical device')}</Text>
