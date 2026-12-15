@@ -16,7 +16,9 @@ export function actionsPrompt(sports: readonly string[], now: Date): string {
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
   return [
     `It is now ${today} (the owner's local time).`,
-    'You can propose changes to the owner\'s records, and notes to remember about them, when they ask for it or it clearly helps.',
+    'You can propose changes to the owner\'s records when they ask for it or it clearly helps. When the owner tells you something',
+    'about themselves worth keeping for later advice (training days, injuries, goals, what they like), save it with remember: it is',
+    'kept at once, the owner sees it and can delete it. Do not save what is already in the notes.',
     'Write each proposal on its own line at the very end of your answer, exactly in one of these forms:',
     '[[add_workout sport="CrossFit" date="2026-12-14" start="18:00" minutes="105"]]',
     '[[change_sport date="2026-12-14" start="18:00" sport="Hockey"]]',
@@ -25,7 +27,7 @@ export function actionsPrompt(sports: readonly string[], now: Date): string {
     '[[set_goals steps="10000" kcal="500" minutes="45"]]   (daily goals; give only the ones to change)',
     'date and start are the workout\'s local start; for change_sport and delete_workout use a workout from the data. Use these sport',
     `names where one fits: ${sports.join(', ')}; another name makes a new sport. The app shows each proposal to the owner, who`,
-    'confirms it or not: never say it is done. Keep notes short and only about what matters for advice. No proposals otherwise.',
+    'confirms it or not: never say a change is done. Keep notes short, one fact each. No proposals otherwise.',
   ].join('\n');
 }
 

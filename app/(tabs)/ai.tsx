@@ -148,20 +148,6 @@ function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
         {STYLES.map((x) => <Chip key={x.value} strong={draft.style === x.value} label={t(x.label)} onPress={() => edit({ style: x.value })} />)}
       </View>
-      {about.notes?.length ? (
-        <>
-          <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('Notes the assistant keeps')}</Text>
-          {about.notes.map((n, i) => (
-            <View key={i} style={[S.between, { paddingVertical: 4 }]}>
-              <Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{n}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Delete the note')} hitSlop={10}
-                onPress={() => { const next = { ...about, notes: about.notes!.filter((_, j) => j !== i) }; setAbout(next); setDraft({ ...draft, notes: next.notes }); void saveAbout(next); }}>
-                <Text style={{ color: C.faint, fontSize: 18 }}>×</Text>
-              </Pressable>
-            </View>
-          ))}
-        </>
-      ) : null}
       <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('Kept only on this phone. Sent with every question to your AI provider.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
         <Btn small primary style={{ flex: 1 }} label={saved ? t('Saved') : t('Save')} onPress={() => { const next = { ...draft, notes: about.notes }; void saveAbout(next); setAbout(next); setSaved(true); }} />
@@ -183,7 +169,15 @@ function proposalText(a: AiAction): string {
 }
 
 /** A change the assistant proposes: nothing happens until the owner taps "Do it". */
-function Proposal({ action, answer, onAnswer }: { action: AiAction; answer: string | null; onAnswer: (yes: boolean) => void }) {
+function Proposal({ action, answer, onAnswer, onForget }: { action: AiAction; answer: string | null; onAnswer: (yes: boolean) => void; onForget: () => void }) {
+  if (action.kind === 'remember') {
+    return (
+      <View style={[S.banner, { borderColor: C.line, backgroundColor: C.card2, marginTop: 8 }]}>
+        <Text style={S.text}>{answer === 'forgotten' ? t('Forgotten: {text}', { text: action.text }) : t('Remembered: {text}', { text: action.text })}</Text>
+        {answer !== 'forgotten' ? <Btn small style={{ marginTop: 8, alignSelf: 'flex-start' }} label={t('Forget')} onPress={onForget} /> : null}
+      </View>
+    );
+  }
   return (
     <View style={[S.banner, { borderColor: C.line, backgroundColor: C.card2, marginTop: 8 }]}>
       <Text style={S.text}>{proposalText(action)}</Text>
@@ -194,6 +188,37 @@ function Proposal({ action, answer, onAnswer }: { action: AiAction; answer: stri
         </View>
       ) : <Text style={[S.dim, { marginTop: 4 }]}>{answer === 'done' ? t('Done') : answer === 'no' ? t('Not done') : t(answer)}</Text>}
     </View>
+  );
+}
+
+/**
+ * What the assistant remembers about the owner: notes it saved from the conversation (at once, no confirming) or the owner
+ * wrote. Sent with every question; kept on this phone; each can go.
+ */
+function Memory({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) => void }) {
+  const [text, setText] = useState('');
+  const notes = about.notes ?? [];
+  const save = (next: string[]) => { const a = { ...about, notes: next }; setAbout(a); void saveAbout(a); };
+  const add = () => { const n = text.trim(); if (n) { save([...notes, n.slice(0, 300)]); setText(''); } };
+  return (
+    <Card>
+      <Text style={S.h2}>{t('What the assistant remembers')}</Text>
+      <Text style={[S.dim, { marginBottom: 6 }]}>{t('When you tell the assistant something about yourself, it keeps it here and takes it into account. You can add your own and delete any.')}</Text>
+      {notes.length ? notes.map((n, i) => (
+        <View key={i} style={[S.between, { paddingVertical: 4 }]}>
+          <Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{n}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Delete the note')} hitSlop={10} onPress={() => save(notes.filter((_, j) => j !== i))}>
+            <Text style={{ color: C.faint, fontSize: 18 }}>×</Text>
+          </Pressable>
+        </View>
+      )) : <Text style={[S.dim, { marginBottom: 4 }]}>{t('Nothing yet.')}</Text>}
+      <View style={[S.row, { marginTop: 6 }]}>
+        <TextInput accessibilityLabel={t('A note for the assistant')} style={[S.input, { flex: 1 }]} value={text} onChangeText={setText} placeholder={t('e.g. CrossFit on Mondays and Wednesdays')}
+          placeholderTextColor={C.faint} maxLength={300} returnKeyType="done" onSubmitEditing={add} />
+        <Btn small primary disabled={!text.trim()} label={t('Add')} onPress={add} />
+      </View>
+      <Text style={[S.dim, { marginTop: 6, fontSize: 12 }]}>{t('Kept only on this phone. Sent with every question to your AI provider.')}</Text>
+    </Card>
   );
 }
 
@@ -245,6 +270,7 @@ function Settings({ cfg, setCfg, summary, about, setAbout, share, setShare, open
           <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 10 }} />
           <View style={S.between}><Text style={S.h2}>{t('AI settings')}</Text><Btn small label={t('Close')} onPress={close} /></View>
           <AboutMe about={about} setAbout={setAbout} />
+          <Memory about={about} setAbout={setAbout} />
           <ShareCard share={share} setShare={setShare} size={summary.length + aboutLines(about).length} />
           <Setup compact cfg={cfg} setCfg={setCfg} done={close} saveLabel={t('Save')} />
           <View style={S.list}>
@@ -299,7 +325,10 @@ export default function Ai() {
       const raw = await askAi(cfg, apiMessages(systemPrompt(LANG, about, actionsPrompt(names, new Date())), summary, thread));
       logNote(`AI ${cfg.model}: answer of ${raw.length} characters in ${Date.now() - t0} ms`);
       const { text, actions } = parseActions(raw, data.customSports);
-      reply = { role: 'assistant', text, at: Date.now(), ...(actions.length ? { actions, answers: actions.map(() => null) } : {}) };
+      // notes are kept at once (the owner can forget them); changes to records wait for "Do it"
+      const notes = actions.flatMap((a) => (a.kind === 'remember' ? [a.text] : []));
+      if (notes.length) { const next = { ...about, notes: [...(about.notes ?? []), ...notes] }; setAbout(next); void saveAbout(next); }
+      reply = { role: 'assistant', text, at: Date.now(), ...(actions.length ? { actions, answers: actions.map((a) => (a.kind === 'remember' ? 'done' : null)) } : {}) };
     } catch (e) {
       logNote(`AI ${cfg.model}: ${e instanceof Error ? e.message : String(e)} after ${Date.now() - t0} ms`);
       reply = { role: 'assistant', text: '', error: friendly(e), at: Date.now() };
@@ -324,6 +353,20 @@ export default function Ai() {
       } else result = applyAiAction(a) ?? 'done';
     }
     const updated = messages.map((x, j) => (j === i ? { ...x, answers: (x.answers ?? x.actions!.map(() => null)).map((v, n) => (n === k ? result : v)) } : x));
+    setMessages(updated);
+    void saveChat(updated);
+  };
+  /** Takes back a note the assistant kept from message `i`. */
+  const forget = (i: number, k: number) => {
+    const a = messages[i]?.actions?.[k];
+    if (a?.kind !== 'remember') return;
+    const notes = [...(about.notes ?? [])];
+    const at = notes.lastIndexOf(a.text);
+    if (at >= 0) notes.splice(at, 1);
+    const next = { ...about, notes };
+    setAbout(next);
+    void saveAbout(next);
+    const updated = messages.map((x, j) => (j === i ? { ...x, answers: (x.answers ?? []).map((v, n) => (n === k ? 'forgotten' : v)) } : x));
     setMessages(updated);
     void saveChat(updated);
   };
@@ -394,7 +437,7 @@ export default function Ai() {
             ) : (
               <View key={i} style={bubble.ai}>
                 {m.text ? <Markdown text={m.text} /> : null}
-                {m.actions?.map((a, k) => <Proposal key={k} action={a} answer={m.answers?.[k] ?? null} onAnswer={(yes) => answer(i, k, yes)} />)}
+                {m.actions?.map((a, k) => <Proposal key={k} action={a} answer={m.answers?.[k] ?? null} onAnswer={(yes) => answer(i, k, yes)} onForget={() => forget(i, k)} />)}
                 {i === messages.length - 1 ? <Text style={[S.dim, { fontSize: 11, marginTop: 8 }]}>{t('Written by an AI model from your data. It can be wrong and is no medical advice.')}</Text> : null}
               </View>
             )

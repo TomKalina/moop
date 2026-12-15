@@ -42,5 +42,6 @@ test('the instructions name the time and the sports', () => {
   const p = actionsPrompt(['Hockey', 'CrossFit'], new Date(2026, 11, 14, 21, 5));
   assert.match(p, /^It is now 2026-12-14 21:05/);
   assert.match(p, /Hockey, CrossFit/);
-  assert.match(p, /never say it is done/);
+  assert.match(p, /never say a change is done/);
+  assert.match(p, /save it with remember: it is\nkept at once/);
 });
