@@ -1,15 +1,15 @@
 import { type ErrorBoundaryProps, router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { ScrollView, Text, useColorScheme, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { loadTheme, takeReturnTo, useThemeChoice } from '@/src/state/appearance';
+import { loadTheme, takeReturnTo, useSteadyScheme, useThemeChoice } from '@/src/state/appearance';
 import { loadHealth } from '@/src/state/health';
 import { listenTaps, loadNotify } from '@/src/state/notify';
 import { startWorkoutNotice } from '@/src/state/workoutNotice';
-import { init, notify } from '@/src/state/store';
+import { init, logNote, notify } from '@/src/state/store';
 import { applyTheme, C, resolveTheme } from '@/src/ui/theme';
 
 /** Instead of closing, the app shows what went wrong, so the owner can send it (also an error while loading the background read). */
@@ -39,10 +39,14 @@ export default function RootLayout() {
     const e = (globalThis as { moopStartupError?: unknown }).moopStartupError;
     if (e) notify(`Background reading is off: ${e instanceof Error ? e.message : String(e)}`);
   }, []);
-  const name = resolveTheme(useThemeChoice(), useColorScheme());
+  const name = resolveTheme(useThemeChoice(), useSteadyScheme());
+  const first = useRef(true);
   // before the children render, so they read the new colours; the key below remounts them
   applyTheme(name);
   useEffect(() => {
+    // every switch rebuilds the whole app: worth a line in the communication log when looking for a freeze
+    if (first.current) first.current = false;
+    else logNote(`colours switched to ${name}: the app was rebuilt`);
     const back = takeReturnTo();
     if (back) setTimeout(() => router.navigate(back as never), 0);
   }, [name]);

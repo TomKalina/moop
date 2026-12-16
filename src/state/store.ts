@@ -156,7 +156,12 @@ export async function init() {
     // the screens first: the band is reached once the first screen has drawn and settled, so the menu answers at once
     setTimeout(() => void afterInteractions().then(() => autoConnect()), 1_200);
     // the vendor's app reconnects when it comes to the foreground; so does this one
-    AppState.addEventListener('change', (st) => { if (st === 'active') void autoConnect(); });
+    AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      // as at the start: the screens come back and answer first, the band is reached after that
+      busy('back from the background');
+      setTimeout(() => void afterInteractions().then(() => { done('back from the background'); return autoConnect(); }), 1_200);
+    });
   }
 }
 
