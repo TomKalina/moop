@@ -2,10 +2,20 @@
 export const TODAY_CARDS = ['effort', 'strain', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal', 'ai', 'relax'] as const;
 export type TodayCard = (typeof TODAY_CARDS)[number];
 export const TODAY_TILES = ['hr', 'hrv', 'spo2', 'stress', 'strength', 'temp'] as const;
-export type TodayLayout = { order: TodayCard[]; hidden: TodayCard[]; hiddenTiles: string[] };
+/** `v` 2: the layout after the strain card left the defaults (0.5.30); an older one gets it hidden once. */
+export type TodayLayout = { order: TodayCard[]; hidden: TodayCard[]; hiddenTiles: string[]; v?: number };
 
-/** Out of the way by default: the AI assistant has its own tab, guided breathing is under Me. */
-export const DEFAULT_LAYOUT: TodayLayout = { order: [...TODAY_CARDS], hidden: ['ai', 'relax'], hiddenTiles: [] };
+/** Out of the way by default: the rings already show strain and tonight's sleep, the AI assistant has its own tab, guided
+ * breathing is under Me. */
+export const DEFAULT_LAYOUT: TodayLayout = { order: [...TODAY_CARDS], hidden: ['strain', 'ai', 'relax'], hiddenTiles: [], v: 2 };
+
+/** The hidden cards, with the strain card hidden in a layout saved before version 2. */
+export function hiddenCards(layout: TodayLayout | undefined): TodayCard[] {
+  if (!layout) return DEFAULT_LAYOUT.hidden;
+  return layout.v === 2 ? layout.hidden : [...new Set<TodayCard>([...layout.hidden, 'strain'])];
+}
+
+const normal = (layout: TodayLayout | undefined): TodayLayout => ({ ...DEFAULT_LAYOUT, ...layout, hidden: hiddenCards(layout), v: 2 });
 
 /** The owner's order, with cards added in later versions at their default place and unknown ones dropped. */
 export function cardOrder(layout: TodayLayout | undefined): TodayCard[] {
@@ -22,7 +32,7 @@ export function cardOrder(layout: TodayLayout | undefined): TodayCard[] {
 
 /** The cards to show, in order. */
 export const visibleCards = (layout: TodayLayout | undefined) => {
-  const hidden = layout?.hidden ?? DEFAULT_LAYOUT.hidden;
+  const hidden = hiddenCards(layout);
   return cardOrder(layout).filter((c) => !hidden.includes(c));
 };
 
@@ -33,15 +43,15 @@ export function moveCard(layout: TodayLayout | undefined, card: TodayCard, by: -
   const j = i + by;
   if (i < 0 || j < 0 || j >= order.length) return layout ?? DEFAULT_LAYOUT;
   [order[i], order[j]] = [order[j], order[i]];
-  return { ...DEFAULT_LAYOUT, ...layout, order };
+  return { ...normal(layout), order };
 }
 
 /** A card or a values tile shown or not. */
 export function toggleCard(layout: TodayLayout | undefined, card: TodayCard, on: boolean): TodayLayout {
-  const l = { ...DEFAULT_LAYOUT, ...layout };
+  const l = normal(layout);
   return { ...l, hidden: on ? l.hidden.filter((c) => c !== card) : [...new Set([...l.hidden, card])] };
 }
 export function toggleTile(layout: TodayLayout | undefined, tile: string, on: boolean): TodayLayout {
-  const l = { ...DEFAULT_LAYOUT, ...layout };
+  const l = normal(layout);
   return { ...l, hiddenTiles: on ? l.hiddenTiles.filter((x) => x !== tile) : [...new Set([...l.hiddenTiles, tile])] };
 }

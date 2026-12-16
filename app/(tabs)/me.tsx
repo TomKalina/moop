@@ -1,36 +1,32 @@
 import Constants from 'expo-constants';
-import { setStringAsync } from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { healthAvailable, healthName, openHealthSettings } from '@/src/health/connect';
 import { setTheme, useThemeChoice } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
-import { daysCsv } from '@/src/data/csv';
-import { heartRateText } from '@/src/data/efforts';
-import { ALL_SHARE, dataSummary } from '@/src/ai/context';
-import { dayKey } from '@/src/data/model';
 import { reminderTime } from '@/src/data/digest';
-import { pickFile, saveFile } from '@/src/state/files';
 import { notifyAvailable, setBedtime, setMorning, setStressReminder, setWeekly, useNotify } from '@/src/state/notify';
 import { widgetAvailable } from '@/src/widget';
-import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
+import { useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { supportUrl } from '@/src/ui/dayCards';
-import { LOCALE, t } from '@/src/ui/i18n';
-import { ago, Btn, Card, Item, num, Screen, Seg, sport, Toggle } from '@/src/ui/kit';
-import { C, S, THEME_CHOICES, type ThemeChoice } from '@/src/ui/theme';
+import { t } from '@/src/ui/i18n';
+import { Icon } from '@/src/ui/icons';
+import { ago, Btn, Card, Item, num, Screen, Section, Seg, sport, Toggle } from '@/src/ui/kit';
+import { C, S, THEME_CHOICES, type ThemeChoice, themeSwatch } from '@/src/ui/theme';
 
 // the version this build was made with (app.json), the same on the phone and on the web
 const VERSION = Constants.expoConfig?.version ?? '';
 
+// a short name under each picture, the longer description read out
 const THEMES: Record<ThemeChoice, [string, string]> = {
   system: ['System', 'Light or dark, as the phone is set'],
-  light: ['Light mode', 'White cards on a cool grey'],
-  dark: ['Dark mode', 'Aurora: deep dark with glass cards'],
+  light: ['Light look', 'White cards on a cool grey'],
+  dark: ['Dark look', 'Aurora: deep dark with glass cards'],
   neon: ['Neon', 'Pure black for OLED screens, vivid colours'],
-  wallpaper: ['From the wallpaper', 'Colours of your wallpaper (Material You), light or dark as the phone is set'],
+  wallpaper: ['Wallpaper', 'Colours of your wallpaper (Material You), light or dark as the phone is set'],
 };
 
 /** Android only: sending the band's data on to Health Connect, from where the owner shares it with other apps. */
@@ -60,7 +56,6 @@ function HealthCard() {
   );
 }
 
-/** Picks a backup file and merges it in; the outcome is shown under the buttons. */
 /** The morning and weekly summaries, the bedtime reminder and the home screen widget (phone only). */
 function NotifyCard() {
   const data = useData();
@@ -113,77 +108,78 @@ function issueUrl(band: { name?: string; firmware?: string }) {
   return `https://github.com/TomKalina/moop/issues/new?body=${encodeURIComponent(body)}`;
 }
 
-/** CSV for Excel: where the decimal mark is a comma, Excel wants ';' between the fields. */
-function exportCsv(data: Parameters<typeof daysCsv>[0]) {
-  const decimalComma = (1.5).toLocaleString(LOCALE).includes(',');
-  return saveFile(`moop-days-${new Date().toISOString().slice(0, 10)}.csv`, daysCsv(data, { sep: decimalComma ? ';' : ',', decimalComma }), 'text/csv');
-}
-
-/** Saves the backup file and says where it went and how to use it, since saving alone shows nothing. */
-async function backup(demo: boolean, show: (text: string) => void) {
-  const file = `moop-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  await saveFile(file, exportData());
-  const where = Platform.OS === 'web'
-    ? t('The browser saved {file} to your downloads. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file })
-    : t('The backup file {file} is ready. Keep it in Drive or e-mail it to yourself; on the new phone open Me → Restore from a backup.', { file });
-  show(`${demo ? `${t('Demo: the file holds made-up data.')} ` : ''}${where}`);
-}
-
-async function restore(show: (text: string) => void) {
-  try {
-    const text = await pickFile();
-    if (text === null) return;
-    show(t('Backup restored. The app now holds {n} days.', { n: restoreBackup(text) }));
-  } catch (e) {
-    show(t(e instanceof Error ? e.message : String(e)));
-  }
+/** The theme choices as small pictures of the page, a card and the accent. */
+function ThemePicker() {
+  const theme = useThemeChoice();
+  return (
+    <View style={[S.card, { flexDirection: 'row', gap: 10, padding: 12 }]} accessibilityRole="radiogroup">
+      {THEME_CHOICES.map((c) => {
+        const sw = themeSwatch(c);
+        const on = theme === c;
+        return (
+          <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(THEMES[c][0])}: ${t(THEMES[c][1])}`} onPress={() => setTheme(c, '/me')} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+            <View style={{ alignSelf: 'stretch', height: 60, borderRadius: 14, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? C.violet : C.line, backgroundColor: sw.bg, justifyContent: 'flex-end', padding: 7 }}>
+              {sw.split ? <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '50%', backgroundColor: sw.split }} /> : null}
+              <View style={{ height: 18, borderRadius: 6, backgroundColor: sw.card, borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sw.accent }} />
+              </View>
+            </View>
+            <Text style={[S.dim, { fontSize: 12 }, on && { color: C.pillText, fontWeight: '700' }]} numberOfLines={1}>{t(THEMES[c][0])}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function Me() {
   const data = useData();
-  const demo = useApp((s) => s.demo);
-  const [sure, setSure] = useState(false);
-  const [note, setNote] = useState('');
-  const theme = useThemeChoice();
   const p = data.profile;
+  const goals: [string, string][] = [[num(data.goals.steps), t('steps')], [String(data.goals.kcal), 'kcal'], [`${data.goals.minutes} min`, t('of movement')]];
   return (
     <Screen tabs title={t('Me')}>
+      <Card onPress={() => router.push('/profile')} label={t('Profile')}>
+        <View style={S.row}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Icon name="me" size={24} color={C.pillText} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={[S.text, { fontWeight: '600' }]}>{t('Profile')}</Text>
+            <Text style={S.dim}>{`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`}</Text>
+          </View>
+          <Icon name="next" size={18} color={C.faint} />
+        </View>
+      </Card>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Daily goals')} onPress={() => router.push('/goals')} style={({ pressed }) => [{ flexDirection: 'row', gap: 8, marginVertical: 4 }, pressed && { opacity: 0.7 }]}>
+        {goals.map(([v, unit]) => (
+          <View key={unit} style={[S.stat, { minWidth: 0 }]}>
+            <Text style={S.statValue} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
+            <Text style={[S.dim, { fontSize: 12 }]} numberOfLines={1}>{t('daily goal')} · {unit}</Text>
+          </View>
+        ))}
+      </Pressable>
+
+      <Section>{t('Body and training')}</Section>
       <View style={S.list}>
-        <Item first title={t('Profile')} sub={`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`} onPress={() => router.push('/profile')} />
-        <Item title={t('Daily goals')} sub={`${num(data.goals.steps)} ${t('steps')}, ${data.goals.kcal} kcal, ${data.goals.minutes} min`} onPress={() => router.push('/goals')} />
-        <Item title={t('Sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Favourites, your own sports, "Was it a workout?"')} onPress={() => router.push('/sports')} />
+        <Item first title={t('Sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Favourites, your own sports, "Was it a workout?"')} onPress={() => router.push('/sports')} />
         <Item title={t('Calm down')} sub={t('Guided breathing with the band')} onPress={() => router.push('/relax')} />
-        <Item title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />
+      </View>
+
+      <Section>{t('My data')}</Section>
+      <View style={S.list}>
+        <Item first icon="lock" title={t('Backup, export and copying')} sub={t('{d} days · {s} nights · {w} workouts · only on this device', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })} onPress={() => router.push('/data')} />
+      </View>
+      {healthAvailable ? <HealthCard /> : null}
+      {notifyAvailable ? <NotifyCard /> : null}
+
+      <Section>{t('Appearance')}</Section>
+      <ThemePicker />
+
+      <Section>{t('About the app')}</Section>
+      <View style={S.list}>
+        <Item first title={t('About MOOP')} sub={t('What it does, privacy, supported bands')} onPress={() => router.push('/about')} />
         {/* to the web page, not to a payment: Google Play allows no other way of paying inside the app */}
         <Item title={t('Report a problem')} sub={t('Opens a new issue on GitHub with the app and band version filled in')} onPress={() => void Linking.openURL(issueUrl(data.band))} />
         <Item title={t('Support MOOP')} sub={t('Help it come to iPhone: a small gift on GitHub Sponsors')} onPress={() => void Linking.openURL(supportUrl())} />
       </View>
-      <Text style={[S.kicker, { marginTop: 12, marginLeft: 4 }]}>{t('Appearance')}</Text>
-      <View style={S.list} accessibilityRole="radiogroup">
-        {THEME_CHOICES.map((c, i) => (
-          <Item key={c} first={i === 0} title={t(THEMES[c][0])} sub={t(THEMES[c][1])} onPress={() => setTheme(c, '/me')}
-            right={<Text style={{ color: C.text, fontSize: 18, minWidth: 18 }} accessibilityLabel={theme === c ? t('Selected') : undefined}>{theme === c ? '✓' : ''}</Text>} />
-        ))}
-      </View>
-      {healthAvailable ? <HealthCard /> : null}
-      {notifyAvailable ? <NotifyCard /> : null}
-      <Card>
-        <Text style={S.h2}>{t('My data')}</Text>
-        <Text style={[S.dim, { marginBottom: 10 }]}>{t('On this device: {d} days, {s} sleep records and {w} workouts. Nothing is sent to any server unless you use the AI assistant.', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })}</Text>
-        <Btn label={t('Export for Excel (CSV)')} onPress={() => void exportCsv(data)} />
-        <Btn style={{ marginTop: 10 }} label={t('Save a backup')} onPress={() => void backup(demo, setNote)} />
-        <Btn style={{ marginTop: 10 }} label={t('Restore from a backup')} onPress={() => void restore(setNote)} />
-        <Btn style={{ marginTop: 10 }} label={t('Copy heart rate of 7 days')} onPress={() => void setStringAsync(heartRateText(data, dayKey(Date.now()), Date.now(), { version: VERSION, sport }))
-          .then(() => setNote(t('Copied: heart rate every 5 minutes, steps, sleep and workouts of the last 7 days, as text to paste where you want. No name and no band address.')))
-          .catch(() => setNote(t('Copying failed.')))} />
-        <Btn style={{ marginTop: 10 }} label={t('Copy all data')} onPress={() => { const text = dataSummary(data, dayKey(Date.now()), Date.now(), ALL_SHARE); void setStringAsync(text)
-          .then(() => setNote(t('Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP\'s estimates, workouts and the band\'s readings, as text to paste where you want. No name and no band address.', { n: num(text.length) })))
-          .catch(() => setNote(t('Copying failed.'))); }} />
-        {note ? <Text style={[S.dim, { marginTop: 8 }]}>{note}</Text> : null}
-        <View style={{ height: 1, backgroundColor: C.line, marginTop: 18, marginBottom: 8 }} />
-        {sure ? <View style={[S.row, { marginTop: 10 }]}><Btn danger style={{ flex: 1 }} label={t('Yes, delete everything')} onPress={() => { void deleteAllData(); setSure(false); }} /><Btn style={{ flex: 1 }} label={t('No')} onPress={() => setSure(false)} /></View>
-          : <Btn danger style={{ marginTop: 10 }} label={t('Delete the data on this device')} onPress={() => setSure(true)} />}
-      </Card>
       {VERSION ? <Text style={[S.dim, { textAlign: 'center', marginTop: 12 }]}>{t('MOOP version {v}', { v: VERSION })}</Text> : null}
     </Screen>
   );

@@ -1,7 +1,7 @@
 // Setting up Today: which cards show, in what order, and which values (heart rate, HRV, …) get a tile.
 import { Pressable, Text, View } from 'react-native';
 
-import { cardOrder, DEFAULT_LAYOUT, moveCard, TODAY_TILES, type TodayCard, toggleCard, toggleTile } from '@/src/data/today';
+import { cardOrder, DEFAULT_LAYOUT, hiddenCards, moveCard, TODAY_TILES, type TodayCard, toggleCard, toggleTile } from '@/src/data/today';
 import { setTodayLayout, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Icon } from '@/src/ui/icons';
@@ -29,12 +29,13 @@ function Arrow({ up, label, disabled, onPress }: { up: boolean; label: string; d
 export default function TodayEdit() {
   const layout = useApp((s) => s.data.todayLayout) ?? DEFAULT_LAYOUT;
   const order = cardOrder(layout);
+  const hidden = hiddenCards(layout);
   return (
     <Screen title={t('Edit Today')} back>
       <Text style={[S.dim, { marginBottom: 10 }]}>{t('Switch off what you do not need and move the rest with the arrows. The rings at the top always stay.')}</Text>
       <View style={S.list}>
         {order.map((card, i) => {
-          const on = !layout.hidden.includes(card);
+          const on = !hidden.includes(card);
           return (
             <View key={card} style={[S.item, i === 0 && { borderTopWidth: 0 }]}>
               <Text style={[S.text, { flex: 1, opacity: on ? 1 : 0.5 }]}>{t(NAME[card])}</Text>
@@ -47,7 +48,7 @@ export default function TodayEdit() {
           );
         })}
       </View>
-      {!layout.hidden.includes('values') ? (
+      {!hidden.includes('values') ? (
         <Card>
           <Text style={S.h2}>{t('Values')}</Text>
           <Text style={[S.dim, { marginBottom: 6 }]}>{t('The small tiles; a value the band did not measure that day shows no tile anyway.')}</Text>

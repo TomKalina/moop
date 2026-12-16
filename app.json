@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.29",
+    "version": "0.5.30",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",

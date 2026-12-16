@@ -17,8 +17,8 @@
   card under the answer and nothing changes until you tap *Do it*. What you tell it about yourself it keeps at once as a short
   note (*Forget* under the answer takes it back); the notes are listed under *What the assistant remembers*, kept on the device,
   sent with every question, and deleted with ×.
-- **Leaves only when you say so.** *Me → Export all data* hands a JSON text to the system share sheet (phone) or the clipboard
-  (browser). *Survey of functions* and *Communication log* can be shared the same way; they contain what your band answered,
+- **Leaves only when you say so.** *Me → My data* exports days for Excel, saves a backup file, or copies the
+  heart rate of 7 days or all data as text to the clipboard. *Survey of functions* and *Communication log* can be shared too; they contain what your band answered,
   not your identity. The shared survey cuts the band's Bluetooth address to its maker's part and leaves out the band's system
   id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
   cannot see the address at all (the browser hides it).
@@ -33,11 +33,11 @@
   widget draws numbers saved on the phone. The notification library (expo-notifications) ships the Firebase Cloud Messaging
   SDK for push messages; MOOP has no Firebase configuration and never asks for a push token, so it stays inactive and sends
   nothing.
-- **Backup.** *Me → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
+- **Backup.** *Me → My data → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
   and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
   Android's automatic app backup to the Google account is turned off for MOOP (from 0.5.16), so the data does not go to the
   cloud that way either.
-- **Delete.** *Me → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
+- **Delete.** *Me → My data → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
 
 - **Firmware.** MOOP never updates the band's firmware and asks no server about it. Each release of the app carries the newest

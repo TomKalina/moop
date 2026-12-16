@@ -13,6 +13,9 @@ import { C, S } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 'Average sleep', poor: 'Poor sleep' } as const;
 
+// three stats a row on every width, so the six make two full rows
+const THIRD = { flexBasis: '30%', flexGrow: 1 } as const;
+
 export default function Sleep() {
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
@@ -47,12 +50,12 @@ export default function Sleep() {
             ]} />
           </Card>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Stat label={t('Heart rate in sleep')} value={val(duringSleep(data, night, 'hr'))} />
-            <Stat label={t('HRV in sleep')} value={val(duringSleep(data, night, 'hrv'))} />
-            <Stat label={t('Blood oxygen in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
-            <Stat label={t('Fell asleep in')} value={`${score?.latency ?? 0} min`} />
-            <Stat label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
-            <Stat label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />
+            <Stat style={THIRD} label={t('Heart rate in sleep')} value={val(duringSleep(data, night, 'hr'))} />
+            <Stat style={THIRD} label={t('HRV in sleep')} value={val(duringSleep(data, night, 'hrv'))} />
+            <Stat style={THIRD} label={t('Blood oxygen in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
+            <Stat style={THIRD} label={t('Fell asleep in')} value={`${score?.latency ?? 0} min`} />
+            <Stat style={THIRD} label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
+            <Stat style={THIRD} label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />
           </View>
           <Text style={[S.dim, { marginTop: 6 }]}>{t('The big number is MOOP\'s own score; the band also gives its own.')}</Text>
         </>

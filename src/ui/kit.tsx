@@ -24,7 +24,8 @@ import { C, S } from './theme.ts';
  * `tabs`: a screen of the bottom menu. Its scrolling moves the floating bar out of the way going down (so it covers no card
  * while reading) and brings it back going up, near the top and at the end; screens without the bar leave it alone.
  */
-export function Screen({ title, back, right, children, onRefresh, onSwipe, tabs }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void; tabs?: boolean }) {
+/** `head` replaces the title text in the header row (Today puts its day there); `title` is still the screen's name. */
+export function Screen({ title, head, back, right, children, onRefresh, onSwipe, tabs }: { title: string; head?: ReactNode; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void; tabs?: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
   // a tap on the tab that is already open scrolls its screen back to the top
   const scroll = useRef<ScrollViewInstance>(null);
@@ -56,7 +57,7 @@ export function Screen({ title, back, right, children, onRefresh, onSwipe, tabs 
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
             {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable> : null}
-            <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+            {head ?? <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
           </View>
           {right}
         </View>
@@ -81,16 +82,27 @@ export function Card({ children, onPress, style, label }: { children: ReactNode;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [S.card, style, pressed && { opacity: 0.8 }]}>{children}</Pressable>;
 }
 
-/** A card title: text in the text colour with a dot in the series colour. */
-export function Kicker({ color, children, chevron }: { color?: string; children: string; chevron?: boolean }) {
+/** A card title: plain grey text, a chevron when the card opens more. */
+export function Kicker({ children, chevron }: { children: string; chevron?: boolean }) {
   return (
     <View style={S.between}>
-      <View style={[S.row, { gap: 6, flexShrink: 1 }]}>
-        {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
-        <Text style={[S.kicker, { flexShrink: 1 }]} numberOfLines={1}>{children}</Text>
-      </View>
+      <Text style={[S.title, { flexShrink: 1 }]} numberOfLines={1}>{children}</Text>
       {chevron ? <View style={{ flexShrink: 0 }}><Icon name="next" size={16} color={C.faint} /></View> : null}
     </View>
+  );
+}
+
+/** The heading of a group of rows or cards. */
+export function Section({ children }: { children: string }) {
+  return <Text style={S.section} accessibilityRole="header">{children}</Text>;
+}
+
+/** A quiet text link, for actions that should not look like the main one. */
+export function TextLink({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => [{ paddingVertical: 8, paddingHorizontal: 4 }, style, pressed && { opacity: 0.5 }]}>
+      <Text style={[S.dim, { fontWeight: '500' }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -194,22 +206,47 @@ export function Step({ n, title, text, children }: { n: number; title: string; t
   );
 }
 
-export function Stat({ label, value }: { label: string; value: string }) {
-  return <View style={S.stat}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
+export function Stat({ label, value, style }: { label: string; value: string; style?: StyleProp<ViewStyle> }) {
+  return <View style={[S.stat, style]}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
 }
 
 /** The day before (-1) or after (1); never past today. */
 export const stepDay = (day: string, to: -1 | 1) => { const next = addDays(day, to); return next > dayKey(Date.now()) ? day : next; };
 
 /** `night`: the sleep screen, where a day's data is the night before it ("Last night" rather than "Today"). */
+const dayName = (day: string, night?: boolean) => {
+  const today = dayKey(Date.now());
+  return day === today ? t(night ? 'Last night' : 'Today') : day === addDays(today, -1) ? t(night ? 'The night before' : 'Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+};
+
 export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
   const today = dayKey(Date.now());
-  const text = day === today ? t(night ? 'Last night' : 'Today') : day === addDays(today, -1) ? t(night ? 'The night before' : 'Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <View style={[S.between, { marginVertical: 4 }]}>
       <Btn icon="back" label={t('Previous day')} onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />
-      <Text style={[S.text, { fontWeight: '700' }]}>{text}</Text>
+      <Text style={[S.text, { fontWeight: '700' }]}>{dayName(day, night)}</Text>
       <Btn icon="next" label={t('Next day')} disabled={day >= today} onPress={() => onChange(addDays(day, 1))} style={{ width: 46, paddingHorizontal: 0 }} />
+    </View>
+  );
+}
+
+/** The day as the page title, with small arrows around it: for the header row of Today. */
+export function DayTitle({ day, onChange }: { day: string; onChange: (d: string) => void }) {
+  const today = dayKey(Date.now());
+  const arrow = (to: -1 | 1) => {
+    const off = to > 0 && day >= today;
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={8}
+        onPress={() => { tick(); onChange(addDays(day, to)); }} style={({ pressed }) => ({ width: 32, height: 40, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.25 : pressed ? 0.5 : 1 })}>
+        <Icon name={to < 0 ? 'back' : 'next'} size={20} color={C.dim} />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[S.row, { gap: 0, flexShrink: 1, marginLeft: -8 }]}>
+      {arrow(-1)}
+      <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">{dayName(day)}</Text>
+      {arrow(1)}
     </View>
   );
 }

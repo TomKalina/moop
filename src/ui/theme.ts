@@ -61,6 +61,9 @@ const styles = (c: Palette, round: number) => StyleSheet.create({
   text: { color: c.text, fontSize: 15 },
   dim: { color: c.dim, fontSize: 13 },
   kicker: { color: c.dim, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase' },
+  // a card's title and the heading of a group of rows: plain grey, the colour is left to the data
+  title: { color: c.dim, fontSize: 13, fontWeight: '500' },
+  section: { color: c.dim, fontSize: 13, fontWeight: '500', marginTop: 14, marginBottom: 2, marginLeft: 4 },
   big: { color: c.text, fontSize: 30, fontWeight: '300', fontVariant: ['tabular-nums'] },
   unit: { color: c.dim, fontSize: 13 },
   stat: { flex: 1, backgroundColor: c.card, borderColor: c.line, borderWidth: 1, borderRadius: round - 8, padding: 10, minWidth: 96 },
@@ -104,6 +107,13 @@ function wallpaperPalette(dark: boolean): Palette {
     pill: rgb(m.secondaryContainer), pillText: rgb(m.onSecondaryContainer),
     glass: alpha(m.surfaceContainer, 0.78), glassSolid: alpha(m.surfaceContainer, 0.96),
   };
+}
+
+/** A small picture of each scheme for the Appearance choice: the page, a card on it and the accent. */
+export function themeSwatch(choice: ThemeChoice): { bg: string; card: string; accent: string; split?: string } {
+  if (choice === 'system') return { bg: PALETTES.light.bg, split: PALETTES.dark.bg, card: PALETTES.light.card, accent: PALETTES.light.violet };
+  const p = choice === 'wallpaper' ? wallpaperPalette(C.dark) : PALETTES[choice];
+  return { bg: p.bg, card: p.card2, accent: choice === 'wallpaper' ? p.primary : p.violet };
 }
 
 /** Rewrites `C` and `S` in place; the caller remounts what is on screen. */

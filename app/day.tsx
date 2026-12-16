@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { recoveryTone, strainTarget } from '@/src/data/day';
+import { strainTarget } from '@/src/data/day';
 import { addDays, dayKey } from '@/src/data/model';
 import { recoveryMissing, recoveryOf, scoreOfDay } from '@/src/data/scores';
 import { sleepNeed, strainOf } from '@/src/data/strain';
@@ -46,10 +46,10 @@ export default function Day() {
       <DayNav day={day} onChange={setDay} />
 
       <Card>
-        <Kicker color={rec ? C[recoveryTone(rec.score)] : C.teal}>{t('Recovery')}</Kicker>
+        <Kicker>{t('Recovery')}</Kicker>
         {rec ? (
           <>
-            <Text style={[S.big, { color: C[recoveryTone(rec.score)] }]}>{rec.score} %</Text>
+            <Text style={[S.big, { color: C.teal }]}>{rec.score} %</Text>
             <Text style={[S.dim, { marginBottom: 6 }]}>{t('A usual day is 66 %. What moved it, against your last {n} days:', { n: rec.baseDays })}</Text>
             <Part label="HRV" value={`${rec.hrv} ms`} usual={t('usual {v}', { v: `${rec.baseHrv} ms` })} points={rec.parts.hrv} />
             <Part label={t('Resting heart rate')} value={`${rec.restingHr} bpm`} usual={t('usual {v}', { v: `${rec.baseResting} bpm` })} points={rec.parts.resting} />
@@ -60,7 +60,7 @@ export default function Day() {
       </Card>
 
       <Card>
-        <Kicker color={C.coral}>{t('Strain')}</Kicker>
+        <Kicker>{t('Strain')}</Kicker>
         {strain ? (
           <>
             <Text style={S.big}>{strain.score}{target !== null ? <Text style={S.unit}> / {target}</Text> : null}</Text>
@@ -72,7 +72,7 @@ export default function Day() {
       </Card>
 
       <Card>
-        <Kicker color={C.violet}>{t('Sleep')}</Kicker>
+        <Kicker>{t('Sleep')}</Kicker>
         {score ? <Text style={S.text}>{t('Last night\'s score: {n}', { n: score.score })}</Text> : <Text style={S.dim}>{t('No night for this day.')}</Text>}
         {need ? (
           <>

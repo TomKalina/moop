@@ -2,16 +2,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cardOrder, DEFAULT_LAYOUT, moveCard, toggleCard, toggleTile, visibleCards } from './today.ts';
+import { cardOrder, DEFAULT_LAYOUT, hiddenCards, moveCard, toggleCard, toggleTile, visibleCards } from './today.ts';
 
-test('by default every card but the AI assistant and guided breathing', () => {
-  assert.deepEqual(visibleCards(undefined), ['effort', 'strain', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal']);
+test('by default every card but strain and sleep, the AI assistant and guided breathing', () => {
+  assert.deepEqual(visibleCards(undefined), ['effort', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal']);
+});
+
+test('a layout saved before version 2 gets the strain card hidden once; switched on again it stays', () => {
+  const old = { order: ['effort', 'strain', 'sleep'], hidden: ['ai'], hiddenTiles: [] };
+  assert.ok(!visibleCards(old).includes('strain'));
+  assert.deepEqual(hiddenCards(old), ['ai', 'strain']);
+  const back = toggleCard(old, 'strain', true);
+  assert.equal(back.v, 2);
+  assert.ok(visibleCards(back).includes('strain'));
+  assert.ok(!visibleCards(back).includes('ai'));
 });
 
 test('moving and hiding cards; a card a later version adds finds its place', () => {
   let l = moveCard(undefined, 'sleep', -1);
   l = moveCard(l, 'sleep', -1);
   assert.deepEqual(cardOrder(l).slice(0, 4), ['effort', 'sleep', 'strain', 'activity']);
+  l = toggleCard(l, 'strain', true);
   assert.equal(moveCard(l, 'effort', -1), l, 'the first stays first');
   l = toggleCard(l, 'trends', false);
   l = toggleCard(l, 'ai', true);

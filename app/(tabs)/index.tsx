@@ -17,7 +17,7 @@ import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { AiCard, BatteryCard, EffortCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
-import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayNav, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayTitle, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const RECOVERY_MISSING = {
@@ -27,6 +27,7 @@ const RECOVERY_MISSING = {
 } as const;
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
+const RECOVERY_CHIP = { good: 'Good recovery', middle: 'Medium recovery', low: 'Low recovery' } as const;
 const STRAIN_TEXT = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' } as const;
 // the text under the number has to stay inside the innermost ring
 const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
@@ -79,7 +80,9 @@ export default function Today() {
   const strain = useMemo(() => strainOf(data, day), [data, day]);
   const need = useMemo(() => (isToday ? sleepNeed(data, day) : null), [data, day, isToday]);
   const target = strainTarget(rec?.score ?? null);
-  const recColor = rec ? C[recoveryTone(rec.score)] : C.teal;
+  // the ring keeps the series colour; the band (low, medium, good) is the chip by the advice, so yellow never means two things
+  const recColor = C.teal;
+  const tone = rec ? recoveryTone(rec.score) : null;
   const centre = centreFor(new Date().getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
   const advice = dayAdvice(rec?.score ?? null, strain?.score ?? null, target, isToday);
   const layout = useApp((s) => s.data.todayLayout);
@@ -90,7 +93,7 @@ export default function Today() {
     strain: <StrainCard data={data} day={day} today={today} />,
     activity: (
       <Card onPress={go('/activity')} label={t('Activity')}>
-        <Kicker color={C.steps} chevron>{t('Activity')}</Kicker>
+        <Kicker chevron>{t('Activity')}</Kicker>
         <Big value={<CountUp value={s.steps} />} unit={t('steps of {goal}', { goal: num(data.goals.steps) })} />
         <Text style={S.dim}>{num(s.kcal)} kcal · {km(s.distanceM)}{s.activeMin ? ` · ${num(s.activeMin)} ${t('min of movement')}` : ''}</Text>
         {d?.steps.some(Boolean) ? <Bars values={d.steps} color={C.steps} height={70} unit={t('steps')} label={t('Steps per half-hour')} /> : null}
@@ -98,7 +101,7 @@ export default function Today() {
     ),
     sleep: (
       <Card onPress={go('/sleep')} label={t('Sleep')}>
-        <Kicker color={C.violet} chevron>{t('Sleep')}</Kicker>
+        <Kicker chevron>{t('Sleep')}</Kicker>
         {night && m ? (
           <>
             <View style={S.between}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
@@ -122,8 +125,8 @@ export default function Today() {
           s.strength ? ['strength', t('Body energy'), C.strength, String(Math.round(s.strength.last)), '%', `${t('highest')} ${Math.round(s.strength.max)} %`, <Line key="c" values={d!.strength} color={C.strength} height={64} min={0} max={100} axis={false} unit="%" label={t('Body energy')} />] : null,
           s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${signed(temp.deviation)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} decimals={1} unit="°C" label={t('Skin temperature')} />] : null,
         ] as (Tile | null)[]).filter((x): x is Tile => x !== null && !hiddenTiles.includes(x[0]))).map(([kind, title, color, value, unit, sub, chart]) => (
-          <Card key={kind} style={{ flexGrow: 1, flexBasis: 150, marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
-            <Kicker color={color} chevron>{title}</Kicker>
+          <Card key={kind} style={{ flexGrow: 1, flexBasis: '40%', marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
+            <Kicker chevron>{title}</Kicker>
             <Big value={value} unit={unit} />
             <Text style={S.dim}>{sub}</Text>
             {chart}
@@ -146,7 +149,7 @@ export default function Today() {
     relax: <RelaxCard />,
     workouts: (
       <Card onPress={() => router.push('/workouts')} label={t('Workouts')}>
-        <Kicker color={C.kcal} chevron>{t('Workouts')}</Kicker>
+        <Kicker chevron>{t('Workouts')}</Kicker>
         {workouts.length ? workouts.map((w) => (
           <View key={w.start} style={[S.between, { marginTop: 6 }]}><Text style={S.text}>{sport(w.type)}</Text><Text style={S.dim}>{clock(w.start)} · {Math.round(w.seconds / 60)} min · {num(w.kcal)} kcal</Text></View>
         )) : <Text style={S.dim}>{t('No workout this day')}</Text>}
@@ -156,7 +159,12 @@ export default function Today() {
   };
 
   return (
-    <Screen tabs title="MOOP" right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
+    <Screen tabs title="MOOP" head={<DayTitle day={day} onChange={setDay} />} right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
+      <Text style={[S.dim, { marginTop: -6, marginBottom: 4, marginLeft: 28 }]} numberOfLines={1}>{[
+        isToday ? new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) : null,
+        hasBand ? `${conn === 'on' ? '' : `${t('Band not connected')} · `}${t('read')} ${ago(data.band.lastSync)}` : null,
+        hasBand && data.band.battery !== undefined ? `${t('battery')} ${Math.min(100, data.band.battery)} %` : null,
+      ].filter(Boolean).join(' · ')}</Text>
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
           <Text style={S.h2}>{t('Getting started')}</Text>
@@ -174,9 +182,6 @@ export default function Today() {
       {hasBand || Object.keys(data.days).length ? <GestureTip /> : null}
       <BatteryCard data={data} demo={demo} />
       <FirmwareCard data={data} />
-      <DayNav day={day} onChange={setDay} />
-      {hasBand ? <Text style={[S.dim, { textAlign: 'center', marginBottom: 4 }]}>{conn === 'on' ? t('Band connected') : t('Band not connected')} · {t('read')} {ago(data.band.lastSync)}{data.band.battery !== undefined ? ` · ${t('battery')} ${Math.min(100, data.band.battery)} %` : ''}</Text> : null}
-
       <Card onPress={() => router.push({ pathname: '/day', params: { d: day } })} label={t('The day in detail')}>
         <Rings items={[
           { value: rec ? rec.score / 100 : null, color: recColor, label: t('Recovery') },
@@ -198,13 +203,24 @@ export default function Today() {
           { label: t('Sleep'), value: 1, color: C.violet, text: score ? String(score.score) : '–' },
           { label: t('Strain'), value: 1, color: C.coral, text: strain ? (target !== null ? `${strain.score} / ${target}` : String(strain.score)) : '–' },
         ]} />
-        {advice ? <Text style={[S.text, { marginTop: 8, textAlign: 'center' }]}>{t(advice)}</Text> : null}
+        {rec && tone ? (
+          <View style={[S.row, { alignItems: 'flex-start', marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: C[`${tone}Bg`] }]}>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: C[tone] }}>
+              <Text style={{ color: C.dark ? C.bg : '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{t(RECOVERY_CHIP[recoveryBand(rec.score)])}</Text>
+            </View>
+            <Text style={[S.text, { flex: 1, fontSize: 14 }]}>{advice ? t(advice) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text>
+          </View>
+        ) : null}
         {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}
+        <View style={[S.between, { marginTop: 10 }]}>
+          <Text style={[S.dim, { flex: 1 }]} numberOfLines={2}>{need ? t('Tonight you need about {t} of sleep.', { t: hm(need.minutes) }) : ''}</Text>
+          <Text style={[S.dim, { color: C.pillText, fontWeight: '600' }]}>{t('Day in detail')} ›</Text>
+        </View>
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} strain={strain?.score ?? null} target={target} /> : null}
       </Card>
 
       {order.map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
-      <Btn small style={{ alignSelf: 'center', marginTop: 4 }} label={t('Edit Today')} onPress={() => router.push('/today-edit')} />
+      <TextLink style={{ alignSelf: 'center', marginTop: 4 }} label={t('Edit Today')} onPress={() => router.push('/today-edit')} />
 
       <SupportCard data={data} demo={demo} />
     </Screen>

@@ -43,7 +43,7 @@ function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; tod
   const logged = Object.keys(data.tags).length;
   return (
     <Card>
-      <Kicker color={C.violet}>{t('What goes with your sleep')}</Kicker>
+      <Kicker>{t('What goes with your sleep')}</Kicker>
       {effects.length ? effects.map((e) => (
         <View key={e.habit} style={[S.between, { marginTop: 8 }]}>
           <Text style={[S.text, { flex: 1 }]}>{t(HABIT_LABEL[e.habit])}</Text>
@@ -77,7 +77,7 @@ export default function Trends() {
         const have = s.filter((x) => x.value !== null).length;
         return (
           <Card key={m}>
-            <Kicker color={meta.color()}>{t(meta.title)}</Kicker>
+            <Kicker>{t(meta.title)}</Kicker>
             <View style={[S.row, { alignItems: 'baseline', marginTop: 4 }]}>
               <Text style={S.big}>{now !== null ? fmt(now, meta.decimals) : '–'}</Text>
               <Text style={S.unit}>{meta.unit} · {t('average')}</Text>

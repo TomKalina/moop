@@ -33,7 +33,7 @@ export function StrainCard({ data, day, today }: { data: Data; day: string; toda
   ].filter(Boolean) : [];
   return (
     <Card>
-      <Kicker color={C.coral}>{t('Strain and sleep')}</Kicker>
+      <Kicker>{t('Strain and sleep')}</Kicker>
       <View style={[S.between, { marginTop: 4 }]}>
         <Text style={S.big}>{strain.score}<Text style={S.unit}> / 100</Text></Text>
         <Text style={S.dim}>{t(STRAIN_TEXT[strain.level])}</Text>
@@ -74,7 +74,7 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
   const asking = e.guess === null || picking;
   return (
     <Card>
-      <Kicker color={C.coral}>{efforts.length > 1 ? t('Was it a workout? ({n} to answer)', { n: efforts.length }) : t('Was it a workout?')}</Kicker>
+      <Kicker>{efforts.length > 1 ? t('Was it a workout? ({n} to answer)', { n: efforts.length }) : t('Was it a workout?')}</Kicker>
       <Text style={S.text}>{e.workoutStart !== undefined ? t('{from}–{to} the band filed as walking, but your heart rate averaged {avg}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr }) : t('{from}–{to}: heart rate {avg} on average, up to {max}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr, max: e.maxHr })}{e.steps >= 100 ? ` ${t('{n} steps.', { n: num(e.steps) })}` : ''}</Text>
       {asking ? (
         <>
@@ -97,28 +97,40 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
 }
 
 /** Ticks for the day's habits; after some weeks Trends shows how each goes with the next night and morning. */
+const JOURNAL_FIRST = 6;
+
 export function JournalCard({ data, day }: { data: Data; day: string }) {
   const entry = data.tags[day];
   const on = new Set(entry?.tags ?? []);
+  const [all, setAll] = useState(false);
+  // small chips: the first six and whatever is ticked, the rest behind "+ more"
+  const shown = all ? HABITS : HABITS.filter(([id], i) => i < JOURNAL_FIRST || on.has(id));
+  const more = HABITS.length - shown.length;
+  const chip = (active: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 999, backgroundColor: active ? C.pill : C.card2 });
   return (
     <Card>
-      <Kicker color={C.violet}>{t('Journal')}</Kicker>
-      <Text style={[S.dim, { marginBottom: 8 }]}>{t('Tick what was part of this day. After a few weeks Trends shows how each habit goes with your sleep and recovery.')}</Text>
-      {/* two even columns: the rows end flush whatever the labels' length */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {HABITS.map(([id, label]) => {
+      <View style={S.between}>
+        <Kicker>{t('Journal')}</Kicker>
+        {on.size ? <Text style={S.dim}>{t('{n} ticked', { n: on.size })}</Text> : null}
+      </View>
+      {!entry ? <Text style={[S.dim, { marginTop: 2 }]}>{t('Tick what was part of this day. After a few weeks Trends shows how each habit goes with your sleep and recovery.')}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {shown.map(([id, label]) => {
           const active = on.has(id);
           return (
-            <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: active }} onPress={() => { tick(); setHabit(day, id, !active); }}
-              style={{ flexBasis: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: active ? C.violet : C.line, backgroundColor: active ? C.pill : C.card2 }}>
-              <Text style={{ width: 14, color: active ? C.pillText : C.faint, fontSize: 13, fontWeight: '700' }}>{active ? '✓' : ''}</Text>
-              <Text style={{ flex: 1, color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' : '400' }} numberOfLines={2}>{t(label)}</Text>
+            <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: active }} onPress={() => { tick(); setHabit(day, id, !active); }} style={chip(active)}>
+              <Text style={{ color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' : '400' }}>{active ? `✓ ${t(label)}` : t(label)}</Text>
             </Pressable>
           );
         })}
+        {more > 0 ? (
+          <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={[chip(false), { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.line }]}>
+            <Text style={{ color: C.dim, fontSize: 13 }}>{t('+ {n} more', { n: more })}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {entry ? <Text style={[S.dim, { marginTop: 8 }]}>{on.size ? t('Saved for this day.') : t('Saved: none of them.')}</Text>
-        : <Btn small style={{ marginTop: 8 }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
+      {entry ? (on.size ? null : <Text style={[S.dim, { marginTop: 8 }]}>{t('Saved: none of them.')}</Text>)
+        : <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
     </Card>
   );
 }
@@ -131,7 +143,7 @@ export function AiCard() {
   if (ready === null) return null;
   return (
     <Card>
-      <Kicker color={C.teal}>{t('AI assistant')}</Kicker>
+      <Kicker>{t('AI assistant')}</Kicker>
       {ready ? (
         <>
           <Text style={[S.dim, { marginBottom: 8 }]}>{t('Your data explained in plain words, with a tip for today.')}</Text>
@@ -168,7 +180,7 @@ export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
   const later = () => { const until = Date.now() + SUPPORT_PAUSE_MS; setHiddenUntil(until); void AsyncStorage.setItem(SUPPORT_KEY, String(until)).catch(() => {}); };
   return (
     <Card>
-      <Kicker color={C.coral}>{t('Do you like MOOP?')}</Kicker>
+      <Kicker>{t('Do you like MOOP?')}</Kicker>
       <Text style={[S.text, { marginTop: 4 }]}>{t('MOOP is free, with no ads and no subscription. I am collecting for the iPhone version: Apple charges 99 USD a year to publish it.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('If MOOP is useful to you, you can send a small gift. Thank you!')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
@@ -200,7 +212,7 @@ export function FirmwareCard({ data }: { data: Data }) {
   const hide = () => { setHidden(newer); void AsyncStorage.setItem(FIRMWARE_KEY, newer).catch(() => {}); };
   return (
     <Card style={{ borderColor: C.teal }}>
-      <Kicker color={C.teal}>{t('Firmware update for the band')}</Kicker>
+      <Kicker>{t('Firmware update for the band')}</Kicker>
       <Text style={[S.text, { marginTop: 4 }]}>{t('Version {v} is out; your band has {cur}.', { v: newer, cur: parseFirmware(data.band.firmware)?.version ?? '?' })}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('MOOP cannot update a band\'s firmware. Install the band\'s official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.')}</Text>
       <Btn small style={{ marginTop: 10 }} label={t('Hide until the next version')} onPress={hide} />
@@ -218,7 +230,7 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
   const later = () => { const until = Date.now() + 7 * 86_400_000; setState({ ...state, hiddenUntil: until }); void AsyncStorage.setItem(BATTERY_KEY, String(until)).catch(() => {}); };
   return (
     <Card style={{ borderColor: C.warn }}>
-      <Kicker color={C.warn}>{t('Not read for {h} h', { h: Math.floor((Date.now() - last) / 3_600_000) })}</Kicker>
+      <Kicker>{t('Not read for {h} h', { h: Math.floor((Date.now() - last) / 3_600_000) })}</Kicker>
       <Text style={[S.text, { marginTop: 4 }]}>{t('Android probably puts MOOP to sleep in the background, so the band is not read.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('In the battery settings set MOOP to "Unrestricted" (or "Don\'t optimize"). On Xiaomi also allow Autostart, on Samsung remove MOOP from Sleeping apps.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
@@ -233,7 +245,7 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
 export function RelaxCard() {
   return (
     <Card onPress={() => router.push('/relax')} label={t('Calm down')}>
-      <Kicker color={C.teal} chevron>{t('Calm down')}</Kicker>
+      <Kicker chevron>{t('Calm down')}</Kicker>
       <Text style={S.dim}>{t('A few minutes of slow breathing; the band buzzes when to breathe in and out.')}</Text>
     </Card>
   );
