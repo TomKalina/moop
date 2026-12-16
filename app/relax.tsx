@@ -7,12 +7,12 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 
 import { fullness, pacedRhythm, phaseAt, RHYTHMS, type Phase } from '@/src/data/breath';
 import { recoveryOf } from '@/src/data/scores';
-import { dayKey } from '@/src/data/model';
 import { useData } from '@/src/state/useData';
 import { measure, patchRelax, pulse, saveRelax, useApp } from '@/src/state/store';
 import { success, tick } from '@/src/ui/haptics';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, Screen, Seg } from '@/src/ui/kit';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 const MINUTES = [1, 3, 5];
@@ -22,7 +22,8 @@ export default function Relax() {
   const conn = useApp((s) => s.conn);
   const spot = useApp((s) => s.measure);
   const data = useData();
-  const rhythms = [pacedRhythm(recoveryOf(data, dayKey(Date.now()))?.score ?? null), ...RHYTHMS];
+  const today = useToday();
+  const rhythms = [pacedRhythm(recoveryOf(data, today)?.score ?? null), ...RHYTHMS];
   const [rhythm, setRhythm] = useState(rhythms[0].id);
   const sessionAt = useRef<number | null>(null);
   const [minutes, setMinutes] = useState(3);

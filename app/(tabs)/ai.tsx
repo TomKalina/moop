@@ -13,7 +13,6 @@ import { askAi, type AiSettings, checkKey, DEFAULT_BASE_URL, DEFAULT_MODEL, Empt
 import { apiMessages, type ChatMessage, REPORT_PROMPT, suggestions } from '@/src/ai/chat';
 import { actionsPrompt, type AiAction, parseActions } from '@/src/ai/actions';
 import { aboutLines, ALL_SHARE, type AiShare, dataSummary, DEFAULT_SHARE, systemPrompt } from '@/src/ai/context';
-import { dayKey } from '@/src/data/model';
 import { type AiAbout, clearChat, emptyAbout, forgetAiKey, loadAbout, loadAi, loadChat, loadShare, saveAbout, saveAi, saveChat, saveShare } from '@/src/state/ai';
 import { applyAiAction, logNote } from '@/src/state/store';
 import { SPORT_NAMES } from '@/src/data/sportNames';
@@ -22,6 +21,7 @@ import { LANG, LOCALE, t } from '@/src/ui/i18n';
 import { Icon } from '@/src/ui/icons';
 import { Btn, Card, Item, num, Screen, Seg, sport, Step, Toggle } from '@/src/ui/kit';
 import { Markdown } from '@/src/ui/markdown';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 function Field({ label, value, onChange, secret, hint }: { label: string; value: string; onChange: (v: string) => void; secret?: boolean; hint?: string }) {
@@ -310,7 +310,7 @@ export default function Ai() {
   const [started, setStarted] = useState(false);
   useEffect(() => { void Promise.all([loadAi(), loadChat(), loadAbout(), loadShare()]).then(([s, chat, a, sh]) => { setCfg(s); setMessages(chat); setAbout(a); setShareState(sh); }); }, []);
   useEffect(() => { if (params.q) setInput(params.q); }, [params.q]);
-  const today = dayKey(Date.now());
+  const today = useToday();
   // built when it is needed (a question, the open settings), not on every change while the band is read
   const summaryNow = () => dataSummary(data, today, Date.now(), share);
   const ready = !!cfg?.apiKey;

@@ -14,6 +14,7 @@ import { LOCALE, t } from './i18n.ts';
 import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { useToday } from './clock.ts';
 import { C, S } from './theme.ts';
 
 /**
@@ -218,14 +219,13 @@ export function Stat({ label, value, style }: { label: string; value: string; st
 export const stepDay = (day: string, to: -1 | 1) => { const next = addDays(day, to); return next > dayKey(Date.now()) ? day : next; };
 
 /** `night`: the sleep screen, where a day's data is the night before it ("Last night" rather than "Today"). */
-const dayName = (day: string, night?: boolean) => {
-  const today = dayKey(Date.now());
+const dayName = (day: string, today: string, night?: boolean) => {
   return day === today ? t(night ? 'Last night' : 'Today') : day === addDays(today, -1) ? t(night ? 'The night before' : 'Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
 /** A bare chevron to the day before or after, like the back button. */
 function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d: string) => void }) {
-  const off = to > 0 && day >= dayKey(Date.now());
+  const off = to > 0 && day >= useToday();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6}
       onPress={() => { tick(); onChange(addDays(day, to)); }}
@@ -236,10 +236,11 @@ function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d
 }
 
 export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
+  const today = useToday();
   return (
     <View style={[S.between, { marginVertical: 2 }]}>
       <DayArrow day={day} to={-1} onChange={onChange} />
-      <Text style={[S.text, { fontWeight: '700' }]}>{dayName(day, night)}</Text>
+      <Text style={[S.text, { fontWeight: '700' }]}>{dayName(day, today, night)}</Text>
       <DayArrow day={day} to={1} onChange={onChange} />
     </View>
   );
@@ -270,9 +271,10 @@ export const duration = (seconds: number) => {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 };
-export function ago(ms: number | undefined): string {
+/** `now`: pass useClock('minute') from a screen, so the text moves on while it is open. */
+export function ago(ms: number | undefined, now = Date.now()): string {
   if (!ms) return t('not yet');
-  const min = Math.round((Date.now() - ms) / 60_000);
+  const min = Math.round((now - ms) / 60_000);
   if (min < 1) return t('just now');
   if (min < 60) return t('{n} min ago', { n: min });
   if (min < 24 * 60) return t('{n} h ago', { n: Math.round(min / 60) });

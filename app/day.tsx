@@ -5,13 +5,14 @@ import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { strainTarget } from '@/src/data/day';
-import { addDays, dayKey } from '@/src/data/model';
+import { addDays } from '@/src/data/model';
 import { recoveryMissing, recoveryOf, scoreOfDay } from '@/src/data/scores';
 import { sleepNeed, strainOf } from '@/src/data/strain';
 import { useData } from '@/src/state/useData';
 import { Bars, Shares } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
 import { Card, DayNav, hm, Kicker, Screen, signed, stepDay } from '@/src/ui/kit';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 /** One input of a score: what it was, against what, and how many points it gave. */
@@ -30,7 +31,7 @@ function Part({ label, value, usual, points }: { label: string; value: string; u
 export default function Day() {
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
-  const today = dayKey(Date.now());
+  const today = useToday();
   const [day, setDay] = useState(p.d ?? today);
   const rec = useMemo(() => recoveryOf(data, day), [data, day]);
   const strain = useMemo(() => strainOf(data, day), [data, day]);

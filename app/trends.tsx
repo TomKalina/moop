@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { dayKey } from '@/src/data/model';
 import { HABITS, habitEffects } from '@/src/data/habits';
 import { compare, series, TREND_METRICS, type TrendMetric } from '@/src/data/trends';
 import { useData } from '@/src/state/useData';
 import { Bars, Line, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, Kicker, Screen, Seg } from '@/src/ui/kit';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 // amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
@@ -61,7 +61,7 @@ function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; tod
 export default function Trends() {
   const data = useData();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const end = dayKey(Date.now());
+  const end = useToday();
   const fmt = (v: number, decimals: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   return (
     <Screen title={t('Trends')} back>

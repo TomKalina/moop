@@ -3,17 +3,18 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useData } from '@/src/state/useData';
-import { addDays, dayKey } from '@/src/data/model';
+import { addDays } from '@/src/data/model';
 import { summarize } from '@/src/data/scores';
 import { Bars, Rings, WeekBars } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
 import { Card, DayNav, km, num, Screen, stepDay } from '@/src/ui/kit';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 export default function Activity() {
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
-  const today = dayKey(Date.now());
+  const today = useToday();
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];
   const s = summarize(data, d, today);

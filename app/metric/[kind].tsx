@@ -6,12 +6,13 @@ import { Text, View } from 'react-native';
 import { measure, stopMeasure, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
-import { addDays, dayKey } from '@/src/data/model';
+import { addDays } from '@/src/data/model';
 import { TimingBox } from '@/src/ui/measuring';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useNow, stepDay } from '@/src/ui/kit';
+import { useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
@@ -90,7 +91,7 @@ export default function Metric() {
   const meta = META[kind];
   const data = useData();
   const demo = useApp((s) => s.demo);
-  const today = dayKey(Date.now());
+  const today = useToday();
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];
   const values = d?.[kind] ?? [];

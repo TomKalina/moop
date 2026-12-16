@@ -8,7 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { type Effort, findEfforts, ownSports } from '../data/efforts.ts';
 import { HABITS } from '../data/habits.ts';
-import { addDays, type Data, dayKey } from '../data/model.ts';
+import { addDays, type Data } from '../data/model.ts';
 import { recoveryTone, weekOf } from '../data/day.ts';
 import { recoveryOf } from '../data/scores.ts';
 import { firmwareUpdate, parseFirmware } from '../data/firmware.ts';
@@ -20,6 +20,7 @@ import { changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, setHabit
 import { success, tick } from './haptics.ts';
 import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
+import { useClock, useToday } from './clock.ts';
 import { C, S } from './theme.ts';
 
 const STRAIN_TEXT: Record<StrainLevel, string> = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' };
@@ -178,8 +179,9 @@ export const supportUrl = () => `https://moop.kaln.cz/${LANG === 'cs' || LANG ==
  */
 export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
   const [hiddenUntil, setHiddenUntil] = useState<number | null>(null);
+  const now = useClock('hour');
   useEffect(() => { void AsyncStorage.getItem(SUPPORT_KEY).then((v) => setHiddenUntil(Number(v) || 0)).catch(() => setHiddenUntil(0)); }, []);
-  if (demo || hiddenUntil === null || Date.now() < hiddenUntil || Object.keys(data.days).length < SUPPORT_AFTER_DAYS) return null;
+  if (demo || hiddenUntil === null || now < hiddenUntil || Object.keys(data.days).length < SUPPORT_AFTER_DAYS) return null;
   const later = () => { const until = Date.now() + SUPPORT_PAUSE_MS; setHiddenUntil(until); void AsyncStorage.setItem(SUPPORT_KEY, String(until)).catch(() => {}); };
   return (
     <Card>
@@ -229,11 +231,12 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
     void Promise.all([backgroundWanted(), AsyncStorage.getItem(BATTERY_KEY)]).then(([wanted, v]) => setState({ wanted, hiddenUntil: Number(v) || 0 })).catch(() => {});
   }, []);
   const last = data.band.lastSync;
-  if (!batteryGuide || demo || !state || !state.wanted || !data.band.id || !last || Date.now() < state.hiddenUntil || Date.now() - last < STALE_MS) return null;
+  const now = useClock('hour');
+  if (!batteryGuide || demo || !state || !state.wanted || !data.band.id || !last || now < state.hiddenUntil || now - last < STALE_MS) return null;
   const later = () => { const until = Date.now() + 7 * 86_400_000; setState({ ...state, hiddenUntil: until }); void AsyncStorage.setItem(BATTERY_KEY, String(until)).catch(() => {}); };
   return (
     <Card style={{ borderColor: C.warn }}>
-      <Kicker>{t('Not read for {h} h', { h: Math.floor((Date.now() - last) / 3_600_000) })}</Kicker>
+      <Kicker>{t('Not read for {h} h', { h: Math.floor((now - last) / 3_600_000) })}</Kicker>
       <Text style={[S.text, { marginTop: 4 }]}>{t('Android probably puts MOOP to sleep in the background, so the band is not read.')}</Text>
       <Text style={[S.dim, { marginTop: 6 }]}>{t('In the battery settings set MOOP to "Unrestricted" (or "Don\'t optimize"). On Xiaomi also allow Autostart, on Samsung remove MOOP from Sleeping apps.')}</Text>
       <View style={[S.row, { marginTop: 10 }]}>
@@ -256,7 +259,7 @@ export function RelaxCard() {
 
 /** Today's header strip: seven days, each with its recovery as a small ring in the colour of its band; a tap opens that day. */
 export function WeekStrip({ data, day, onChange }: { data: Data; day: string; onChange: (d: string) => void }) {
-  const today = dayKey(Date.now());
+  const today = useToday();
   const week = useMemo(() => weekOf(day, today), [day, today]);
   const recs = useMemo(() => week.map((k) => recoveryOf(data, k)?.score ?? null), [data, week]);
   const r = 15;

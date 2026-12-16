@@ -18,6 +18,7 @@ import { LOCALE, t } from '@/src/ui/i18n';
 import { AiCard, BatteryCard, EffortCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard, WeekStrip } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
+import { useClock, useToday } from '@/src/ui/clock';
 import { C, S } from '@/src/ui/theme';
 
 const RECOVERY_MISSING = {
@@ -68,8 +69,12 @@ export default function Today() {
   const data = useDeferredValue(useData());
   const conn = useApp((s) => s.conn);
   const demo = useApp((s) => s.demo);
-  const today = dayKey(Date.now());
+  const today = useToday();
+  const minuteNow = useClock('minute');
   const [day, setDay] = useState(today);
+  // past midnight the page that showed today moves on to the new today
+  const [shownToday, setShownToday] = useState(today);
+  if (shownToday !== today) { setShownToday(today); if (day === shownToday) setDay(today); }
   const d = data.days[day];
   const s = summarize(data, d, today);
   const { night, naps } = sleepOf(data, day);
@@ -92,7 +97,7 @@ export default function Today() {
   // the ring keeps the series colour; the band (low, medium, good) is the chip by the advice, so yellow never means two things
   const recColor = C.teal;
   const tone = rec ? recoveryTone(rec.score) : null;
-  const centre = centreFor(new Date().getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
+  const centre = centreFor(new Date(minuteNow).getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
   const advice = dayAdvice(rec?.score ?? null, strain?.score ?? null, target, isToday);
   // the title: Today, Yesterday, or the weekday; the date goes in the line under it
   const dayDate = new Date(`${day}T12:00:00`);
@@ -175,10 +180,10 @@ export default function Today() {
     <Screen tabs title="MOOP" head={<Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
       right={isToday ? <ConnectionPill /> : <TodayPill onPress={() => setDay(today)} />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       <Text style={[S.dim, { marginTop: -6, marginBottom: 6 }]} numberOfLines={1}>{isToday ? [
-        new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
-        hasBand ? `${conn === 'on' ? '' : `${t('Band not connected')} · `}${t('read')} ${ago(data.band.lastSync)}` : null,
+        new Date(`${today}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
+        hasBand ? `${conn === 'on' ? '' : `${t('Band not connected')} · `}${t('read')} ${ago(data.band.lastSync, minuteNow)}` : null,
         hasBand && data.band.battery !== undefined ? `${t('battery')} ${Math.min(100, data.band.battery)} %` : null,
-      ].filter(Boolean).join(' · ') : dayDate.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: dayDate.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</Text>
+      ].filter(Boolean).join(' · ') : dayDate.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</Text>
       <WeekStrip data={data} day={day} onChange={setDay} />
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
