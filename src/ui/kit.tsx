@@ -56,7 +56,11 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={C.text} colors={[C.violet]} progressBackgroundColor={C.card2} onRefresh={() => { setRefreshing(true); void onRefresh().finally(() => setRefreshing(false)); }} /> : undefined}>
         <View style={[S.between, { marginBottom: 8 }]}>
           <View style={[S.row, { flex: 1 }]}>
-            {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[S.btn, { minHeight: 40, width: 40, paddingHorizontal: 0 }]}><Icon name="back" size={20} color={C.text} /></Pressable> : null}
+            {/* a bare chevron with a full-size touch area: lighter than a framed button, the title stays the main thing */}
+            {back ? <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              style={({ pressed }) => ({ width: 40, height: 44, marginLeft: -10, marginRight: -6, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.pill : 'transparent' })}>
+              <Icon name="back" size={26} color={C.text} weight={2.2} />
+            </Pressable> : null}
             {head ?? <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
           </View>
           {right}
@@ -219,34 +223,35 @@ const dayName = (day: string, night?: boolean) => {
   return day === today ? t(night ? 'Last night' : 'Today') : day === addDays(today, -1) ? t(night ? 'The night before' : 'Yesterday') : new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
-export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
-  const today = dayKey(Date.now());
+/** A bare chevron to the day before or after, like the back button. */
+function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d: string) => void }) {
+  const off = to > 0 && day >= dayKey(Date.now());
   return (
-    <View style={[S.between, { marginVertical: 4 }]}>
-      <Btn icon="back" label={t('Previous day')} onPress={() => onChange(addDays(day, -1))} style={{ width: 46, paddingHorizontal: 0 }} />
+    <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6}
+      onPress={() => { tick(); onChange(addDays(day, to)); }}
+      style={({ pressed }) => ({ width: 40, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.25 : 1, backgroundColor: pressed ? C.pill : 'transparent' })}>
+      <Icon name={to < 0 ? 'back' : 'next'} size={22} color={C.dim} />
+    </Pressable>
+  );
+}
+
+export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
+  return (
+    <View style={[S.between, { marginVertical: 2 }]}>
+      <DayArrow day={day} to={-1} onChange={onChange} />
       <Text style={[S.text, { fontWeight: '700' }]}>{dayName(day, night)}</Text>
-      <Btn icon="next" label={t('Next day')} disabled={day >= today} onPress={() => onChange(addDays(day, 1))} style={{ width: 46, paddingHorizontal: 0 }} />
+      <DayArrow day={day} to={1} onChange={onChange} />
     </View>
   );
 }
 
 /** The day as the page title, with small arrows around it: for the header row of Today. */
 export function DayTitle({ day, onChange }: { day: string; onChange: (d: string) => void }) {
-  const today = dayKey(Date.now());
-  const arrow = (to: -1 | 1) => {
-    const off = to > 0 && day >= today;
-    return (
-      <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={8}
-        onPress={() => { tick(); onChange(addDays(day, to)); }} style={({ pressed }) => ({ width: 32, height: 40, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.25 : pressed ? 0.5 : 1 })}>
-        <Icon name={to < 0 ? 'back' : 'next'} size={20} color={C.dim} />
-      </Pressable>
-    );
-  };
   return (
-    <View style={[S.row, { gap: 0, flexShrink: 1, marginLeft: -8 }]}>
-      {arrow(-1)}
+    <View style={[S.row, { gap: 0, flexShrink: 1, marginLeft: -10 }]}>
+      <DayArrow day={day} to={-1} onChange={onChange} />
       <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">{dayName(day)}</Text>
-      {arrow(1)}
+      <DayArrow day={day} to={1} onChange={onChange} />
     </View>
   );
 }
