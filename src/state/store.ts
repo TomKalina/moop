@@ -22,6 +22,7 @@ import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
+import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
 export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
@@ -101,6 +102,7 @@ async function flushSave() {
 }
 async function save() {
   const t0 = Date.now();
+  const mine = busyIfIdle('saving');
   const d = state.data;
   const puts: [string, string][] = [];
   const deletes: string[] = [];
@@ -116,12 +118,15 @@ async function save() {
   } catch (e) {
     console.warn('save failed', e);
   }
+  if (mine) done('saving');
 }
 
 let initialized = false;
 export async function init() {
   if (initialized) return;
   initialized = true;
+  watchStalls(note);
+  busy('loading the data');
   const demo = Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
   let data = emptyData();
   if (!demo) {
@@ -140,10 +145,12 @@ export async function init() {
     }
   }
   saved = data;
+  busy('first draw of the screens');
   set({ data, ready: true, demo });
+  void afterInteractions().then(() => done('first draw of the screens'));
   // the home screen widget shows the stored numbers at once, not only after the next read of the band
   // the widget keeps its last picture; it is brought up to date once the app has settled, not while the first screen draws
-  if (!demo) setTimeout(() => void afterInteractions().then(() => updateWidget(state.data)).catch(() => {}), 8_000);
+  if (!demo) setTimeout(() => void afterInteractions().then(() => { busy('widget'); return updateWidget(state.data); }).finally(() => done('widget')).catch(() => {}), 8_000);
   if (demo) await connectDemo();
   else {
     // the screens first: the band is reached once the first screen has drawn and settled, so the menu answers at once
@@ -367,7 +374,7 @@ export async function sync(mode: SyncMode = 'full') {
     await syncBand(b, {
       data: () => state.data,
       put: update,
-      progress: (done, total, label) => set({ sync: { done, total, label } }),
+      progress: (n, total, label) => { busy(`reading the band: ${label}`); set({ sync: { done: n, total, label } }); },
       stopped: () => stopSync,
       optionalMs: state.demo ? 300 : undefined,
     }, mode);
@@ -377,8 +384,10 @@ export async function sync(mode: SyncMode = 'full') {
       const data = state.data;
       extras = (async () => {
         await afterInteractions();
-        for (const job of [() => notifyAfterSync(data), () => updateWidget(data)]) {
+        for (const [what, job] of [['notifications', () => notifyAfterSync(data)], ['widget', () => updateWidget(data)]] as const) {
+          busy(what);
           await job().catch(() => {});
+          done(what);
           await afterInteractions();
         }
         afterSync(data);
@@ -389,7 +398,9 @@ export async function sync(mode: SyncMode = 'full') {
   } finally {
     // felt only when the owner watches: not for a read in the background
     if (AppState.currentState === 'active' && state.conn === 'on' && !state.error && Date.now() - started > 3000) success();
+    busy('drawing the read data');
     set({ sync: null });
+    void afterInteractions().then(() => done('drawing the read data'));
     note(`read took ${Date.now() - started} ms`);
   }
 }

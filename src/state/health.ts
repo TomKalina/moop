@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Data } from '../data/model.ts';
 import { askHealth, grantedHealth, healthAvailable, healthStatus, writeHealth } from '../health/connect';
+import { busy, done } from './stall.ts';
 import { healthRecords } from '../health/records.ts';
 
 /** `refused`: the record types Health Connect did not take at the last send. */
@@ -35,7 +36,8 @@ export async function sendToHealth(data: Data, full = false) {
     const types = await grantedHealth();
     if (!types.length) { set({ busy: false, error: 'Health Connect has no permission from MOOP. Turn it on again.' }); return; }
     const t0 = Date.now();
-    const { written, failed } = await writeHealth(healthRecords(data, t0, types, 7, full ? undefined : state.lastAt));
+    busy('Health Connect');
+    const { written, failed } = await writeHealth(healthRecords(data, t0, types, 7, full ? undefined : state.lastAt)).finally(() => done('Health Connect'));
     set({ busy: false, lastAt: t0, lastCount: written, lastMs: Date.now() - t0, refused: failed.length ? failed : undefined });
   } catch (e) {
     set({ busy: false, error: message(e) });
