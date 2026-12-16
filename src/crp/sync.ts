@@ -21,6 +21,8 @@ export type SyncContext = {
 export type SyncMode = 'full' | 'light';
 
 const SILENT_MS = 7 * 86_400_000;
+/** The histories read with seriesDays: HRV, SpO2, stress, temperature, body energy. */
+const SERIES_KEYS = ['2/16', '2/17', '2/47', '2/22', '7/14'];
 const CLOCK_EVERY_MS = 24 * 3_600_000;
 /** The hours when closing an open sleep session is allowed: the morning, when the owner opening the app is surely awake. */
 const SLEEP_END_HOURS = [5, 12] as const;
@@ -54,8 +56,14 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
   const must = (frame: Uint8Array, match?: number[]) => (live() ? band.ask(frame, { match }) : Promise.resolve(null));
 
   const dayKeys = Array.from({ length: DAYS_BACK + 1 }, (_, i) => dayAgo(now, i));
-  /** The band's day indexes to read: today always, a past day until it was read after its end. */
-  const days = mode === 'light' ? [0] : dayKeys.map((_, i) => i).filter((i) => i === 0 || !dayComplete(ctx.data().days[dayKeys[i]]));
+  // HRV history once thought unknown because today had none yet (the band files a day's HRV after the day): asked again
+  if (!ctx.data().band.seriesFix) ctx.put((d) => ({ ...d, band: { ...d.band, seriesFix: true, silent: Object.fromEntries(Object.entries(d.band.silent).filter(([k]) => !SERIES_KEYS.includes(k))) } }));
+  /**
+   * The band's day indexes to read: today always, a past day until it was read after its end, and a past day without HRV while
+   * the band measures it (read while the HRV history was wrongly skipped).
+   */
+  const noHrv = (k: string) => !!ctx.data().band.timing.hrv && !ctx.data().days[k]?.hrv.some(Boolean);
+  const days = mode === 'light' ? [0] : dayKeys.map((_, i) => i).filter((i) => i === 0 || !dayComplete(ctx.data().days[dayKeys[i]]) || noHrv(dayKeys[i]));
 
   /** A day's values in parts: the next part is asked after the reply names it. */
   const paged = async (build: (part: number) => Uint8Array, day: number, first: 'must' | 'optional') => {
@@ -70,6 +78,29 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
   };
   const eachDay = async (one: (day: number) => Promise<boolean | Reply | null>) => {
     for (const day of days) if (!(await one(day))) break;
+  };
+  /**
+   * A history the band may not keep, day by day. Today may have nothing yet (HRV is filed after the day), so a missing today
+   * neither stops the past days nor marks the kind as unknown; only a past day without an answer, before any day answered, does.
+   */
+  const seriesDays = async (build: (day: number, part: number) => Uint8Array) => {
+    const k = key(build(0, 0));
+    if (!live() || silent(k)) return;
+    let answered = false;
+    for (const day of days) {
+      if (!live()) return;
+      let got = false;
+      for (let part: number | null = 0, n = 0; part !== null && n < 8; n++) {
+        const r = await band.ask(build(day, part), { match: [day, part], ...(n === 0 ? { timeoutMs: optionalMs, tries: 1 } : {}) });
+        if (!r) break;
+        got = true;
+        const end = r.events.find((e) => e.type === 'historyPart' || e.type === 'seriesPart') as { next: number | null } | undefined;
+        part = end ? end.next : null;
+      }
+      if (got) answered = true;
+      else if (day > 0 && !answered) { if (band.connected) setSilent(k, true); return; }
+    }
+    if (answered) setSilent(k, false);
   };
 
   const phases: [string, () => Promise<void>][] = [];
@@ -198,21 +229,21 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
   const series = (label: string, kind: HistoryKind, state: Uint8Array | null) =>
     phase(label, async () => {
       if (mode === 'full' && state) await optional(state);
-      await eachDay((day) => paged((part) => queryHistory(kind, day, part), day, 'optional'));
+      await seriesDays((day, part) => queryHistory(kind, day, part));
     });
   series('HRV', 'hrv', queryTimingState(CRP.STATE_HRV));
   phase('Blood oxygen', async () => {
     const type = mode === 'full' ? find(await optional(querySpo2Support()), 'spo2Type') : undefined;
     if (type?.mode === 0 || ctx.data().band.spo2Mode === 0) return;
     if (mode === 'full') await optional(queryTimingState(CRP.STATE_SPO2));
-    await eachDay((day) => paged((part) => queryHistory('spo2', day, part), day, 'optional'));
+    await seriesDays((day, part) => queryHistory('spo2', day, part));
   });
   series('Stress', 'stress', queryTimingState(CRP.STATE_STRESS));
   phase('Temperature and body energy', async () => {
     if (mode === 'full') await optional(cmd.tempState());
     // Da Halo has the temperature off for the Vital in the vendor's config; the band is asked anyway, it may keep the values
-    await eachDay((day) => paged((part) => cmd.temp(day, part), day, 'optional'));
-    await eachDay((day) => paged((part) => cmd.strength(day, part), day, 'optional'));
+    await seriesDays((day, part) => cmd.temp(day, part));
+    await seriesDays((day, part) => cmd.strength(day, part));
   });
 
   if (mode === 'full') {

@@ -121,3 +121,18 @@ test('the clock is set once a day, not at every connect; an open night is closed
   assert.equal(sent().filter((x) => x === '1/1').length, 2);
   assert.equal(sent().filter((x) => x === '7/11').length, 1);
 });
+
+test('no HRV for today yet (the band files it after the day) neither stops the past days nor silences HRV', async () => {
+  const c = await connect({ silentToday: ['2/16'] });
+  // a band once wrongly marked HRV as unknown (0.5.24 and before)
+  c.ctx.put((d) => ({ ...d, band: { ...d.band, timing: { ...d.band.timing, hrv: 6 }, silent: { '2/16': NOW.getTime() - 3_600_000 } } }));
+  await syncBand(c.band, c.ctx, 'full');
+  assert.equal('2/16' in c.data.band.silent, false);
+  const yesterday = dayKey(NOW.getTime() - 86_400_000);
+  assert.ok(c.data.days[yesterday].hrv.some(Boolean), 'yesterday has its HRV');
+  assert.equal(c.data.days[dayKey(NOW.getTime())].hrv.some(Boolean), false, 'today has none yet');
+  // the next sync asks HRV again, today included
+  const before = c.sim.sent.length;
+  await syncBand(c.band, c.ctx, 'full');
+  assert.ok(c.sim.sent.slice(before).some((f) => f[4] === 2 && f[5] === 16 && f[6] === 0));
+});

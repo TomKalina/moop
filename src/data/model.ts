@@ -49,6 +49,8 @@ export type BandInfo = {
   batteryAt?: number;
   worn?: boolean;
   lastSync?: number;
+  /** Set once the wrongly remembered silences of the day histories were cleared (crp/sync.ts, 0.5.26). */
+  seriesFix?: boolean;
   /** When a full read (every day not yet complete, workouts, settings) ended last; light reads in between take today only. */
   fullSyncAt?: number;
   /** When this app set the band's clock last, and the zone offset (minutes) it used. */

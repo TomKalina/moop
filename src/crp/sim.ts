@@ -17,7 +17,8 @@ function rnd(...seed: number[]) {
 /** The band's seconds: the local wall clock as if it were GMT+8. */
 const dev = (ms: number) => { const d = new Date(ms); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) / 1000) - 8 * 3600; };
 
-export type SimOptions = { now?: () => Date; delayMs?: number; silent?: string[]; asleep?: boolean };
+/** `silentToday`: history kinds ("2/16") the band answers for past days only, as the Vital does with HRV. */
+export type SimOptions = { now?: () => Date; delayMs?: number; silent?: string[]; silentToday?: string[]; asleep?: boolean };
 
 export class SimBand implements Transport {
   readonly id = 'sim';
@@ -27,6 +28,7 @@ export class SimBand implements Transport {
   private now: () => Date;
   private delay: number;
   private silent: Set<string>;
+  private silentToday: Set<string>;
   private asleepNow: boolean;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private tick: ReturnType<typeof setInterval> | null = null;
@@ -43,6 +45,7 @@ export class SimBand implements Transport {
     this.now = opts.now ?? (() => new Date());
     this.delay = opts.delayMs ?? 15;
     this.silent = new Set(opts.silent ?? []);
+    this.silentToday = new Set(opts.silentToday ?? []);
     this.asleepNow = !!opts.asleep;
     if (this.delay > 0) this.tick = setInterval(() => this.open && this.h.steps(this.stepsNow()), 5_000);
   }
@@ -111,6 +114,7 @@ export class SimBand implements Transport {
     const [g, c] = [f[4], f[5]];
     const p = Array.from(f.subarray(6));
     if (this.silent.has(`${g}/${c}`)) return;
+    if (this.silentToday.has(`${g}/${c}`) && p[0] === 0) return;
     const st = this.state;
     const day = p[0] ?? 0;
 
