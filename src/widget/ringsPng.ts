@@ -26,11 +26,15 @@ export function drawRings(rings: readonly Ring[], size: number, track = '#1E2330
     const caps = share > 0 ? [[c, c - r], [c + r * Math.sin(end), c - r * Math.cos(end)]] : [];
     return { r, share, end, caps, color: rgb(ring.color) };
   });
+  // only the band the rings lie in is worked out: the middle and the corners stay transparent without a single atan2
+  const outer = (parts[0]?.r ?? 0) + half + 1;
+  const inner = (parts[parts.length - 1]?.r ?? 0) - half - 1;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const dx = x + 0.5 - c;
       const dy = y + 0.5 - c;
-      const d = Math.hypot(dx, dy);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > outer || d < inner) continue;
       let angle = Math.atan2(dx, -dy);
       if (angle < 0) angle += 2 * Math.PI;
       for (const p of parts) {
@@ -62,25 +66,28 @@ const CRC = (() => {
 })();
 const crc32 = (bytes: Uint8Array) => {
   let c = 0xffffffff;
-  for (const b of bytes) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 };
-const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const put32 = (out: Uint8Array, at: number, n: number) => { out[at] = (n >>> 24) & 255; out[at + 1] = (n >>> 16) & 255; out[at + 2] = (n >>> 8) & 255; out[at + 3] = n & 255; };
 
-function chunk(type: string, data: Uint8Array): number[] {
-  const body = new Uint8Array(4 + data.length);
-  for (let i = 0; i < 4; i++) body[i] = type.charCodeAt(i);
-  body.set(data, 4);
-  return [...u32(data.length), ...body, ...u32(crc32(body))];
+/** Writes one chunk (length, type, data, CRC) into `out` at `at`; returns where the next one starts. */
+function chunk(out: Uint8Array, at: number, type: string, data: Uint8Array): number {
+  put32(out, at, data.length);
+  for (let i = 0; i < 4; i++) out[at + 4 + i] = type.charCodeAt(i);
+  out.set(data, at + 8);
+  put32(out, at + 8 + data.length, crc32(out.subarray(at + 4, at + 8 + data.length)));
+  return at + 12 + data.length;
 }
 
-/** An RGBA image as PNG bytes, without compression (a widget picture of some 200 kB). */
+/**
+ * An RGBA image as PNG bytes, without compression (a widget picture of some 200 kB). Written straight into typed arrays: an
+ * ordinary array of 160 000 numbers, as spreading made, took seconds on the phone and froze the app.
+ */
 export function encodePng(rgba: Uint8Array, width: number, height: number): Uint8Array {
-  const raw = new Uint8Array(height * (width * 4 + 1));
-  for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0;
-    raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
-  }
+  const row = width * 4 + 1;
+  const raw = new Uint8Array(height * row);
+  for (let y = 0; y < height; y++) raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * row + 1);
   const blocks = Math.ceil(raw.length / 65535) || 1;
   const z = new Uint8Array(2 + raw.length + blocks * 5 + 4);
   z[0] = 0x78; z[1] = 0x01;
@@ -94,8 +101,14 @@ export function encodePng(rgba: Uint8Array, width: number, height: number): Uint
     o += part.length;
   }
   let a = 1, b = 0;
-  for (const v of raw) { a = (a + v) % 65521; b = (b + a) % 65521; }
-  z.set(u32(((b << 16) | a) >>> 0), o);
-  const ihdr = new Uint8Array([...u32(width), ...u32(height), 8, 6, 0, 0, 0]);
-  return new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, ...chunk('IHDR', ihdr), ...chunk('IDAT', z), ...chunk('IEND', new Uint8Array(0))]);
+  for (let i = 0; i < raw.length; i++) { a = (a + raw[i]) % 65521; b = (b + a) % 65521; }
+  put32(z, o, ((b << 16) | a) >>> 0);
+  const ihdr = new Uint8Array(13);
+  put32(ihdr, 0, width); put32(ihdr, 4, height); ihdr[8] = 8; ihdr[9] = 6;
+  const out = new Uint8Array(8 + 25 + 12 + z.length + 12);
+  out.set([137, 80, 78, 71, 13, 10, 26, 10], 0);
+  let at = chunk(out, 8, 'IHDR', ihdr);
+  at = chunk(out, at, 'IDAT', z);
+  chunk(out, at, 'IEND', new Uint8Array(0));
+  return out;
 }

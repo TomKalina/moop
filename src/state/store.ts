@@ -54,7 +54,7 @@ const listeners = new Set<() => void>();
 /** What the screens see: `state`, except that during a sync new data reaches them only now and then (see `set`). */
 let view: State = state;
 let viewDataAt = 0;
-const DATA_EVERY_MS = 4000;
+const DATA_EVERY_MS = 10_000;
 function publish(withData: boolean) {
   view = withData || view.data === state.data ? state : { ...state, data: view.data };
   if (withData) viewDataAt = Date.now();
@@ -64,7 +64,7 @@ let emitTimer: ReturnType<typeof setTimeout> | null = null;
 /**
  * A sync folds hundreds of replies into the data, one by one, and every new data redraws every open screen with its charts and
  * trends; that froze the phone. While a sync runs, its progress reaches the screens at most once a second and the data at most
- * every four seconds; anything else (connection, errors, a measurement, live heart rate) and the end of the sync at once.
+ * every ten seconds; anything else (connection, errors, a measurement, live heart rate) and the end of the sync at once.
  */
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -142,7 +142,8 @@ export async function init() {
   saved = data;
   set({ data, ready: true, demo });
   // the home screen widget shows the stored numbers at once, not only after the next read of the band
-  if (!demo) void updateWidget(data).catch(() => {});
+  // the widget keeps its last picture; it is brought up to date once the app has settled, not while the first screen draws
+  if (!demo) setTimeout(() => void afterInteractions().then(() => updateWidget(state.data)).catch(() => {}), 8_000);
   if (demo) await connectDemo();
   else {
     // the screens first: the band is reached once the first screen has drawn and settled, so the menu answers at once

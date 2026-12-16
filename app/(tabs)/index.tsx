@@ -2,7 +2,7 @@
 // (data/today.ts, set up in app/today-edit.tsx).
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
@@ -54,7 +54,8 @@ function GestureTip() {
 }
 
 export default function Today() {
-  const data = useData();
+  // new data from the band redraws this screen at low priority: a tap on the menu goes first
+  const data = useDeferredValue(useData());
   const conn = useApp((s) => s.conn);
   const demo = useApp((s) => s.demo);
   const today = dayKey(Date.now());

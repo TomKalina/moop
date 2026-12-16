@@ -15,8 +15,14 @@ export const widgetAvailable = true;
 /** Nothing to register at start: expo-widgets draws the widget from its own bundle and the last snapshot. */
 export const registerWidget = () => {};
 
+/** What the widget showed last: the same numbers are not drawn again (the rings picture costs the phone a noticeable moment). */
+let shown = '';
+
 export async function updateWidget(data: Data) {
   const d = digest(data, Date.now());
+  const key = JSON.stringify([d.key, d.recovery, d.sleepMin, d.score, d.strain, d.target, LOCALE]);
+  if (key === shown) return;
+  shown = key;
   const goalMin = sleepGoalHours(new Date().getFullYear() - data.profile.birthYear) * 60;
   // a no-break space keeps a number and its unit on one line
   TodayWidget.updateSnapshot({
