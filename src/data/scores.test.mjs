@@ -74,12 +74,50 @@ test('night temperature against the usual value of the days before', () => {
 });
 
 test('recovery against the usual HRV and resting heart rate of earlier days', () => {
-  const day = (key, hrv, resting) => { const d = emptyDay(key); d.hrv[10] = hrv; d.restingHr = resting; d.hr[10] = resting + 10; return d; };
+  // four HRV readings a day (fewer are not enough), the band's own resting heart rate
+  const day = (key, hrv, resting, n = 4) => { const d = emptyDay(key); for (let i = 0; i < n; i++) d.hrv[10 + i * 6] = hrv; d.restingHr = resting; d.hr[10] = resting + 10; return d; };
   const days = { '2026-12-07': day('2026-12-07', 40, 50), '2026-12-08': day('2026-12-08', 40, 50), '2026-12-09': day('2026-12-09', 40, 50), '2026-12-10': day('2026-12-10', 46, 49) };
   const data = { ...emptyData(), days };
   // HRV +15 % → +18, resting −1 → +4, no night → sleep 85 % → 0: 66 + 18 + 4 = 88
-  assert.equal(recoveryOf(data, '2026-12-10').score, 88);
+  const r = recoveryOf(data, '2026-12-10');
+  assert.equal(r.score, 88);
+  assert.deepEqual(r.parts, { hrv: 18, resting: 4, sleep: 0 });
   assert.equal(recoveryOf(data, '2026-12-09'), null, 'two earlier days are not enough');
+  // three HRV readings today: too few to say
+  assert.equal(recoveryOf({ ...data, days: { ...days, '2026-12-10': day('2026-12-10', 46, 49, 3) } }, '2026-12-10'), null);
+});
+
+test('one bad night does not move what "usual" is, and no input moves the score by more than 30', () => {
+  const day = (key, hrv, resting) => { const d = emptyDay(key); for (let i = 0; i < 4; i++) d.hrv[10 + i * 6] = hrv; d.restingHr = resting; return d; };
+  // the owner's December: resting 46, 46, 60 (a late night), then 41
+  const days = { '2026-12-08': day('2026-12-08', 42, 48), '2026-12-09': day('2026-12-09', 42, 46), '2026-12-10': day('2026-12-10', 42, 46), '2026-12-11': day('2026-12-11', 42, 60), '2026-12-12': day('2026-12-12', 42, 41) };
+  const r = recoveryOf({ ...emptyData(), days }, '2026-12-12');
+  // usual resting is the median 47 (the mean would be 50): 6 lower → +24, not +36
+  assert.equal(r.baseResting, 47);
+  assert.equal(r.parts.resting, 24);
+  // the late night itself: 60 against a usual 46 would be −56; it stops at −30
+  const late = recoveryOf({ ...emptyData(), days }, '2026-12-11');
+  assert.equal(late.parts.resting, -30);
+  assert.equal(late.score, 36);
+});
+
+test('the resting heart rate comes from the night\'s sleep when there is one', () => {
+  const key = '2026-12-12';
+  const d = emptyDay(key);
+  // asleep 2:00–9:00 (a late night): the readings before 7:00 include the evening awake; the sleep ones are lower
+  for (let i = 0; i < 24; i++) d.hr[i] = 70; // 0:00–2:00 awake
+  for (let i = 24; i < 108; i++) d.hr[i] = 48 + (i % 3); // 2:00–9:00 asleep
+  const start = new Date(`${key}T02:00:00`).getTime();
+  const data = { ...emptyData(), days: { [key]: d }, sleep: [{ start, end: start + 7 * 3_600_000, stages: 'l'.repeat(420), nap: false }] };
+  assert.equal(summarize(data, d, key).restingHr, 48);
+  // without sleep records: the lowest six before 7:00, which are the asleep ones here too
+  assert.equal(summarize({ ...data, sleep: [] }, d, key).restingHr, 48);
+  // asleep in the afternoon only (a night shift): the readings before 7:00 are awake, the sleep gives 50
+  const shift = emptyDay(key);
+  for (let i = 0; i < 288; i++) shift.hr[i] = i >= 156 && i < 228 ? 50 : 72;
+  const s2 = new Date(`${key}T13:00:00`).getTime();
+  assert.equal(summarize({ ...emptyData(), days: { [key]: shift }, sleep: [{ start: s2, end: s2 + 6 * 3_600_000, stages: 'l'.repeat(360), nap: false }] }, shift, key).restingHr, 50);
+  assert.equal(summarize({ ...emptyData(), days: { [key]: shift } }, shift, key).restingHr, 72);
 });
 
 test('a deleted night and workout do not come back from the band', async () => {

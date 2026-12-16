@@ -798,4 +798,6 @@ export const cs: Record<string, string> = {
   "Well recovered: today you can train hard.": "Dobře zotavený: dnes můžete trénovat naplno.",
   "Recovered as usual: a normal training, not to the limit.": "Zotavení jako obvykle: běžný trénink, ne na doraz.",
   "Low recovery: today rather rest or move lightly.": "Nízké zotavení: dnes spíš odpočinek nebo lehký pohyb.",
+  "{t} of sleep tonight": "v noci {t} spánku",
+  "strain {s} of {n}": "zátěž {s} z {n}",
 };

@@ -6,12 +6,13 @@ import { useRef, useState } from 'react';
 import { Modal, Pressable, type HostInstance, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { recoveryTone } from '../data/day.ts';
 import { Rings } from './charts.tsx';
 import { LOCALE, t } from './i18n.ts';
 import { Btn, hm, num } from './kit.tsx';
 import { C, S } from './theme.ts';
 
-export type DayCard = { day: string; recovery: number | null; sleepMin: number | null; sleepScore: number | null; steps: number; stepsGoal: number };
+export type DayCard = { day: string; recovery: number | null; sleepMin: number | null; sleepScore: number | null; steps: number; stepsGoal: number; strain: number | null; target: number | null };
 
 export function ShareDay(p: DayCard) {
   const [open, setOpen] = useState(false);
@@ -42,9 +43,9 @@ export function ShareDay(p: DayCard) {
               <View style={S.between}><Text style={[S.h2, { marginBottom: 0 }]}>MOOP</Text><Text style={S.dim}>{date}</Text></View>
               <View style={{ marginVertical: 12 }}>
                 <Rings size={180} items={[
-                  { value: p.recovery !== null ? p.recovery / 100 : null, color: C.teal, label: t('Recovery') },
+                  { value: p.recovery !== null ? p.recovery / 100 : null, color: p.recovery !== null ? C[recoveryTone(p.recovery)] : C.teal, label: t('Recovery') },
                   { value: p.sleepScore !== null ? p.sleepScore / 100 : null, color: C.violet, label: t('Sleep') },
-                  { value: p.steps / Math.max(1, p.stepsGoal), color: C.coral, label: t('Activity') },
+                  { value: p.strain !== null ? p.strain / (p.target ?? 100) : null, color: C.coral, label: t('Strain') },
                 ]}>
                   <Text style={S.kicker}>{p.recovery !== null ? t('Recovery') : t('Steps')}</Text>
                   <Text style={[S.big, { fontSize: 38, fontWeight: '200' }]}>{p.recovery !== null ? p.recovery : num(p.steps)}</Text>
@@ -52,7 +53,8 @@ export function ShareDay(p: DayCard) {
               </View>
               {row(C.teal, t('Recovery'), p.recovery !== null ? `${p.recovery} %` : '–')}
               {row(C.violet, t('Sleep'), p.sleepMin !== null ? `${hm(p.sleepMin)}${p.sleepScore !== null ? ` · ${p.sleepScore}` : ''}` : '–')}
-              {row(C.coral, t('Steps'), num(p.steps))}
+              {row(C.coral, t('Strain'), p.strain !== null ? (p.target !== null ? `${p.strain} / ${p.target}` : String(p.strain)) : '–')}
+              {row(C.steps, t('Steps'), num(p.steps))}
               <Text style={[S.dim, { textAlign: 'center', marginTop: 14, fontSize: 11 }]}>moop.kaln.cz</Text>
             </View>
             <View style={[S.row, { marginTop: 14 }]}>

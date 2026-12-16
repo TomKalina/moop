@@ -182,7 +182,11 @@ export default function Today() {
           { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
           { value: strain ? strain.score / (target ?? 100) : null, color: C.coral, label: t('Strain') },
         ]}>
-          {centre === 'recovery' && rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200', color: recColor }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null && isToday ? t('strain up to {n} today', { n: target }) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text></>
+          {rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200', color: recColor }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{
+              !isToday || target === null ? t(RECOVERY_TEXT[recoveryBand(rec.score)])
+                : centre === 'sleep' && need ? t('{t} of sleep tonight', { t: hm(need.minutes) })
+                  : centre === 'strain' && strain ? t('strain {s} of {n}', { s: strain.score, n: target })
+                    : t('strain up to {n} today', { n: target })}</Text></>
             : centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
             : centre === 'sleep' && need ? <><Text style={S.kicker}>{t('Tonight')}</Text><Text style={[S.big, { fontSize: 32, fontWeight: '200' }]}>{hm(need.minutes)}</Text><Text style={[S.dim, RING_NOTE]}>{t('of sleep you need')}</Text></>
             : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={score.score} /><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
@@ -195,7 +199,7 @@ export default function Today() {
         ]} />
         {advice ? <Text style={[S.text, { marginTop: 8, textAlign: 'center' }]}>{t(advice)}</Text> : null}
         {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}
-        {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
+        {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} strain={strain?.score ?? null} target={target} /> : null}
       </Card>
 
       {order.map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}

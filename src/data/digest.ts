@@ -3,21 +3,27 @@
 import { addDays, type Data, dayKey } from './model.ts';
 import { compare } from './trends.ts';
 import { recoveryOf, scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
+import { strainTarget } from './day.ts';
+import { strainOf } from './strain.ts';
 
-export type Digest = { key: string; recovery: number | null; sleepMin: number | null; score: number | null; steps: number; stepsGoal: number };
+/** `strain` the day's so far, `target` what the recovery allows (data/day.ts), as on the rings of Today. */
+export type Digest = { key: string; recovery: number | null; sleepMin: number | null; score: number | null; steps: number; stepsGoal: number; strain: number | null; target: number | null };
 
 /** Today's recovery, last night's sleep and score, and the steps so far. */
 export function digest(data: Data, now: number): Digest {
   const key = dayKey(now);
   const night = sleepOf(data, key).night;
   const d = data.days[key];
+  const recovery = recoveryOf(data, key)?.score ?? null;
   return {
     key,
-    recovery: recoveryOf(data, key)?.score ?? null,
+    recovery,
     sleepMin: night ? stageMinutes(night).asleep : null,
     score: scoreOfDay(data, key)?.score ?? null,
     steps: d ? summarize(data, d, key).steps : 0,
     stepsGoal: data.goals.steps,
+    strain: strainOf(data, key)?.score ?? null,
+    target: strainTarget(recovery),
   };
 }
 

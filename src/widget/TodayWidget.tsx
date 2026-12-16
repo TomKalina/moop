@@ -1,4 +1,4 @@
-// The home screen widget, built with expo-widgets: recovery, last night's sleep and today's steps, each with a bar towards its
+// The home screen widget, built with expo-widgets: recovery, last night's sleep and today's strain (the `steps` fields), each with a bar towards its
 // goal. The 'widget' function is compiled into its own bundle and runs apart from the app, so it may use nothing from outside its
 // body: the numbers and the labels (already translated) come in as props. A tap opens MOOP (moop://).
 //

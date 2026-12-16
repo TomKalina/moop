@@ -120,7 +120,11 @@ export type DaySummary = {
 };
 
 
-export function summarize(data: Pick<Data, 'live' | 'profile'>, d: Day | undefined, today: string): DaySummary {
+/**
+ * The day's numbers. With `data.sleep` the resting heart rate comes from the night that ends on the day (its six lowest
+ * readings), so a late or shifted night counts as it was; else from the readings before 7:00.
+ */
+export function summarize(data: Pick<Data, 'live' | 'profile'> & Partial<Pick<Data, 'sleep' | 'days'>>, d: Day | undefined, today: string): DaySummary {
   const empty: DaySummary = { steps: 0, kcal: 0, distanceM: 0, activeMin: 0, hr: null, restingHr: null, hrv: null, spo2: null, stress: null, temp: null, strength: null };
   if (!d) return empty;
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -129,7 +133,9 @@ export function summarize(data: Pick<Data, 'live' | 'profile'>, d: Day | undefin
   const kcalSlots = Math.round(sum(d.kcal));
   const fromTotals = d.totals?.distance ?? 0;
   const hr = stats(d.hr);
-  // without the band's own resting value: the lowest reading of the night's half-hour averages
+  // without the band's own resting value: the night's six lowest readings
+  const sleep = data.sleep && data.days ? sleepOf({ sleep: data.sleep }, d.date).night : null;
+  const fromSleep = sleep ? lowestSix(sleepReadings({ days: data.days! }, sleep, 'hr')) : null;
   const night = readings(d.hr.slice(0, 84));
   return {
     steps,
@@ -137,7 +143,7 @@ export function summarize(data: Pick<Data, 'live' | 'profile'>, d: Day | undefin
     distanceM: live?.distanceM || fromTotals || Math.round((steps * data.profile.strideCm) / 100),
     activeMin: sum(d.active),
     hr,
-    restingHr: d.restingHr ?? (night.length >= 6 ? Math.round(avg([...night].sort((a, b) => a - b).slice(0, 6))) : null),
+    restingHr: d.restingHr ?? fromSleep ?? lowestSix(night),
     hrv: stats(d.hrv),
     spo2: stats(d.spo2),
     stress: stats(d.stress),
@@ -156,16 +162,28 @@ export function halfHours(xs: readonly number[]): number[] {
   return out;
 }
 
-/** The average of the readings that fall into a sleep session (the night's heart rate, HRV, SpO2). */
-export function duringSleep(data: Pick<Data, 'days'>, s: Sleep, kind: 'hr' | 'hrv' | 'spo2'): number | null {
+/** The readings that fall into a sleep session (across midnight too). */
+export function sleepReadings(data: Pick<Data, 'days'>, s: Sleep, kind: 'hr' | 'hrv' | 'spo2'): number[] {
   const values: number[] = [];
   for (let t = Math.ceil(s.start / 300_000) * 300_000; t < s.end; t += 300_000) {
     const d = data.days[dayKey(t)];
     const v = d?.[kind][Math.floor((t - dayStart(d.date)) / 300_000)];
     if (v) values.push(v);
   }
+  return values;
+}
+
+/** The average of the readings that fall into a sleep session (the night's heart rate, HRV, SpO2). */
+export function duringSleep(data: Pick<Data, 'days'>, s: Sleep, kind: 'hr' | 'hrv' | 'spo2'): number | null {
+  const values = sleepReadings(data, s, kind);
   return values.length ? Math.round(avg(values)) : null;
 }
+
+/** The mean of the six lowest of some heart rates, or null for fewer than six: a resting heart rate that one dip cannot set. */
+const lowestSix = (xs: readonly number[]) => {
+  const low = xs.filter((v) => v >= 30).sort((a, b) => a - b).slice(0, 6);
+  return low.length === 6 ? Math.round(avg(low)) : null;
+};
 
 /**
  * The night's skin temperature against the owner's own usual value: the mean of the day's readings minus
@@ -183,6 +201,11 @@ export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: n
 }
 
 /** `parts`: how many points each input moved the score from a usual day's 66 (HRV, resting heart rate, sleep length). */
+/** Fewest HRV readings a day's HRV is taken from; the most points one input may move the recovery. */
+const MIN_HRV = 4;
+const PART_CAP = 30;
+const median = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
 export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number; sleepPct: number; parts: { hrv: number; resting: number; sleep: number } };
 
 /**
@@ -191,14 +214,15 @@ export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv:
  * earlier days; null until 3 such days exist. Our estimate, not the band's and not a medical assessment.
  */
 export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): Recovery | null {
-  // HRV of the night that ends on the day, from the readings during that sleep (the band files a day's HRV only once the day
-  // is over, so the morning's readings are often not there yet; the evening before is); the day's average without a night
+  // HRV of the night that ends on the day, from at least four readings during that sleep (the band files a day's HRV only once
+  // the day is over, so the morning is often missing; the evening before is there); without a night, the day's readings
   const dayVals = (k: string) => {
     const d = data.days[k];
     if (!d) return null;
     const s = summarize(data, d, key);
     const night = sleepOf(data, k).night;
-    const hrv = (night ? duringSleep(data, night, 'hrv') : null) ?? s.hrv?.avg ?? null;
+    const values = night ? sleepReadings(data, night, 'hrv') : readings(d.hrv);
+    const hrv = values.length >= MIN_HRV ? avg(values) : null;
     return hrv && s.restingHr ? { hrv, resting: s.restingHr } : null;
   };
   const today = dayVals(key);
@@ -206,14 +230,17 @@ export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile
   const base: { hrv: number; resting: number }[] = [];
   for (let i = 1; i <= 21 && base.length < 7; i++) { const v = dayVals(addDays(key, -i)); if (v) base.push(v); }
   if (base.length < 3) return null;
-  const baseHrv = avg(base.map((b) => b.hrv));
-  const baseResting = avg(base.map((b) => b.resting));
+  // the median: one bad night (illness, a party) does not move what "usual" is
+  const baseHrv = median(base.map((b) => b.hrv));
+  const baseResting = median(base.map((b) => b.resting));
   const night = sleepOf(data, key).night;
   const sleepPct = night ? Math.min(100, (stageMinutes(night).asleep / 480) * 100) : 85;
-  const parts = { hrv: (today.hrv / baseHrv - 1) * 120, resting: -(today.resting - baseResting) * 4, sleep: (sleepPct - 85) * 0.2 };
+  // each input moves the score by at most 30 points, so no single value decides the day
+  const cap = (v: number) => Math.max(-PART_CAP, Math.min(PART_CAP, v));
+  const parts = { hrv: cap((today.hrv / baseHrv - 1) * 120), resting: cap(-(today.resting - baseResting) * 4), sleep: cap((sleepPct - 85) * 0.2) };
   const raw = 66 + parts.hrv + parts.resting + parts.sleep;
   return {
-    score: Math.max(1, Math.min(99, Math.round(raw))), hrv: today.hrv, restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting),
+    score: Math.max(1, Math.min(99, Math.round(raw))), hrv: Math.round(today.hrv), restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting),
     baseDays: base.length, sleepPct: Math.round(sleepPct), parts: { hrv: Math.round(parts.hrv), resting: Math.round(parts.resting), sleep: Math.round(parts.sleep) },
   };
 }
@@ -227,7 +254,7 @@ export function recoveryMissing(data: Pick<Data, 'days' | 'sleep' | 'live' | 'pr
   const d = data.days[key];
   const s = d ? summarize(data, d, key) : null;
   const night = sleepOf(data, key).night;
-  if (!s?.hrv && !(night && duringSleep(data, night, 'hrv'))) return 'hrv';
+  if ((night ? sleepReadings(data, night, 'hrv') : readings(d?.hrv ?? [])).length < MIN_HRV) return 'hrv';
   if (!s?.restingHr) return 'resting';
   return 'history';
 }

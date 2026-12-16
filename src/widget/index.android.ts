@@ -22,16 +22,16 @@ export async function updateWidget(data: Data) {
   TodayWidget.updateSnapshot({
     recovery: d.recovery !== null ? `${d.recovery}\u00a0%` : '–',
     sleep: d.sleepMin !== null ? `${Math.floor(d.sleepMin / 60)}\u00a0h\u00a0${Math.round(d.sleepMin % 60)}` : '–',
-    steps: d.steps.toLocaleString(LOCALE),
+    steps: d.strain !== null ? (d.target !== null ? `${d.strain}\u00a0/\u00a0${d.target}` : String(d.strain)) : '–',
     recoveryShare: (d.recovery ?? 0) / 100,
     sleepShare: (d.sleepMin ?? 0) / goalMin,
-    stepsShare: d.stepsGoal ? d.steps / d.stepsGoal : 0,
-    recoveryLabel: t('Recovery').toUpperCase(), sleepLabel: t('Sleep').toUpperCase(), stepsLabel: t('Steps').toUpperCase(),
+    stepsShare: d.strain !== null ? d.strain / (d.target ?? 100) : 0,
+    recoveryLabel: t('Recovery').toUpperCase(), sleepLabel: t('Sleep').toUpperCase(), stepsLabel: t('Strain').toUpperCase(),
   });
   const image = await ringsFile([
     { share: (d.recovery ?? 0) / 100, color: '#0F9DB0' },
     { share: (d.score ?? 0) / 100, color: '#8C6CE8' },
-    { share: d.stepsGoal ? d.steps / d.stepsGoal : 0, color: '#E8553F' },
+    { share: d.strain !== null ? d.strain / (d.target ?? 100) : 0, color: '#E8553F' },
   ]).catch(() => '');
   RingWidget.updateSnapshot(d.recovery !== null
     ? { value: String(d.recovery), label: t('Recovery'), image }

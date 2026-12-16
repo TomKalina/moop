@@ -798,4 +798,6 @@ export const de: Record<string, string> = {
   "Well recovered: today you can train hard.": "Gut erholt: heute können Sie hart trainieren.",
   "Recovered as usual: a normal training, not to the limit.": "Erholt wie üblich: ein normales Training, nicht bis zum Limit.",
   "Low recovery: today rather rest or move lightly.": "Geringe Erholung: heute eher Ruhe oder leichte Bewegung.",
+  "{t} of sleep tonight": "heute Nacht {t} Schlaf",
+  "strain {s} of {n}": "Belastung {s} von {n}",
 };

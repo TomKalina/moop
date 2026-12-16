@@ -798,4 +798,6 @@ export const hi: Record<string, string> = {
   "Well recovered: today you can train hard.": "अच्छी रिकवरी: आज आप कड़ी ट्रेनिंग कर सकते हैं।",
   "Recovered as usual: a normal training, not to the limit.": "सामान्य रिकवरी: सामान्य ट्रेनिंग, सीमा तक नहीं।",
   "Low recovery: today rather rest or move lightly.": "कम रिकवरी: आज आराम या हल्की गतिविधि बेहतर है।",
+  "{t} of sleep tonight": "आज रात {t} नींद",
+  "strain {s} of {n}": "स्ट्रेन {n} में से {s}",
 };
