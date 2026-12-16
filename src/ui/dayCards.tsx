@@ -13,7 +13,7 @@ import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
+import { changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
@@ -69,12 +69,13 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
   if (!e) return null;
   const own = ownSports(data.workouts, Date.now());
   const offered = [...own, ...COMMON_SPORTS.filter((x) => !own.includes(x))].slice(0, 6);
-  const name = (type: number) => { success(); confirmEffort(e, type); };
+  // a recognised walk is renamed; any other stretch becomes a workout of its own
+  const name = (type: number) => { success(); if (e.workoutStart !== undefined) changeWorkoutSport(e.workoutStart, type); else confirmEffort(e, type); };
   const asking = e.guess === null || picking;
   return (
     <Card>
       <Kicker color={C.coral}>{efforts.length > 1 ? t('Was it a workout? ({n} to answer)', { n: efforts.length }) : t('Was it a workout?')}</Kicker>
-      <Text style={S.text}>{t('{from}–{to}: heart rate {avg} on average, up to {max}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr, max: e.maxHr })}{e.steps >= 100 ? ` ${t('{n} steps.', { n: num(e.steps) })}` : ''}</Text>
+      <Text style={S.text}>{e.workoutStart !== undefined ? t('{from}–{to} the band filed as walking, but your heart rate averaged {avg}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr }) : t('{from}–{to}: heart rate {avg} on average, up to {max}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr, max: e.maxHr })}{e.steps >= 100 ? ` ${t('{n} steps.', { n: num(e.steps) })}` : ''}</Text>
       {asking ? (
         <>
           <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{t('What was it?')}</Text>

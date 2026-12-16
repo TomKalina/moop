@@ -800,4 +800,5 @@ export const cs: Record<string, string> = {
   "Low recovery: today rather rest or move lightly.": "Nízké zotavení: dnes spíš odpočinek nebo lehký pohyb.",
   "{t} of sleep tonight": "v noci {t} spánku",
   "strain {s} of {n}": "zátěž {s} z {n}",
+  "{from}–{to} the band filed as walking, but your heart rate averaged {avg}.": "{from}–{to} náramek zapsal jako chůzi, ale tep byl v průměru {avg}.",
 };

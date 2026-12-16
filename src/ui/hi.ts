@@ -800,4 +800,5 @@ export const hi: Record<string, string> = {
   "Low recovery: today rather rest or move lightly.": "कम रिकवरी: आज आराम या हल्की गतिविधि बेहतर है।",
   "{t} of sleep tonight": "आज रात {t} नींद",
   "strain {s} of {n}": "स्ट्रेन {n} में से {s}",
+  "{from}–{to} the band filed as walking, but your heart rate averaged {avg}.": "{from}–{to} बैंड ने इसे चलना दर्ज किया, लेकिन आपकी औसत हृदय गति {avg} थी।",
 };

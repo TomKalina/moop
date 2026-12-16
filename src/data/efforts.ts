@@ -12,10 +12,13 @@ const SLOT = 300_000;
 export const DEFAULT_RULES = { reserve: 40, minutes: 30 };
 /** Half an hour of readings is judged together: a training of work and rest gives readings on both sides of the limit. */
 const WINDOW = 6;
+/** How far above the effort limit a recognised walk's heart rate must be to ask whether it was a training. */
+const WALK_MARGIN = 15;
 /** The band's own guesses (running, walking, activity) say nothing about what the owner does. */
 const DETECTED = new Set([251, 252, 255]);
 
-export type Effort = { start: number; end: number; avgHr: number; maxHr: number; steps: number; kcal: number; guess: number | null };
+/** `workoutStart`: an activity the band recognised (a walk, a run) whose heart rate says it was more; naming it renames that record. */
+export type Effort = { start: number; end: number; avgHr: number; maxHr: number; steps: number; kcal: number; guess: number | null; workoutStart?: number };
 
 const ageOn = (data: Pick<Data, 'profile'>, key: string) => Number(key.slice(0, 4)) - data.profile.birthYear;
 const overlaps = (a: { start: number; end: number }, start: number, end: number) => a.start < end && a.end > start;
@@ -73,6 +76,14 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
     i = j;
   }
   const out: Effort[] = [];
+  // a walk or run the band recognised, at a heart rate well above the effort limit: most likely a training it took for walking
+  for (const w of data.workouts) {
+    if (!w.detected || !DETECTED.has(w.type) || w.start < from || w.start >= from + 86_400_000 || w.end > now - 15 * 60_000) continue;
+    const hr = w.avgHr ?? (w.hr.some(Boolean) ? Math.round(w.hr.filter(Boolean).reduce((n, v) => n + v, 0) / w.hr.filter(Boolean).length) : null);
+    if (hr === null || hr < limit + WALK_MARGIN) continue;
+    if (data.dismissed?.some((x) => overlaps(x, w.start, w.end))) continue;
+    out.push({ start: w.start, end: w.end, avgHr: hr, maxHr: Math.max(hr, ...w.hr), steps: w.steps, kcal: w.kcal, guess: guessSport(data.workouts, w.start), workoutStart: w.start });
+  }
   for (const [a, b] of runs) {
     const start = from + a * SLOT;
     const end = from + (b + 1) * SLOT;
@@ -88,7 +99,7 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
       guess: guessSport(data.workouts, start),
     });
   }
-  return out;
+  return out.sort((x, y) => x.start - y.start);
 }
 
 /** A half-hourly value (steps, energy) of the half-hours an effort overlaps, each in the share of the half-hour it covers. */

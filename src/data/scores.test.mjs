@@ -12,24 +12,39 @@ const night = (startIso, runs) => {
   return { start, end: start + stages.length * 60_000, stages, nap: false };
 };
 
-test('MOOP\'s sleep score: length, efficiency, deep and REM share, continuity', () => {
-  // 7 h 40 min asleep of a goal of 8 h (47.9), efficiency 99 % (20), deep + REM 39 % (14.5), 4 min awake (15) → 97
+test('MOOP\'s sleep score: length, efficiency, deep and REM share, continuity (no usual time: the four count for the whole)', () => {
+  // 7 h 40 min of 8 h (38.3 of 40), efficiency 99 % (15), deep + REM 39 % (5.5 of 15), 4 min awake (10): 68.8 of 80 → 86
   const good = night('2026-12-09T22:30:00+01:00', [['l', 120], ['d', 100], ['r', 80], ['a', 4], ['l', 160]]);
   assert.equal(stageMinutes(good).asleep, 460);
-  assert.deepEqual(sleepScore(good, []), { score: 97, label: 'excellent', efficiency: 99, latency: 0, wakes: 1 });
-  // 5 h 50 min (36.5), efficiency 95 % (20), deep + REM 25.7 % (6.4), 20 min awake in 4 wakes (12) → 75
+  assert.deepEqual(sleepScore(good, []), { score: 86, label: 'excellent', efficiency: 99, latency: 0, wakes: 1 });
+  // 5 h 50 min (29.2), efficiency 95 % (15), deep + REM 26 % (0), 20 min awake (6.3): 50.4 of 80 → 63
   const bad = night('2026-12-10T01:30:00+01:00', [['l', 60], ['a', 5], ['d', 40], ['a', 5], ['l', 100], ['a', 5], ['r', 50], ['a', 5], ['l', 100]]);
-  assert.deepEqual(sleepScore(bad, []), { score: 75, label: 'good', efficiency: 95, latency: 0, wakes: 4 });
-  // a nap of 45 minutes counts as 22.5 minutes of length: 38.8 instead of 36.5
+  assert.deepEqual(sleepScore(bad, []), { score: 63, label: 'medium', efficiency: 95, latency: 0, wakes: 4 });
+  // a nap of 45 minutes counts as 22.5 minutes of length
   const nap = night('2026-12-10T13:00:00+01:00', [['l', 45]]);
-  assert.equal(sleepScore(bad, [nap]).score, 77);
+  assert.equal(sleepScore(bad, [nap]).score, 65);
   // a goal of 7 hours makes the same night longer against it
-  assert.equal(sleepScore(bad, [], 7).score, 80);
-  // light sleep only, 4 h 10 min: length 26, efficiency 20, no deep or REM, no waking 15
-  assert.equal(sleepScore(night('2026-12-10T02:00:00+01:00', [['l', 250]]), []).score, 61);
+  assert.equal(sleepScore(bad, [], 7).score, 68);
+  // light sleep only, 4 h 10 min: no deep or REM
+  assert.equal(sleepScore(night('2026-12-10T02:00:00+01:00', [['l', 250]]), []).score, 57);
   // no night, no score: a nap alone says too little
   assert.equal(sleepScore(null, [nap]), null);
   assert.equal(sleepScore(null, []), null);
+});
+
+test('regularity: falling asleep near the usual time gives up to 20 points', async () => {
+  const { eveningMinutes, usualSleepStart } = await import('./scores.ts');
+  const good = night('2026-12-09T22:30:00+01:00', [['l', 120], ['d', 100], ['r', 80], ['a', 4], ['l', 160]]);
+  const at = eveningMinutes(good.start);
+  assert.equal(at, 10 * 60 + 30, '22:30 is 10 h 30 min after noon');
+  assert.equal(eveningMinutes(new Date('2026-12-10T00:30:00+01:00').getTime()), 12 * 60 + 30, '0:30 is an hour after 23:30');
+  assert.equal(sleepScore(good, [], 8, at).score, 89); // on time: 68.8 + 20
+  assert.equal(sleepScore(good, [], 8, at + 60).score, 82); // an hour off: + 13.3
+  assert.equal(sleepScore(good, [], 8, at + 120).score, 69); // two hours off: + 0
+  // the owner's December: asleep 23:55, 0:03, 23:11, 2:47, then 21:10 → usual is the median of the earlier four
+  const nights = ['2026-12-07T23:55:00', '2026-12-09T00:03:00', '2026-12-09T23:11:00', '2026-12-11T02:47:00'].map((iso) => night(`${iso}+01:00`, [['l', 400]]));
+  assert.equal(usualSleepStart({ sleep: nights }, '2026-12-12'), eveningMinutes(new Date('2026-12-08T23:59:00+01:00').getTime()));
+  assert.equal(usualSleepStart({ sleep: nights.slice(0, 2) }, '2026-12-12'), null, 'two nights are not enough');
 });
 
 test('heart-rate zones of 220 − age and stress levels', () => {

@@ -212,3 +212,23 @@ test('energy from heart rate when the band gives none per half-hour (the WOWME V
   assert.equal(fixed.workouts[0].kcal, w.kcal);
   assert.equal(fixed.workouts[1].kcal, 0, 'a band record keeps what the band said');
 });
+
+test('a recognised walk at a training heart rate is asked about, and naming it renames that record', async () => {
+  const { setWorkoutSport } = await import('./model.ts');
+  const d = base();
+  day(d, KEY, () => 65);
+  d.days[KEY].restingHr = 45; // limit 101
+  const walk = (start, avgHr) => ({ ...workout(start, 20, 252), detected: true, avgHr, hr: [avgHr] });
+  d.workouts = [walk(at(KEY, 2), 147), walk(at(KEY, 9), 105)];
+  const found = findEfforts(d, KEY, LATE);
+  // the 147 one (limit 101 + 15 = 116 and more); the brisk walk at 105 is a walk
+  assert.equal(found.length, 1);
+  assert.equal(found[0].workoutStart, at(KEY, 2));
+  assert.equal(found[0].avgHr, 147);
+  // named CrossFit: the record changes its sport, and the question is gone
+  const named = { ...d, workouts: setWorkoutSport(d, at(KEY, 2), 1001).workouts };
+  assert.equal(named.workouts[0].type, 1001);
+  assert.deepEqual(findEfforts(named, KEY, LATE), []);
+  // "not a workout" keeps it a walk and stops the question
+  assert.deepEqual(findEfforts({ ...d, dismissed: [{ start: at(KEY, 2), end: at(KEY, 2, 20) }] }, KEY, LATE), []);
+});
