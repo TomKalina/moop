@@ -182,7 +182,7 @@ function onEvents(events: BandEvent[]) {
     else if (e.type === 'realtimeHr') {
       const t = state.training;
       set({ liveHr: e.bpm, ...(t?.state === 'running' ? { training: { ...t, hr: [...t.hr, e.bpm] } } : {}) });
-    } else if (e.type === 'shutter') { set({ shutter: state.shutter + 1 }); shakeListeners.forEach((fn) => fn(now)); }
+    } else if (e.type === 'shutter') set({ shutter: state.shutter + 1 });
     else if (e.type === 'goalReached') {
       if (AppState.currentState === 'active') success();
       set({ notice: 'You reached a goal of the day.' });
@@ -285,8 +285,7 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   await extras;
   await waitFor(() => !healthBusy(), 60_000);
   await flushSave();
-  // with notifications going to the band (state/forward) the connection stays: the band would not buzz otherwise
-  if (AppState.currentState !== 'active' && !keepConnected) { wanted = false; band?.disconnect(); }
+  if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
   return 'read';
 }
 
@@ -534,20 +533,6 @@ export async function pulse(): Promise<boolean> {
 /** A breathing session, saved when it ends; `patch` adds what comes later (the heart rate after). */
 export const saveRelax = (r: RelaxSession) => update((d) => ({ ...d, relax: [...(d.relax ?? []).filter((x) => x.at !== r.at), r].slice(-500) }));
 export const patchRelax = (at: number, patch: Partial<RelaxSession>) => update((d) => ({ ...d, relax: (d.relax ?? []).map((x) => (x.at === at ? { ...x, ...patch } : x)) }));
-
-/** Who hears the band's shake gesture (shake control, state/forward). */
-const shakeListeners = new Set<(at: number) => void>();
-export const onShake = (fn: (at: number) => void) => { shakeListeners.add(fn); return () => { shakeListeners.delete(fn); }; };
-
-/** True while notifications go to the band: the background read leaves the connection open. */
-let keepConnected = false;
-export const setKeepConnected = (on: boolean) => { keepConnected = on; if (on) wanted = true; };
-let dropped = 0;
-/** Buzzes the band in the pattern of a message kind (notify/forward.ts); dropped and counted when no band is connected. */
-export async function buzz(kind: number) {
-  if (!band?.connected) { dropped++; if (dropped === 1 || dropped % 20 === 0) note(`notification not sent, band not connected (${dropped})`); if (wanted && device && state.conn === 'off') void connectDevice(device, true); return; }
-  await band.tell(cmd.message(kind)).catch(() => {});
-}
 
 export const deleteEntry = (kind: 'sleep' | 'workout', start: number) => update((d) => removeEntry(d, kind, start));
 /** Adds a sport to the favourites or takes it out. */

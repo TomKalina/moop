@@ -1,6 +1,0 @@
-{
-  "name": "moop-notify",
-  "version": "0.1.0",
-  "private": true,
-  "description": "MOOP: phone notifications to the band (Android notification listener and a foreground service)"
-}
