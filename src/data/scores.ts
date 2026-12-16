@@ -182,7 +182,8 @@ export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: n
   return { value: round(today), deviation: round(today - avg(base)), baseDays: base.length };
 }
 
-export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number };
+/** `parts`: how many points each input moved the score from a usual day's 66 (HRV, resting heart rate, sleep length). */
+export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number; sleepPct: number; parts: { hrv: number; resting: number; sleep: number } };
 
 /**
  * Recovery 1–99 % as MOOP estimates it: HRV above the usual raises it, a resting heart rate
@@ -209,8 +210,12 @@ export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile
   const baseResting = avg(base.map((b) => b.resting));
   const night = sleepOf(data, key).night;
   const sleepPct = night ? Math.min(100, (stageMinutes(night).asleep / 480) * 100) : 85;
-  const raw = 66 + (today.hrv / baseHrv - 1) * 120 - (today.resting - baseResting) * 4 + (sleepPct - 85) * 0.2;
-  return { score: Math.max(1, Math.min(99, Math.round(raw))), hrv: today.hrv, restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting), baseDays: base.length };
+  const parts = { hrv: (today.hrv / baseHrv - 1) * 120, resting: -(today.resting - baseResting) * 4, sleep: (sleepPct - 85) * 0.2 };
+  const raw = 66 + parts.hrv + parts.resting + parts.sleep;
+  return {
+    score: Math.max(1, Math.min(99, Math.round(raw))), hrv: today.hrv, restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting),
+    baseDays: base.length, sleepPct: Math.round(sleepPct), parts: { hrv: Math.round(parts.hrv), resting: Math.round(parts.resting), sleep: Math.round(parts.sleep) },
+  };
 }
 
 /**

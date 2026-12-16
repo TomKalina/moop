@@ -11,6 +11,8 @@ import { dayKey } from '@/src/data/model';
 import { type TodayCard, visibleCards } from '@/src/data/today';
 import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
+import { centreFor, dayAdvice, recoveryTone, strainTarget } from '@/src/data/day';
+import { sleepNeed, strainOf } from '@/src/data/strain';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { AiCard, BatteryCard, EffortCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
@@ -25,6 +27,7 @@ const RECOVERY_MISSING = {
 } as const;
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
+const STRAIN_TEXT = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' } as const;
 // the text under the number has to stay inside the innermost ring
 const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
 const STRESS_LABEL = { relaxed: 'relaxed', normal: 'normal', medium: 'raised', high: 'high' } as const;
@@ -70,6 +73,14 @@ export default function Today() {
   const napMin = naps.reduce((n, x) => n + stageMinutes(x).asleep, 0);
   // remarks look at four weeks of data: computed once per change, not on every redraw
   const notes = useMemo(() => insights(data, day), [data, day]);
+  // the rings: recovery (coloured by its band), sleep, and the day's strain against what the recovery allows
+  const isToday = day === today;
+  const strain = useMemo(() => strainOf(data, day), [data, day]);
+  const need = useMemo(() => (isToday ? sleepNeed(data, day) : null), [data, day, isToday]);
+  const target = strainTarget(rec?.score ?? null);
+  const recColor = rec ? C[recoveryTone(rec.score)] : C.teal;
+  const centre = centreFor(new Date().getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
+  const advice = dayAdvice(rec?.score ?? null, strain?.score ?? null, target, isToday);
   const layout = useApp((s) => s.data.todayLayout);
   const order = visibleCards(layout);
   const hiddenTiles = layout?.hiddenTiles ?? [];
@@ -165,21 +176,24 @@ export default function Today() {
       <DayNav day={day} onChange={setDay} />
       {hasBand ? <Text style={[S.dim, { textAlign: 'center', marginBottom: 4 }]}>{conn === 'on' ? t('Band connected') : t('Band not connected')} · {t('read')} {ago(data.band.lastSync)}{data.band.battery !== undefined ? ` · ${t('battery')} ${Math.min(100, data.band.battery)} %` : ''}</Text> : null}
 
-      <Card>
+      <Card onPress={() => router.push({ pathname: '/day', params: { d: day } })} label={t('The day in detail')}>
         <Rings items={[
-          { value: rec ? rec.score / 100 : null, color: C.teal, label: t('Recovery') },
+          { value: rec ? rec.score / 100 : null, color: recColor, label: t('Recovery') },
           { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
-          { value: s.steps / Math.max(1, data.goals.steps), color: C.coral, label: t('Activity') },
+          { value: strain ? strain.score / (target ?? 100) : null, color: C.coral, label: t('Strain') },
         ]}>
-          {rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text></>
+          {centre === 'recovery' && rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200', color: recColor }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null && isToday ? t('strain up to {n} today', { n: target }) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text></>
+            : centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
+            : centre === 'sleep' && need ? <><Text style={S.kicker}>{t('Tonight')}</Text><Text style={[S.big, { fontSize: 32, fontWeight: '200' }]}>{hm(need.minutes)}</Text><Text style={[S.dim, RING_NOTE]}>{t('of sleep you need')}</Text></>
             : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={score.score} /><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
             : <><Text style={S.kicker}>{t('Steps')}</Text><CountUp style={[S.big, { fontSize: 34, fontWeight: '200' }]} value={s.steps} /></>}
         </Rings>
         <Shares legendOnly parts={[
-          { label: t('Recovery'), value: 1, color: C.teal, text: rec ? `${rec.score} %` : '–' },
+          { label: t('Recovery'), value: 1, color: recColor, text: rec ? `${rec.score} %` : '–' },
           { label: t('Sleep'), value: 1, color: C.violet, text: score ? String(score.score) : '–' },
-          { label: t('Activity'), value: 1, color: C.coral, text: `${Math.round((s.steps / Math.max(1, data.goals.steps)) * 100)} %` },
+          { label: t('Strain'), value: 1, color: C.coral, text: strain ? (target !== null ? `${strain.score} / ${target}` : String(strain.score)) : '–' },
         ]} />
+        {advice ? <Text style={[S.text, { marginTop: 8, textAlign: 'center' }]}>{t(advice)}</Text> : null}
         {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}
         {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} /> : null}
       </Card>
