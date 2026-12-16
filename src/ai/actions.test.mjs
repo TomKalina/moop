@@ -45,3 +45,11 @@ test('the instructions name the time and the sports', () => {
   assert.match(p, /never say a change is done/);
   assert.match(p, /save it with remember: it is\nkept at once/);
 });
+
+test('follow-up questions: at most three, out of the text, empty ones dropped', () => {
+  const r = parseActions(['Your HRV dipped after the late meal.', '[[next q="Why does a late meal lower HRV?"]]', '[[next q=" "]]',
+    '[[next q="How did I sleep this week?"]]', '[[next q="What should I eat in the evening?"]]', '[[next q="One too many"]]'].join('\n'));
+  assert.equal(r.text, 'Your HRV dipped after the late meal.');
+  assert.deepEqual(r.next, ['Why does a late meal lower HRV?', 'How did I sleep this week?', 'What should I eat in the evening?']);
+  assert.deepEqual(r.actions, []);
+});

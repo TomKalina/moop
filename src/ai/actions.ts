@@ -28,6 +28,8 @@ export function actionsPrompt(sports: readonly string[], now: Date): string {
     'date and start are the workout\'s local start; for change_sport and delete_workout use a workout from the data. Use these sport',
     `names where one fits: ${sports.join(', ')}; another name makes a new sport. The app shows each proposal to the owner, who`,
     'confirms it or not: never say a change is done. Keep notes short, one fact each. No proposals otherwise.',
+    'Finally, after any proposals, end every answer with 2 or 3 short questions the owner might want to ask you next about',
+    'this, in the language of your answer, at most 60 characters each, each on its own line: [[next q="Why is my HRV lower?"]]',
   ].join('\n');
 }
 
@@ -40,9 +42,10 @@ export function resolveSport(name: string, custom?: readonly CustomSport[]): num
   return custom?.find((c) => c.name.toLowerCase() === n)?.id ?? null;
 }
 
-/** The answer without the marked lines, and the proposals they make (malformed ones are dropped). */
-export function parseActions(text: string, custom?: readonly CustomSport[]): { text: string; actions: AiAction[] } {
+/** The answer without the marked lines, the proposals they make (malformed ones are dropped) and the follow-up questions. */
+export function parseActions(text: string, custom?: readonly CustomSport[]): { text: string; actions: AiAction[]; next: string[] } {
   const actions: AiAction[] = [];
+  const next: string[] = [];
   const date = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   const clock = (v: string | undefined) => (v && /^\d{1,2}:\d{2}$/.test(v) ? v.padStart(5, '0') : null);
   for (const m of text.matchAll(LINE)) {
@@ -60,11 +63,13 @@ export function parseActions(text: string, custom?: readonly CustomSport[]): { t
       const n = (v: string | undefined, lo: number, hi: number) => { const x = Math.round(Number(v)); return x >= lo && x <= hi ? x : undefined; };
       const g = { steps: n(a.steps, 1000, 100_000), kcal: n(a.kcal, 50, 10_000), minutes: n(a.minutes, 5, 600) };
       if (g.steps || g.kcal || g.minutes) actions.push({ kind: 'goals', ...Object.fromEntries(Object.entries(g).filter(([, v]) => v !== undefined)) });
+    } else if (m[1] === 'next' && a.q?.trim() && next.length < 3) {
+      next.push(a.q.trim().slice(0, 80));
     } else if (m[1] === 'remember' && a.text?.trim()) {
       actions.push({ kind: 'remember', text: a.text.trim().slice(0, 300) });
     }
   }
-  return { text: text.replace(LINE, '').replace(/\n{3,}/g, '\n\n').trim(), actions };
+  return { text: text.replace(LINE, '').replace(/\n{3,}/g, '\n\n').trim(), actions, next };
 }
 
 /** The local time a proposal means. */

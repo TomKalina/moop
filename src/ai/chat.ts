@@ -15,6 +15,8 @@ export type ChatMessage = {
   role: 'user' | 'assistant'; text: string; prompt?: string; at: number; error?: string;
   /** Changes an answer proposes (ai/actions.ts), and what the owner did with each: done, declined, or why it failed. */
   actions?: AiAction[]; answers?: ('done' | 'no' | string | null)[];
+  /** Questions the model suggests asking next, shown as chips under the newest answer. */
+  next?: string[];
 };
 export type ApiMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 

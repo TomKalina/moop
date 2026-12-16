@@ -325,11 +325,11 @@ export default function Ai() {
       const names = [...Object.entries(SPORT_NAMES).filter(([k]) => Number(k) < 250 || Number(k) >= 1000).map(([, n]) => n), ...(data.customSports ?? []).map((c) => c.name)];
       const raw = await askAi(cfg, apiMessages(systemPrompt(LANG, about, actionsPrompt(names, new Date())), summaryNow(), thread));
       logNote(`AI ${cfg.model}: answer of ${raw.length} characters in ${Date.now() - t0} ms`);
-      const { text, actions } = parseActions(raw, data.customSports);
+      const { text, actions, next } = parseActions(raw, data.customSports);
       // notes are kept at once (the owner can forget them); changes to records wait for "Do it"
       const notes = actions.flatMap((a) => (a.kind === 'remember' ? [a.text] : []));
       if (notes.length) { const next = { ...about, notes: [...(about.notes ?? []), ...notes] }; setAbout(next); void saveAbout(next); }
-      reply = { role: 'assistant', text, at: Date.now(), ...(actions.length ? { actions, answers: actions.map((a) => (a.kind === 'remember' ? 'done' : null)) } : {}) };
+      reply = { role: 'assistant', text, at: Date.now(), ...(actions.length ? { actions, answers: actions.map((a) => (a.kind === 'remember' ? 'done' : null)) } : {}), ...(next.length ? { next } : {}) };
     } catch (e) {
       logNote(`AI ${cfg.model}: ${e instanceof Error ? e.message : String(e)} after ${Date.now() - t0} ms`);
       reply = { role: 'assistant', text: '', error: friendly(e), at: Date.now() };
@@ -445,10 +445,17 @@ export default function Ai() {
           ))}
           {busy ? <Typing /> : null}
           {messages.length && !busy ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingTop: 4 }}>
-              <Chip label={t('Report of today')} onPress={() => report('day')} />
-              {offers.slice(0, 3).map((o) => <Chip key={o.id} label={t(o.label, o.vars)} onPress={() => send(t(o.label, o.vars), o.prompt)} />)}
-            </ScrollView>
+            // the model's own follow-ups to its last answer, one under another so a longer question reads whole; else the usual offers
+            messages[messages.length - 1]?.next?.length ? (
+              <View style={{ alignItems: 'flex-start', gap: 7, paddingTop: 4 }}>
+                {messages[messages.length - 1].next!.map((q) => <Chip key={q} label={q} onPress={() => send(q)} />)}
+              </View>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingTop: 4 }}>
+                <Chip label={t('Report of today')} onPress={() => report('day')} />
+                {offers.slice(0, 3).map((o) => <Chip key={o.id} label={t(o.label, o.vars)} onPress={() => send(t(o.label, o.vars), o.prompt)} />)}
+              </ScrollView>
+            )
           ) : null}
         </ScrollView>
         <Pressable onPress={() => setSettings(true)} accessibilityRole="button"><Text style={[S.dim, { fontSize: 11.5, textAlign: 'center', paddingBottom: 4 }]}>{t('What is sent')} · {t('show')}</Text></Pressable>
