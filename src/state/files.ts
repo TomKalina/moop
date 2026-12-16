@@ -1,4 +1,6 @@
-// Backup files in the browser: a download, and the browser's file chooser. The phone has files.native.ts with the same exports.
+// Backup files in the browser: a download, and the browser's file chooser; text shared through the browser's share sheet.
+// The phone has files.native.ts with the same exports.
+import { setStringAsync } from 'expo-clipboard';
 
 export async function saveFile(name: string, text: string, mimeType = 'application/json') {
   const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
@@ -19,4 +21,19 @@ export function pickFile(): Promise<string | null> {
     input.oncancel = () => resolve(null);
     input.click();
   });
+}
+
+/** Text to the browser's share sheet where it has one (phones, some desktops), else to the clipboard. */
+export async function shareText(name: string, text: string): Promise<'shared' | 'copied'> {
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    try {
+      await navigator.share({ title: name, text });
+      return 'shared';
+    } catch (e) {
+      // the owner closed the sheet
+      if (e instanceof Error && e.name === 'AbortError') return 'shared';
+    }
+  }
+  await setStringAsync(text);
+  return 'copied';
 }

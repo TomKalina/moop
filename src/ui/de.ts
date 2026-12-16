@@ -831,4 +831,11 @@ export const de: Record<string, string> = {
   "Light look": "Hell",
   "Dark look": "Dunkel",
   "Wallpaper": "Hintergrund",
+  "Send to an AI app": "An eine KI-App senden",
+  "Share 7 days": "7 Tage teilen",
+  "Share all data": "Alle Daten teilen",
+  "Heart rate, steps, sleep and workouts to ChatGPT, Claude or another app; no name and no band address": "Puls, Schritte, Schlaf und Trainings an ChatGPT, Claude oder eine andere App; ohne Namen und Bandadresse",
+  "Everything MOOP keeps; a long text goes as a file": "Alles, was MOOP speichert; ein langer Text geht als Datei",
+  "This browser cannot share, so the text is copied: paste it into ChatGPT, Claude or where you want.": "Dieser Browser kann nicht teilen, daher ist der Text kopiert: fügen Sie ihn in ChatGPT, Claude oder wo Sie möchten ein.",
+  "Sharing failed.": "Teilen fehlgeschlagen.",
 };

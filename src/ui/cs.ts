@@ -831,4 +831,11 @@ export const cs: Record<string, string> = {
   "Light look": "Světlý",
   "Dark look": "Tmavý",
   "Wallpaper": "Z tapety",
+  "Send to an AI app": "Poslat do AI aplikace",
+  "Share 7 days": "Sdílet 7 dní",
+  "Share all data": "Sdílet všechna data",
+  "Heart rate, steps, sleep and workouts to ChatGPT, Claude or another app; no name and no band address": "Tep, kroky, spánek a cvičení do ChatGPT, Claude nebo jiné aplikace; bez jména a adresy náramku",
+  "Everything MOOP keeps; a long text goes as a file": "Vše, co MOOP uchovává; dlouhý text odejde jako soubor",
+  "This browser cannot share, so the text is copied: paste it into ChatGPT, Claude or where you want.": "Tento prohlížeč neumí sdílet, takže je text zkopírovaný: vložte ho do ChatGPT, Claude nebo kam chcete.",
+  "Sharing failed.": "Sdílení se nepovedlo.",
 };
