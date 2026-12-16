@@ -4,10 +4,13 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Pressable, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { type Effort, findEfforts, ownSports } from '../data/efforts.ts';
 import { HABITS } from '../data/habits.ts';
-import { addDays, type Data } from '../data/model.ts';
+import { addDays, type Data, dayKey } from '../data/model.ts';
+import { recoveryTone, weekOf } from '../data/day.ts';
+import { recoveryOf } from '../data/scores.ts';
 import { firmwareUpdate, parseFirmware } from '../data/firmware.ts';
 import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
@@ -15,7 +18,7 @@ import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
 import { changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
-import { LANG, t } from './i18n.ts';
+import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
 import { C, S } from './theme.ts';
 
@@ -248,5 +251,40 @@ export function RelaxCard() {
       <Kicker chevron>{t('Calm down')}</Kicker>
       <Text style={S.dim}>{t('A few minutes of slow breathing; the band buzzes when to breathe in and out.')}</Text>
     </Card>
+  );
+}
+
+/** Today's header strip: seven days, each with its recovery as a small ring in the colour of its band; a tap opens that day. */
+export function WeekStrip({ data, day, onChange }: { data: Data; day: string; onChange: (d: string) => void }) {
+  const today = dayKey(Date.now());
+  const week = useMemo(() => weekOf(day, today), [day, today]);
+  const recs = useMemo(() => week.map((k) => recoveryOf(data, k)?.score ?? null), [data, week]);
+  const r = 15;
+  const around = 2 * Math.PI * r;
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+      {week.map((k, i) => {
+        const on = k === day;
+        const rec = recs[i];
+        const date = new Date(`${k}T12:00:00`);
+        const name = date.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+        return (
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={rec === null ? name : `${name}: ${t('Recovery')} ${rec} %`}
+            onPress={() => { if (!on) { tick(); onChange(k); } }}
+            style={({ pressed }) => ({ width: 44, alignItems: 'center', gap: 3, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.pill : 'transparent', opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ fontSize: 12, color: on ? C.pillText : C.faint, fontWeight: on ? '700' : '400' }}>{date.toLocaleDateString(LOCALE, { weekday: 'narrow' })}</Text>
+            <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={36} height={36} style={{ position: 'absolute' }}>
+                <Circle cx={18} cy={18} r={r} stroke={C.track} strokeWidth={4} fill="none" />
+                {rec !== null ? <Circle cx={18} cy={18} r={r} stroke={C[recoveryTone(rec)]} strokeWidth={4} fill="none" strokeLinecap="round"
+                  strokeDasharray={`${(around * Math.max(2, rec)) / 100} ${around}`} transform="rotate(-90 18 18)" /> : null}
+              </Svg>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: rec === null ? C.faint : C.text }}>{rec ?? '·'}</Text>
+            </View>
+            <Text style={{ fontSize: 11, color: C.faint }}>{date.getDate()}.</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

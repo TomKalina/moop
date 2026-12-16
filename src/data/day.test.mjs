@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { centreFor, dayAdvice, recoveryTone, strainTarget } from './day.ts';
+import { centreFor, dayAdvice, recoveryTone, strainTarget, weekOf } from './day.ts';
 
 test('the strain a recovery allows', () => {
   assert.equal(strainTarget(90), 80);
@@ -32,4 +32,11 @@ test('colours and advice', () => {
   assert.match(dayAdvice(80, 75, 74, true), /reached today/);
   assert.equal(dayAdvice(null, 10, null, true), null);
   assert.equal(dayAdvice(80, 10, 74, false), null);
+});
+
+test('the week strip: today last in the newest week, older days in whole weeks before it', () => {
+  const w = weekOf('2026-12-16', '2026-12-16');
+  assert.deepEqual([w[0], w[6]], ['2026-12-10', '2026-12-16']);
+  assert.deepEqual(weekOf('2026-12-10', '2026-12-16'), w);
+  assert.deepEqual(weekOf('2026-12-09', '2026-12-16').slice(5), ['2026-12-08', '2026-12-09']);
 });

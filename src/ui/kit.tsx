@@ -245,17 +245,6 @@ export function DayNav({ day, onChange, night }: { day: string; onChange: (d: st
   );
 }
 
-/** The day as the page title, with small arrows around it: for the header row of Today. */
-export function DayTitle({ day, onChange }: { day: string; onChange: (d: string) => void }) {
-  return (
-    <View style={[S.row, { gap: 0, flexShrink: 1, marginLeft: -10 }]}>
-      <DayArrow day={day} to={-1} onChange={onChange} />
-      <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">{dayName(day)}</Text>
-      <DayArrow day={day} to={1} onChange={onChange} />
-    </View>
-  );
-}
-
 /** The band's state in the page header: connect, or read the band again. */
 export function ConnectionPill() {
   const conn = useApp((s) => s.conn);

@@ -3,11 +3,11 @@
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
-import { dayKey } from '@/src/data/model';
+import { addDays, dayKey } from '@/src/data/model';
 import { type TodayCard, visibleCards } from '@/src/data/today';
 import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
@@ -15,9 +15,9 @@ import { centreFor, dayAdvice, recoveryTone, strainTarget } from '@/src/data/day
 import { sleepNeed, strainOf } from '@/src/data/strain';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, BatteryCard, EffortCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard } from '@/src/ui/dayCards';
+import { AiCard, BatteryCard, EffortCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard, WeekStrip } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
-import { ago, Btn, Card, clock, ConnectionPill, CountUp, DayTitle, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const RECOVERY_MISSING = {
@@ -34,6 +34,15 @@ const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
 const STRESS_LABEL = { relaxed: 'relaxed', normal: 'normal', medium: 'raised', high: 'high' } as const;
 
 type Tile = [kind: string, title: string, color: string, value: string, unit: string, sub: string, chart: ReactNode];
+
+/** Back to today from a day in the past: in the header where the read button is on today. */
+function TodayPill({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={({ pressed }) => ({ minHeight: 38, borderRadius: 19, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: C.pill, opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: C.pillText, fontSize: 13, fontWeight: '700' }}>{t('Today')} ›</Text>
+    </Pressable>
+  );
+}
 
 function Big({ value, unit }: { value: ReactNode; unit?: string }) {
   return <Text style={S.big}>{value}{unit ? <Text style={S.unit}> {unit}</Text> : null}</Text>;
@@ -85,6 +94,10 @@ export default function Today() {
   const tone = rec ? recoveryTone(rec.score) : null;
   const centre = centreFor(new Date().getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
   const advice = dayAdvice(rec?.score ?? null, strain?.score ?? null, target, isToday);
+  // the title: Today, Yesterday, or the weekday; the date goes in the line under it
+  const dayDate = new Date(`${day}T12:00:00`);
+  const weekday = dayDate.toLocaleDateString(LOCALE, { weekday: 'long' });
+  const title = isToday ? t('Today') : day === addDays(today, -1) ? t('Yesterday') : weekday.charAt(0).toLocaleUpperCase(LOCALE) + weekday.slice(1);
   const layout = useApp((s) => s.data.todayLayout);
   const order = visibleCards(layout);
   const hiddenTiles = layout?.hiddenTiles ?? [];
@@ -159,12 +172,14 @@ export default function Today() {
   };
 
   return (
-    <Screen tabs title="MOOP" head={<DayTitle day={day} onChange={setDay} />} right={<ConnectionPill />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
-      <Text style={[S.dim, { marginTop: -6, marginBottom: 4, marginLeft: 28 }]} numberOfLines={1}>{[
-        isToday ? new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) : null,
+    <Screen tabs title="MOOP" head={<Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
+      right={isToday ? <ConnectionPill /> : <TodayPill onPress={() => setDay(today)} />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
+      <Text style={[S.dim, { marginTop: -6, marginBottom: 6 }]} numberOfLines={1}>{isToday ? [
+        new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
         hasBand ? `${conn === 'on' ? '' : `${t('Band not connected')} · `}${t('read')} ${ago(data.band.lastSync)}` : null,
         hasBand && data.band.battery !== undefined ? `${t('battery')} ${Math.min(100, data.band.battery)} %` : null,
-      ].filter(Boolean).join(' · ')}</Text>
+      ].filter(Boolean).join(' · ') : dayDate.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: dayDate.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</Text>
+      <WeekStrip data={data} day={day} onChange={setDay} />
       {!hasBand && Object.keys(data.days).length === 0 ? (
         <Card>
           <Text style={S.h2}>{t('Getting started')}</Text>

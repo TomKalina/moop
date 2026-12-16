@@ -1,5 +1,6 @@
 // The day in one place, for the rings on Today: how much strain the recovery allows, what the middle of the rings says at
 // this hour, and one sentence of advice, all worked out on the phone. Pure, so day.test.mjs runs it under node.
+import { addDays } from './model.ts';
 import { recoveryBand } from './scores.ts';
 
 /**
@@ -34,4 +35,11 @@ export function dayAdvice(recovery: number | null, strain: number | null, target
   if (band === 'good') return 'Well recovered: today you can train hard.';
   if (band === 'middle') return 'Recovered as usual: a normal training, not to the limit.';
   return 'Low recovery: today rather rest or move lightly.';
+}
+
+/** The seven days whose strip holds `day`: weeks counted back from today, so today is always the last cell of the newest one. */
+export function weekOf(day: string, today: string): string[] {
+  const back = Math.max(0, Math.round((Date.parse(`${today}T12:00:00`) - Date.parse(`${day}T12:00:00`)) / 86_400_000));
+  const end = addDays(today, -7 * Math.floor(back / 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(end, i - 6));
 }
