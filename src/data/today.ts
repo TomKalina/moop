@@ -1,5 +1,5 @@
 // The cards of the Today screen the owner arranges: which show, in what order, and which values tiles stay out. Pure.
-export const TODAY_CARDS = ['effort', 'strain', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal', 'ai', 'relax'] as const;
+export const TODAY_CARDS = ['question', 'effort', 'strain', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal', 'ai', 'relax'] as const;
 export type TodayCard = (typeof TODAY_CARDS)[number];
 export const TODAY_TILES = ['hr', 'hrv', 'spo2', 'stress', 'strength', 'temp'] as const;
 /** `v` 2: the layout after the strain card left the defaults (0.5.30); an older one gets it hidden once. */

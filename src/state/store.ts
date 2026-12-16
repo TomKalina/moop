@@ -23,6 +23,7 @@ import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
 import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
+import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
 /** `live`: the heart rate the band streams while it measures (standard heart rate service), before the result comes. */
@@ -109,7 +110,7 @@ async function save() {
   const deletes: string[] = [];
   for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
   for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
-  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout', 'questions'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
   saved = d;
   try {
     if (puts.length) await AsyncStorage.multiSet(puts);
@@ -136,7 +137,7 @@ export async function init() {
       const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
       for (const [k, v] of all) {
         if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
-        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons' || k === 'todayLayout') (data as Record<string, unknown>)[k] = v ?? undefined;
+        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons' || k === 'todayLayout' || k === 'questions') (data as Record<string, unknown>)[k] = v ?? undefined;
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
       if (all.size && !all.has('schema')) data.schema = 1;
@@ -536,6 +537,21 @@ export const deleteAlarm = (id: number) =>
 
 /** The goals are kept here and written to the band now and at every sync from now on. */
 /** The habit journal (data/habits.ts): one habit on or off for a day, or the day marked as logged with none of them. */
+/** The question of the day on screen, answered, put off or switched off (data/questions.ts). */
+export function questionShown(q: Question, today: string) {
+  const s = state.data.questions ?? FRESH;
+  const next = shownQ(s, q, today);
+  if (next !== s) update((d) => ({ ...d, questions: next }));
+}
+export function answerQuestion(q: Question, today: string, habits: { day: string; ids: string[] } | null, off = false) {
+  update((d) => {
+    let out = d;
+    if (habits) out = habits.ids.length ? habits.ids.reduce((x, id) => toggleHabit(x, habits.day, id, true), out) : markLogged(out, habits.day);
+    return { ...out, questions: answeredQ(out.questions ?? FRESH, q, today, off) };
+  });
+}
+export const putOffQuestion = (q: Question, today: string) => update((d) => ({ ...d, questions: laterQ(d.questions ?? FRESH, q, today) }));
+
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));
 /** Deletes a wrong night or workout for good (model.ts removeEntry). */
 /**

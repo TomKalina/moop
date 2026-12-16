@@ -16,11 +16,12 @@ import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, setHabit } from '../state/store.ts';
+import { answerQuestion, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
 import { useClock, useToday } from './clock.ts';
+import { CAUSES, FRESH, questionOfDay } from '../data/questions.ts';
 import { C, S } from './theme.ts';
 
 const STRAIN_TEXT: Record<StrainLevel, string> = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' };
@@ -289,5 +290,63 @@ export function WeekStrip({ data, day, onChange }: { data: Data; day: string; on
         );
       })}
     </View>
+  );
+}
+
+/**
+ * The question of the day: at most one, only when the data looks off, and less often when left unanswered (data/questions.ts).
+ * After a bad morning the habits of the day before go into the journal; "feeling ill" goes into today's.
+ */
+export function QuestionCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const q = useMemo(() => (day === today ? questionOfDay(data, today, data.questions ?? FRESH) : null), [data, day, today]);
+  const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => { if (q) questionShown(q, today); }, [q, today]);
+  if (!q) return null;
+  const chip = (on: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pill : C.card2 });
+  const footer = (
+    <View style={[S.row, { marginTop: 10, flexWrap: 'wrap', gap: 4 }]}>
+      <Pressable accessibilityRole="button" hitSlop={6} onPress={() => putOffQuestion(q, today)} style={{ paddingVertical: 6, paddingHorizontal: 4 }}><Text style={S.dim}>{t('Not now')}</Text></Pressable>
+      <Text style={S.dim}>·</Text>
+      <Pressable accessibilityRole="button" hitSlop={6} onPress={() => answerQuestion(q, today, null, true)} style={{ paddingVertical: 6, paddingHorizontal: 4 }}><Text style={S.dim}>{t('Don\'t ask this')}</Text></Pressable>
+    </View>
+  );
+  return (
+    <Card style={{ borderColor: C.violet }}>
+      <Kicker>{t('Question of the day')}</Kicker>
+      {q.kind === 'causes' ? (
+        <>
+          <Text style={[S.text, { marginTop: 4 }]}>{[
+            q.hrvPct !== null ? t('Your HRV this morning is {n} % below usual.', { n: Math.abs(q.hrvPct) }) : null,
+            q.restingUp !== null ? t('Your resting heart rate is {n} above usual.', { n: q.restingUp }) : null,
+          ].filter(Boolean).join(' ')} {t('Which of these was there yesterday?')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {CAUSES.map((id) => {
+              const on = picked.includes(id);
+              const label = HABITS.find(([h]) => h === id)?.[1] ?? id;
+              return (
+                <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tick(); setPicked((p) => (on ? p.filter((x) => x !== id) : [...p, id])); }} style={chip(on)}>
+                  <Text style={{ color: on ? C.pillText : C.text, fontSize: 13, fontWeight: on ? '600' : '400' }}>{on ? `✓ ${t(label)}` : t(label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={[S.row, { marginTop: 10 }]}>
+            <Btn small primary style={{ flex: 1 }} label={picked.length ? t('Save') : t('None of them')} onPress={() => { success(); answerQuestion(q, today, { day: q.day, ids: picked }); }} />
+            <Btn small style={{ flex: 1 }} label={t('I don\'t know')} onPress={() => answerQuestion(q, today, null)} />
+          </View>
+          <Text style={[S.dim, { marginTop: 6 }]}>{t('It goes into the journal for that day; Trends then show what goes with your recovery.')}</Text>
+        </>
+      ) : (
+        <>
+          <Text style={[S.text, { marginTop: 4 }]}>{t('Your skin temperature is {t} °C above usual for the second day, and your resting heart rate {n} higher. Are you feeling ill?', { t: q.temp.toLocaleString(LOCALE), n: q.restingUp })}</Text>
+          <View style={[S.row, { marginTop: 10 }]}>
+            <Btn small primary style={{ flex: 1 }} label={t('Yes')} onPress={() => answerQuestion(q, today, { day: q.day, ids: ['sick'] })} />
+            <Btn small style={{ flex: 1 }} label={t('No')} onPress={() => answerQuestion(q, today, null)} />
+          </View>
+          <Text style={[S.dim, { marginTop: 6 }]}>{t('With a yes, Today advises rest instead of training. MOOP is not a medical device.')}</Text>
+        </>
+      )}
+      {footer}
+    </Card>
   );
 }

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { cardOrder, DEFAULT_LAYOUT, hiddenCards, moveCard, toggleCard, toggleTile, visibleCards } from './today.ts';
 
 test('by default every card but strain and sleep, the AI assistant and guided breathing', () => {
-  assert.deepEqual(visibleCards(undefined), ['effort', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal']);
+  assert.deepEqual(visibleCards(undefined), ['question', 'effort', 'activity', 'sleep', 'values', 'trends', 'workouts', 'journal']);
 });
 
 test('a layout saved before version 2 gets the strain card hidden once; switched on again it stays', () => {
@@ -21,9 +21,9 @@ test('a layout saved before version 2 gets the strain card hidden once; switched
 test('moving and hiding cards; a card a later version adds finds its place', () => {
   let l = moveCard(undefined, 'sleep', -1);
   l = moveCard(l, 'sleep', -1);
-  assert.deepEqual(cardOrder(l).slice(0, 4), ['effort', 'sleep', 'strain', 'activity']);
+  assert.deepEqual(cardOrder(l).slice(0, 5), ['question', 'effort', 'sleep', 'strain', 'activity']);
   l = toggleCard(l, 'strain', true);
-  assert.equal(moveCard(l, 'effort', -1), l, 'the first stays first');
+  assert.equal(moveCard(l, 'question', -1), l, 'the first stays first');
   l = toggleCard(l, 'trends', false);
   l = toggleCard(l, 'ai', true);
   assert.ok(!visibleCards(l).includes('trends'));
@@ -31,8 +31,9 @@ test('moving and hiding cards; a card a later version adds finds its place', () 
   // an old layout without the journal and with a card that no longer exists
   const old = { ...DEFAULT_LAYOUT, order: ['sleep', 'gone', 'effort'] };
   const o = cardOrder(old);
-  assert.equal(o.length, 10);
-  assert.equal(o[0], 'sleep');
+  assert.equal(o.length, 11);
+  assert.equal(o[0], 'question', 'a new card with nothing before it by default goes first');
+  assert.equal(o[1], 'sleep');
   assert.equal(o.indexOf('strain'), o.indexOf('effort') + 1, 'strain right after effort, as by default');
   assert.equal(o.indexOf('values'), o.indexOf('sleep') + 1, 'values right after sleep, as by default');
   assert.deepEqual(toggleTile(toggleTile(undefined, 'spo2', false), 'hr', false).hiddenTiles, ['spo2', 'hr']);

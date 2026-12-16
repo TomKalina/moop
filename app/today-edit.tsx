@@ -9,7 +9,7 @@ import { Btn, Card, Screen, Toggle } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 const NAME: Record<TodayCard, string> = {
-  effort: 'Was it a workout?', strain: 'Strain and sleep', activity: 'Activity', sleep: 'Sleep', values: 'Values',
+  question: 'Question of the day', effort: 'Was it a workout?', strain: 'Strain and sleep', activity: 'Activity', sleep: 'Sleep', values: 'Values',
   trends: 'Trends', workouts: 'Workouts', journal: 'Journal', ai: 'AI assistant', relax: 'Calm down',
 };
 const TILE: Record<(typeof TODAY_TILES)[number], string> = {
