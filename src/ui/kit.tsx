@@ -279,14 +279,17 @@ export function ago(ms: number | undefined): string {
   return dateTime(ms);
 }
 
-/** Re-renders every `ms` while mounted (timers of a measurement or a workout). */
-export function useTick(ms: number, on = true) {
-  const [, set] = useState(0);
+/** The time now, renewed every `ms` while `on` (timers of a measurement or a workout). Compute from the returned value: a
+ * value worked out from Date.now() in the component itself is kept by the React Compiler and stops counting. */
+export function useNow(ms: number, on = true) {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!on) return;
-    const timer = setInterval(() => set((n) => n + 1), ms);
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(timer);
   }, [ms, on]);
+  return now;
 }
 
 const SPORT = SPORT_NAMES;

@@ -25,7 +25,8 @@ import { updateWidget } from '../widget';
 import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
-export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean };
+/** `live`: the heart rate the band streams while it measures (standard heart rate service), before the result comes. */
+export type Measure = { kind: SpotKind; startedAt: number; value?: number; value2?: number; failed?: boolean; live?: number };
 export type TrainingNow = { type: number; state: 'running' | 'paused'; startedAt: number; pausedMs: number; pausedAt?: number; hr: number[]; startSteps: number };
 
 export type State = {
@@ -194,7 +195,8 @@ function onEvents(events: BandEvent[]) {
     } else if (e.type === 'findStopped') set({ finding: false });
     else if (e.type === 'realtimeHr') {
       const t = state.training;
-      set({ liveHr: e.bpm, ...(t?.state === 'running' ? { training: { ...t, hr: [...t.hr, e.bpm] } } : {}) });
+      const m = state.measure;
+      set({ liveHr: e.bpm, ...(t?.state === 'running' ? { training: { ...t, hr: [...t.hr, e.bpm] } } : {}), ...(m?.kind === 'hr' && !m.value ? { measure: { ...m, live: e.bpm } } : {}) });
     } else if (e.type === 'shutter') set({ shutter: state.shutter + 1 });
     else if (e.type === 'goalReached') {
       if (AppState.currentState === 'active') success();

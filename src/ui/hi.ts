@@ -838,4 +838,11 @@ export const hi: Record<string, string> = {
   "Everything MOOP keeps; a long text goes as a file": "MOOP जो कुछ रखता है; लंबा टेक्स्ट फ़ाइल के रूप में जाता है",
   "This browser cannot share, so the text is copied: paste it into ChatGPT, Claude or where you want.": "यह ब्राउज़र शेयर नहीं कर सकता, इसलिए टेक्स्ट कॉपी हो गया है: इसे ChatGPT, Claude या जहाँ चाहें पेस्ट करें।",
   "Sharing failed.": "शेयर नहीं हो सका।",
+  "Measure again": "फिर से मापें",
+  "Measured": "मापा गया",
+  "almost there": "बस होने वाला है",
+  "the same as your resting heart rate ({r})": "आपकी आराम हृदय गति ({r}) जितनी",
+  "{n} above your resting heart rate ({r})": "आपकी आराम हृदय गति ({r}) से {n} ज़्यादा",
+  "{n} below your resting heart rate ({r})": "आपकी आराम हृदय गति ({r}) से {n} कम",
+  "usually about {n} s": "आमतौर पर लगभग {n} s",
 };

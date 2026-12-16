@@ -8,7 +8,7 @@ import { stats } from '@/src/data/scores';
 import { t } from '@/src/ui/i18n';
 import { sportsFirst } from '@/src/data/model';
 import { bandKind } from '@/src/data/sportNames';
-import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, sportIconName, startable, useOwnSports, useSportIcons, useTick } from '@/src/ui/kit';
+import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, sportIconName, startable, useOwnSports, useSportIcons, useNow } from '@/src/ui/kit';
 import { S } from '@/src/ui/theme';
 
 const DEFAULT_TYPES = [0, 1, 2, 8, 12, 13, 18, 65];
@@ -17,8 +17,8 @@ function Live() {
   const tr = useApp((s) => s.training)!;
   const liveHr = useApp((s) => s.liveHr);
   const steps = useApp((s) => s.data.live?.steps ?? 0);
-  useTick(1000, tr.state === 'running');
-  const elapsed = ((tr.pausedAt ?? Date.now()) - tr.startedAt - tr.pausedMs) / 1000;
+  const now = useNow(1000, tr.state === 'running');
+  const elapsed = ((tr.pausedAt ?? now) - tr.startedAt - tr.pausedMs) / 1000;
   return (
     <Card>
       <Text style={S.h2}>{sport(tr.type)}{tr.state === 'paused' ? ` · ${t('paused')}` : ''}</Text>

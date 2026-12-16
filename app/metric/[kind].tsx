@@ -11,7 +11,7 @@ import { TimingBox } from '@/src/ui/measuring';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
 import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useTick, stepDay } from '@/src/ui/kit';
+import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useNow, stepDay } from '@/src/ui/kit';
 import { C, S } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
@@ -24,20 +24,56 @@ const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?
   temp: { title: 'Skin temperature', unit: '°C', spot: 'temp', about: 'Skin temperature at the wrist, measured at night. It is lower than body temperature and changes with the surroundings, so the difference from your usual value says more than the number itself.' },
 };
 
-function MeasureBox({ kind, unit }: { kind: SpotKind; unit: string }) {
+/** About how long the band takes, for the progress bar; it ends by itself when the result comes. */
+const TAKES: Record<SpotKind, number> = { hr: 30, hrv: 60, spo2: 45, stress: 60, temp: 60, bp: 60 };
+
+function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; resting?: number | null }) {
   const m = useApp((s) => s.measure);
   const conn = useApp((s) => s.conn);
   const mine = m?.kind === kind ? m : null;
-  useTick(1000, !!mine && !mine.value && !mine.failed);
-  const seconds = mine ? Math.round((Date.now() - mine.startedAt) / 1000) : 0;
-  const timedOut = !!mine && !mine.value && seconds > 90;
+  const running = !!mine && !mine.value && !mine.failed;
+  const now = useNow(250, running);
+  const seconds = mine ? Math.max(0, Math.floor((now - mine.startedAt) / 1000)) : 0;
+  const timedOut = running && seconds > 90;
   if (!mine) return <Btn primary label={t('Measure now')} disabled={conn !== 'on' || !!m} onPress={() => void measure(kind)} />;
+  const again = () => void stopMeasure().then(() => measure(kind));
+  if (mine.value) {
+    const diff = kind === 'hr' && resting ? mine.value - resting : null;
+    return (
+      <View style={{ alignItems: 'center', paddingVertical: 8, gap: 6 }} accessibilityLiveRegion="polite">
+        <Text style={S.dim}>{t('Measured')}</Text>
+        <Text style={[S.big, { fontSize: 52, fontWeight: '200' }]}>{mine.value}{mine.value2 ? `/${mine.value2}` : ''} <Text style={S.unit}>{unit}</Text></Text>
+        {diff !== null ? <Text style={S.dim}>{diff === 0 ? t('the same as your resting heart rate ({r})', { r: resting! }) : t(diff > 0 ? '{n} above your resting heart rate ({r})' : '{n} below your resting heart rate ({r})', { n: Math.abs(diff), r: resting! })}</Text> : null}
+        <View style={[S.row, { marginTop: 8, alignSelf: 'stretch' }]}>
+          <Btn style={{ flex: 1 }} label={t('Done')} onPress={() => void stopMeasure()} />
+          <Btn primary style={{ flex: 1 }} label={t('Measure again')} disabled={conn !== 'on'} onPress={again} />
+        </View>
+      </View>
+    );
+  }
+  if (mine.failed || timedOut) {
+    return (
+      <View style={{ alignItems: 'center', paddingVertical: 8, gap: 8 }} accessibilityLiveRegion="polite">
+        <Text style={[S.text, { textAlign: 'center' }]}>{t('The measurement failed. Keep the band on your wrist and your hand still.')}</Text>
+        <View style={[S.row, { alignSelf: 'stretch' }]}>
+          <Btn style={{ flex: 1 }} label={t('Done')} onPress={() => void stopMeasure()} />
+          <Btn primary style={{ flex: 1 }} label={t('Try again')} disabled={conn !== 'on'} onPress={again} />
+        </View>
+      </View>
+    );
+  }
+  // while measuring: the live heart rate when the band streams it, else the seconds; a bar of the usual length under it
+  const share = Math.min(1, seconds / TAKES[kind]);
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 12, gap: 8 }} accessibilityLiveRegion="polite">
-      {mine.value ? <Text style={[S.big, { fontSize: 44 }]}>{mine.value}{mine.value2 ? `/${mine.value2}` : ''} <Text style={S.unit}>{unit}</Text></Text>
-        : mine.failed || timedOut ? <Text style={S.text}>{t('The measurement failed. Keep the band on your wrist and your hand still.')}</Text>
-        : <><Text style={[S.big, { fontSize: 44 }]}>{seconds} s</Text><Text style={S.dim}>{t('Measuring. Keep your hand still.')}</Text></>}
-      <Btn label={mine.value || mine.failed || timedOut ? t('Done') : t('Cancel')} onPress={() => void stopMeasure()} />
+    <View style={{ alignItems: 'center', paddingVertical: 8, gap: 6 }}>
+      <Text style={S.dim}>{t('Measuring. Keep your hand still.')}</Text>
+      {mine.live ? <Text style={[S.big, { fontSize: 52, fontWeight: '200', color: C.hr }]}>{mine.live} <Text style={S.unit}>bpm</Text></Text>
+        : <Text style={[S.big, { fontSize: 52, fontWeight: '200' }]}>{seconds} <Text style={S.unit}>s</Text></Text>}
+      <View style={{ alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: C.track, overflow: 'hidden', marginTop: 4 }}>
+        <View style={{ height: 6, width: `${share * 100}%`, borderRadius: 3, backgroundColor: kind === 'hr' ? C.hr : C.teal }} />
+      </View>
+      <Text style={S.dim}>{mine.live ? `${seconds} s · ` : ''}{share < 1 ? t('usually about {n} s', { n: TAKES[kind] }) : t('almost there')}</Text>
+      <Btn style={{ marginTop: 6, alignSelf: 'stretch' }} label={t('Cancel')} onPress={() => void stopMeasure()} />
     </View>
   );
 }
@@ -104,7 +140,7 @@ export default function Metric() {
       {meta.spot ? (
         <Card>
           <Text style={S.h2}>{t('Single measurement')}</Text>
-          <MeasureBox kind={meta.spot} unit={meta.unit} />
+          <MeasureBox kind={meta.spot} unit={meta.unit} resting={sum.restingHr} />
           {spots.map((s) => <View key={s.at} style={[S.between, { paddingVertical: 4 }]}><Text style={S.dim}>{dateTime(s.at)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{s.value} {meta.unit}</Text></View>)}
         </Card>
       ) : null}

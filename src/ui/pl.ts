@@ -838,4 +838,11 @@ export const pl: Record<string, string> = {
   "Everything MOOP keeps; a long text goes as a file": "Wszystko, co MOOP przechowuje; długi tekst idzie jako plik",
   "This browser cannot share, so the text is copied: paste it into ChatGPT, Claude or where you want.": "Ta przeglądarka nie umie udostępniać, więc tekst jest skopiowany: wklej go do ChatGPT, Claude lub gdzie chcesz.",
   "Sharing failed.": "Udostępnianie nie powiodło się.",
+  "Measure again": "Zmierz ponownie",
+  "Measured": "Zmierzono",
+  "almost there": "zaraz koniec",
+  "the same as your resting heart rate ({r})": "tyle co tętno spoczynkowe ({r})",
+  "{n} above your resting heart rate ({r})": "o {n} więcej niż tętno spoczynkowe ({r})",
+  "{n} below your resting heart rate ({r})": "o {n} mniej niż tętno spoczynkowe ({r})",
+  "usually about {n} s": "zwykle około {n} s",
 };
