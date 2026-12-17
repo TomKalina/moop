@@ -7,9 +7,10 @@ import { hrZones, stats } from '@/src/data/scores';
 import { Line, Shares } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, ConfirmDelete, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function Workout() {
+  const { C, S } = useTheme();
   const p = useLocalSearchParams<{ start?: string }>();
   const w = useApp((s) => s.data.workouts.find((x) => String(x.start) === p.start));
   const age = useApp((s) => new Date().getFullYear() - s.data.profile.birthYear);

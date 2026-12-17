@@ -22,9 +22,10 @@ import { Icon } from '@/src/ui/icons';
 import { Btn, Card, Item, num, Screen, Seg, sport, Step, Toggle } from '@/src/ui/kit';
 import { Markdown } from '@/src/ui/markdown';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 function Field({ label, value, onChange, secret, hint }: { label: string; value: string; onChange: (v: string) => void; secret?: boolean; hint?: string }) {
+  const { C, S } = useTheme();
   return (
     <View style={{ marginVertical: 6 }}>
       <Text style={[S.dim, { marginBottom: 4 }]}>{label}</Text>
@@ -54,6 +55,7 @@ const MODELS = [
 
 /** The guided setup: account, key, a check of the key that sends no data, the model; another provider under "Advanced". */
 function Setup({ cfg, setCfg, done, saveLabel, compact }: { cfg: AiSettings; setCfg: (c: AiSettings) => void; done: () => void; saveLabel?: string; compact?: boolean }) {
+  const { C, S } = useTheme();
   const [advanced, setAdvanced] = useState(!isOpenRouter(cfg.baseUrl));
   const [check, setCheck] = useState<'idle' | 'busy' | 'ok' | { error: string }>('idle');
   const [customModel, setCustomModel] = useState(!MODELS.some((m) => m.id === cfg.model));
@@ -101,21 +103,18 @@ function Setup({ cfg, setCfg, done, saveLabel, compact }: { cfg: AiSettings; set
 
 /** Three dots that take turns, while the model writes. */
 function Typing() {
+  const { C, S } = useTheme();
   const [n, setN] = useState(0);
   useEffect(() => { const timer = setInterval(() => setN((x) => x + 1), 350); return () => clearInterval(timer); }, []);
   return (
-    <View style={[bubble.ai, { flexDirection: 'row', gap: 5, paddingVertical: 14 }]} accessibilityLabel={t('Waiting for the answer…')}>
+    <View style={[S.answer, { flexDirection: 'row', gap: 5, paddingVertical: 14 }]} accessibilityLabel={t('Waiting for the answer…')}>
       {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dim, opacity: n % 3 === i ? 1 : 0.35 }} />)}
     </View>
   );
 }
 
-const bubble = {
-  get me() { return { alignSelf: 'flex-end' as const, maxWidth: '82%' as const, backgroundColor: C.primary, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 15 }; },
-  get ai() { return { alignSelf: 'flex-start' as const, maxWidth: '92%' as const, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16 }; },
-};
-
 function Chip({ label, onPress, strong, disabled }: { label: string; onPress: () => void; strong?: boolean; disabled?: boolean }) {
+  const { C } = useTheme();
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{ borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderColor: strong ? C.primary : C.line, backgroundColor: strong ? C.primary : C.card2 }, (pressed || disabled) && { opacity: 0.6 }]}>
@@ -128,6 +127,7 @@ const STYLES: { value: AiAbout['style']; label: string }[] = [{ value: 'short', 
 
 /** "About me": a goal, health and limits, the routine, how to advise. Sent with every question; kept on this device. */
 function AboutMe({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) => void }) {
+  const { C, S } = useTheme();
   const [draft, setDraft] = useState(about);
   const [saved, setSaved] = useState(false);
   const edit = (patch: Partial<AiAbout>) => { setDraft({ ...draft, ...patch }); setSaved(false); };
@@ -170,6 +170,7 @@ function proposalText(a: AiAction): string {
 
 /** A change the assistant proposes: nothing happens until the owner taps "Do it". */
 function Proposal({ action, answer, onAnswer, onForget }: { action: AiAction; answer: string | null; onAnswer: (yes: boolean) => void; onForget: () => void }) {
+  const { C, S } = useTheme();
   if (action.kind === 'remember') {
     return (
       <View style={[S.banner, { borderColor: C.line, backgroundColor: C.card2, marginTop: 8 }]}>
@@ -196,6 +197,7 @@ function Proposal({ action, answer, onAnswer, onForget }: { action: AiAction; an
  * wrote. Sent with every question; kept on this phone; each can go.
  */
 function Memory({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) => void }) {
+  const { C, S } = useTheme();
   const [text, setText] = useState('');
   const notes = about.notes ?? [];
   const save = (next: string[]) => { const a = { ...about, notes: next }; setAbout(a); void saveAbout(a); };
@@ -230,6 +232,7 @@ const LARGE = 100_000;
 
 /** What the assistant gets: the parts, how many days, the band's own readings, or everything; with the size it makes. */
 function ShareCard({ share, setShare, size }: { share: AiShare; setShare: (s: AiShare) => void; size: number }) {
+  const { C, S } = useTheme();
   const set = (patch: Partial<AiShare>) => setShare({ ...share, ...patch });
   const all = JSON.stringify(share) === JSON.stringify(ALL_SHARE);
   return (
@@ -261,6 +264,7 @@ function Settings({ cfg, setCfg, summary, about, setAbout, share, setShare, open
   cfg: AiSettings; setCfg: (c: AiSettings) => void; summary: string; about: AiAbout; setAbout: (a: AiAbout) => void; share: AiShare; setShare: (s: AiShare) => void;
   open: boolean; close: () => void; cleared: () => void; removed: () => void;
 }) {
+  const { C, S } = useTheme();
   const [showSent, setShowSent] = useState(false);
   return (
     <Modal visible={open} animationType="slide" transparent onRequestClose={close}>
@@ -286,6 +290,7 @@ function Settings({ cfg, setCfg, summary, about, setAbout, share, setShare, open
 }
 
 export default function Ai() {
+  const { C, S } = useTheme();
   const data = useData();
   const [cfg, setCfg] = useState<AiSettings | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -411,7 +416,7 @@ export default function Ai() {
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled">
           {messages.length === 0 ? (
             <>
-              <View style={bubble.ai}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{share.days === 14 ? t('I have your data of the last 14 days. What would you like to look at?') : share.days > 0 ? t('I have your data of the last {n} days. What would you like to look at?', { n: share.days }) : t('I have all your data. What would you like to look at?')}</Text></View>
+              <View style={S.answer}><Text style={[S.kicker, { color: C.teal, marginBottom: 4 }]}>{t('AI assistant')}</Text><Text style={S.text}>{share.days === 14 ? t('I have your data of the last 14 days. What would you like to look at?') : share.days > 0 ? t('I have your data of the last {n} days. What would you like to look at?', { n: share.days }) : t('I have all your data. What would you like to look at?')}</Text></View>
               {!about.goal && !about.health && !about.routine ? (
                 <Pressable onPress={() => setSettings(true)} accessibilityRole="button" style={[S.banner, { borderColor: C.line, backgroundColor: C.card2 }]}>
                   <Text style={S.text}>{t('Tell me about yourself')} ›</Text>
@@ -429,14 +434,14 @@ export default function Ai() {
               </View>
             </>
           ) : messages.map((m, i) => (
-            m.role === 'user' ? <View key={i} style={bubble.me}><Text style={{ color: C.onPrimary, fontSize: 16, lineHeight: 23 }} selectable>{m.text}</Text></View>
+            m.role === 'user' ? <View key={i} style={S.question}><Text style={{ color: C.onPrimary, fontSize: 16, lineHeight: 23 }} selectable>{m.text}</Text></View>
             : m.error ? (
               <View key={i} style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg, alignSelf: 'stretch' }]}>
                 <Text style={S.text}>{m.error}</Text>
                 {i === messages.length - 1 ? <View style={[S.row, { marginTop: 8 }]}><Btn small style={{ flex: 1 }} label={t('Try again')} disabled={busy} onPress={retry} /><Btn small style={{ flex: 1 }} label={t('Change the model')} onPress={() => setSettings(true)} /></View> : null}
               </View>
             ) : (
-              <View key={i} style={bubble.ai}>
+              <View key={i} style={S.answer}>
                 <View style={[S.row, { marginBottom: 10 }]}>
                   <Icon name="ai" size={20} color={C.pillText} />
                   <Text style={[S.text, { fontWeight: '600', color: C.pillText }]}>{t('AI assistant')}</Text>

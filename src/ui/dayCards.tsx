@@ -22,12 +22,13 @@ import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
 import { useClock, useToday } from './clock.ts';
 import { CAUSES, FRESH, questionOfDay } from '../data/questions.ts';
-import { C, S } from './theme.ts';
+import { useTheme } from './theme.ts';
 
 const STRAIN_TEXT: Record<StrainLevel, string> = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' };
 
 /** Strain 0–100 as a bar, and how long to sleep tonight with the reasons. Only for today: the need is about the coming night. */
 export function StrainCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const { C, S } = useTheme();
   const strain = strainOf(data, day);
   if (!strain) return null;
   const need = day === today ? sleepNeed(data, day) : null;
@@ -67,6 +68,7 @@ const ASK_DAYS = 7;
  * workouts suggest one, else "What was it?". The answer makes it a workout; "not a workout" keeps it from being asked again.
  */
 export function EffortCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const { S } = useTheme();
   const efforts = useMemo(() => (day < addDays(today, -ASK_DAYS) ? [] : findEfforts(data, day, Date.now())), [data, day, today]);
   const [picking, setPicking] = useState(false);
   const e: Effort | undefined = efforts[efforts.length - 1];
@@ -105,13 +107,14 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
 const JOURNAL_FIRST = 6;
 
 export function JournalCard({ data, day }: { data: Data; day: string }) {
+  const { C, S, design } = useTheme();
   const entry = data.tags[day];
   const on = new Set(entry?.tags ?? []);
   const [all, setAll] = useState(false);
   // small chips: the first six and whatever is ticked, the rest behind "+ more"
   const shown = all ? HABITS : HABITS.filter(([id], i) => i < JOURNAL_FIRST || on.has(id));
   const more = HABITS.length - shown.length;
-  const chip = (active: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 999, backgroundColor: active ? C.pill : C.card2 });
+  const chip = (active: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: design === 'performance' ? 8 : 999, backgroundColor: active ? C.pill : C.card2 });
   return (
     <Card>
       <View style={S.between}>
@@ -142,6 +145,7 @@ export function JournalCard({ data, day }: { data: Data; day: string }) {
 
 /** Invites to the AI assistant: a one-tap report once a key is set, else what it does and how to start. */
 export function AiCard() {
+  const { S } = useTheme();
   const focused = useIsFocused();
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => { if (focused) void loadAi().then((s) => setReady(!!s.apiKey)).catch(() => setReady(false)); }, [focused]);
@@ -179,6 +183,7 @@ export const supportUrl = () => `https://moop.kaln.cz/${LANG === 'cs' || LANG ==
  * hides it for two months. It leads to the web page, not to a payment: Google Play allows no other way of paying in the app.
  */
 export function SupportCard({ data, demo }: { data: Data; demo: boolean }) {
+  const { S } = useTheme();
   const [hiddenUntil, setHiddenUntil] = useState<number | null>(null);
   const now = useClock('hour');
   useEffect(() => { void AsyncStorage.getItem(SUPPORT_KEY).then((v) => setHiddenUntil(Number(v) || 0)).catch(() => setHiddenUntil(0)); }, []);
@@ -211,6 +216,7 @@ const FIRMWARE_KEY = 'moop-firmware-hidden';
  * that version once the owner says so; the next version shows again.
  */
 export function FirmwareCard({ data }: { data: Data }) {
+  const { C, S } = useTheme();
   const newer = firmwareUpdate(data.band.firmware);
   const [hidden, setHidden] = useState<string | null | undefined>(undefined);
   useEffect(() => { void AsyncStorage.getItem(FIRMWARE_KEY).then(setHidden).catch(() => setHidden(null)); }, []);
@@ -227,6 +233,7 @@ export function FirmwareCard({ data }: { data: Data }) {
 }
 
 export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
+  const { C, S } = useTheme();
   const [state, setState] = useState<{ wanted: boolean; hiddenUntil: number } | null>(null);
   useEffect(() => {
     void Promise.all([backgroundWanted(), AsyncStorage.getItem(BATTERY_KEY)]).then(([wanted, v]) => setState({ wanted, hiddenUntil: Number(v) || 0 })).catch(() => {});
@@ -250,6 +257,7 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
 
 /** The way to guided breathing (app/relax.tsx). */
 export function RelaxCard() {
+  const { S } = useTheme();
   return (
     <Card onPress={() => router.push('/relax')} label={t('Calm down')}>
       <Kicker chevron>{t('Calm down')}</Kicker>
@@ -260,32 +268,36 @@ export function RelaxCard() {
 
 /** Today's header strip: seven days, each with its recovery as a small ring in the colour of its band; a tap opens that day. */
 export function WeekStrip({ data, day, onChange }: { data: Data; day: string; onChange: (d: string) => void }) {
+  const { C, S, design } = useTheme();
   const today = useToday();
   const week = useMemo(() => weekOf(day, today), [day, today]);
   const recs = useMemo(() => week.map((k) => recoveryOf(data, k)?.score ?? null), [data, week]);
-  const r = 15;
+  const r = 16;
+  const active = design === 'performance' ? C.primary : C.text;
+  const activeText = design === 'performance' ? C.onPrimary : C.bg;
   const around = 2 * Math.PI * r;
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
       {week.map((k, i) => {
         const on = k === day;
         const rec = recs[i];
+        const color = on ? activeText : C.text;
         const date = new Date(`${k}T12:00:00`);
         const name = date.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
         return (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={rec === null ? name : `${name}: ${t('Recovery')} ${rec} %`}
             onPress={() => { if (!on) { tick(); onChange(k); } }}
-            style={({ pressed }) => ({ flex: 1, maxWidth: 56, alignItems: 'center', gap: 3, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.text : 'transparent', opacity: pressed ? 0.6 : 1 })}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, color: on ? C.bg : C.faint, fontWeight: on ? '700' : '400' }}>{date.toLocaleDateString(LOCALE, { weekday: 'short' })}</Text>
+            style={({ pressed }) => ({ flex: 1, maxWidth: 56, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: design === 'performance' ? 9 : 22, backgroundColor: on ? active : 'transparent', opacity: pressed ? 0.6 : 1 })}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[S.dim, { fontSize: 13, color: on ? activeText : C.dim, fontWeight: on ? '700' : '400' }]}>{date.toLocaleDateString(LOCALE, { weekday: 'short' })}</Text>
             <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={36} height={36} style={{ position: 'absolute' }}>
-                <Circle cx={18} cy={18} r={r} stroke={on ? C.dim : C.track} strokeWidth={3} fill="none" />
-                {rec !== null ? <Circle cx={18} cy={18} r={r} stroke={on ? C.bg : C[recoveryTone(rec)]} strokeWidth={3} fill="none" strokeLinecap="round"
+                <Circle cx={18} cy={18} r={r} stroke={on ? activeText : C.track} strokeWidth={2} opacity={on ? 0.3 : 1} fill="none" />
+                {rec !== null ? <Circle cx={18} cy={18} r={r} stroke={on ? activeText : C[recoveryTone(rec)]} strokeWidth={2} fill="none" strokeLinecap="round"
                   strokeDasharray={`${(around * Math.max(2, rec)) / 100} ${around}`} transform="rotate(-90 18 18)" /> : null}
               </Svg>
-              <Text style={{ fontSize: 12, fontWeight: '500', color: on ? C.bg : C.text }}>{date.getDate()}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[S.number, { fontSize: 17, fontWeight: '600', color }]}>{date.getDate()}</Text>
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 11, color: on ? C.bg : C.dim }}>{rec === null ? '·' : `${rec}%`}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 11, color: on ? activeText : C.dim }}>{rec === null ? '·' : `${rec}%`}</Text>
           </Pressable>
         );
       })}
@@ -298,11 +310,12 @@ export function WeekStrip({ data, day, onChange }: { data: Data; day: string; on
  * After a bad morning the habits of the day before go into the journal; "feeling ill" goes into today's.
  */
 export function QuestionCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const { C, S, design } = useTheme();
   const q = useMemo(() => (day === today ? questionOfDay(data, today, data.questions ?? FRESH) : null), [data, day, today]);
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => { if (q) questionShown(q, today); }, [q, today]);
   if (!q) return null;
-  const chip = (on: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 999, backgroundColor: on ? C.pill : C.card2 });
+  const chip = (on: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: design === 'performance' ? 8 : 999, backgroundColor: on ? C.pill : C.card2 });
   const footer = (
     <View style={[S.row, { marginTop: 10, flexWrap: 'wrap', gap: 4 }]}>
       <Pressable accessibilityRole="button" hitSlop={6} onPress={() => putOffQuestion(q, today)} style={{ paddingVertical: 6, paddingHorizontal: 4 }}><Text style={S.dim}>{t('Not now')}</Text></Pressable>

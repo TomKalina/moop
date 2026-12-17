@@ -4,10 +4,11 @@ import { Platform, Text, View } from 'react-native';
 import { bandLog } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Screen } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 import { shareText } from './probe';
 
 export default function Log() {
+  const { C, S } = useTheme();
   const [text, setText] = useState(bandLog);
   return (
     <Screen title={t('Communication log')} back>

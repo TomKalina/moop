@@ -10,12 +10,13 @@ import { useApp, vibe } from '@/src/state/store';
 import { tick } from '@/src/ui/haptics';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Screen, Seg } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const MINUTES = [5, 10, 15];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default function Happy() {
+  const { C, S } = useTheme();
   const conn = useApp((s) => s.conn);
   const demo = useApp((s) => s.demo);
   const ownLevel = useApp((s) => s.data.band.vibration);

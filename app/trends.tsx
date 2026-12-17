@@ -9,17 +9,17 @@ import { Bars, Line, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, Kicker, Screen, Seg } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 // amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
 // `better`: which way is good ('up', 'down'), or none where the direction says nothing by itself (skin temperature)
-const META: Record<TrendMetric, { title: string; unit: string; color: () => string; decimals: number; lowerIsBetter?: boolean; line?: boolean; better?: 'up' | 'down' }> = {
-  sleep: { title: 'Sleep', unit: 'h', color: () => C.deep, decimals: 1, better: 'up' },
-  sleepScore: { title: 'Sleep score', unit: '', color: () => C.violet, decimals: 0, better: 'up' },
-  resting: { title: 'Resting heart rate', unit: 'bpm', color: () => C.hr, decimals: 0, lowerIsBetter: true, line: true, better: 'down' },
-  hrv: { title: 'HRV', unit: 'ms', color: () => C.hrv, decimals: 0, line: true, better: 'up' },
-  steps: { title: 'Steps', unit: '', color: () => C.steps, decimals: 0, better: 'up' },
-  temp: { title: 'Skin temperature', unit: '°C', color: () => C.temp, decimals: 1, line: true },
+const META: Record<TrendMetric, { title: string; unit: string; color: 'deep' | 'violet' | 'hr' | 'hrv' | 'steps' | 'temp'; decimals: number; lowerIsBetter?: boolean; line?: boolean; better?: 'up' | 'down' }> = {
+  sleep: { title: 'Sleep', unit: 'h', color: 'deep', decimals: 1, better: 'up' },
+  sleepScore: { title: 'Sleep score', unit: '', color: 'violet', decimals: 0, better: 'up' },
+  resting: { title: 'Resting heart rate', unit: 'bpm', color: 'hr', decimals: 0, lowerIsBetter: true, line: true, better: 'down' },
+  hrv: { title: 'HRV', unit: 'ms', color: 'hrv', decimals: 0, line: true, better: 'up' },
+  steps: { title: 'Steps', unit: '', color: 'steps', decimals: 0, better: 'up' },
+  temp: { title: 'Skin temperature', unit: '°C', color: 'temp', decimals: 1, line: true },
 };
 const PERIODS = [7, 30, 90] as const;
 
@@ -39,6 +39,7 @@ const signedNum = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** How the journal's habits went with the next night's sleep score and the next morning's recovery. */
 function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; today: string }) {
+  const { S } = useTheme();
   const effects = habitEffects(data, today);
   const logged = Object.keys(data.tags).length;
   return (
@@ -59,6 +60,7 @@ function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; tod
 
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
+  const { C, S } = useTheme();
   const data = useData();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const end = useToday();
@@ -91,10 +93,10 @@ export default function Trends() {
             ) : null}
             {have < days ? <Text style={S.dim}>{t('{n} of {days} days have data so far', { n: have, days })}</Text> : null}
             {meta.line
-              ? <Line values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} decimals={meta.decimals} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />
+              ? <Line values={s.map((x) => x.value ?? 0)} color={C[meta.color]} height={70} axis={false} decimals={meta.decimals} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />
               : days === 7
-              ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={meta.color()} unit={meta.unit} label={t(meta.title)} />
-              : <Bars values={s.map((x) => x.value ?? 0)} color={meta.color()} height={70} axis={false} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />}
+              ? <WeekBars items={s.map((x) => ({ key: x.key, value: x.value ?? 0 }))} color={C[meta.color]} unit={meta.unit} label={t(meta.title)} />
+              : <Bars values={s.map((x) => x.value ?? 0)} color={C[meta.color]} height={70} axis={false} unit={meta.unit} slots={(i) => shortDate(s[i].key)} label={t(meta.title)} />}
           </Card>
         );
       })}

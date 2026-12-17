@@ -1,19 +1,21 @@
 // One value in detail: the day's chart and numbers, a week, a measurement now, the single measurements, the all-day setting.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { measure, stopMeasure, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
 import { addDays } from '@/src/data/model';
+import { series } from '@/src/data/trends';
+import { Icon } from '@/src/ui/icons';
 import { TimingBox } from '@/src/ui/measuring';
 import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
-import { Bars, Line, Shares, WeekBars } from '@/src/ui/charts';
+import { Bars, Line, Shares, slotTime, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useNow, stepDay } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
 const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?: TimingKind; min?: number; max?: number; about: string }> = {
@@ -29,6 +31,7 @@ const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?
 const TAKES: Record<SpotKind, number> = { hr: 30, hrv: 60, spo2: 45, stress: 60, temp: 60, bp: 60 };
 
 function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; resting?: number | null }) {
+  const { C, S } = useTheme();
   const m = useApp((s) => s.measure);
   const conn = useApp((s) => s.conn);
   const mine = m?.kind === kind ? m : null;
@@ -82,7 +85,82 @@ function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; res
 /** The metrics that have a trend of their own, and its name. */
 const TREND_OF: Partial<Record<Kind, string>> = { hr: 'Resting heart rate trend', hrv: 'HRV trend', temp: 'Skin temperature trend' };
 
+function HeartSummary({ values, readings, resting, baseline, estimated }: {
+  values: number[];
+  readings: NonNullable<ReturnType<typeof stats>>;
+  resting: number | null;
+  baseline: ReturnType<typeof stats>;
+  estimated: boolean;
+}) {
+  const { C, S, design } = useTheme();
+  const performance = design === 'performance';
+  const wellness = design === 'wellness';
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 375 || fontScale > 1.15;
+  const time = slotTime(values.lastIndexOf(readings.last), values.length);
+  const latest = t('Latest {v}', { v: time });
+  const diff = resting && baseline && baseline.count >= 3 ? resting - baseline.avg : null;
+  const comparison = diff !== null && baseline ? (
+    <View style={[S.between, { flexWrap: 'wrap' }]}>
+      <View style={{ flexGrow: 1, flexBasis: 185, gap: 5 }}>
+        <Text style={S.text}>{t('Resting heart rate')}</Text>
+        <Text style={S.dim}>{t('average of {n} earlier days', { n: baseline.count })} · {baseline.avg} bpm</Text>
+      </View>
+      <Text style={[S.text, S.number, { fontSize: performance ? 26 : 20 }]}>{signed(diff)} bpm</Text>
+    </View>
+  ) : null;
+  const metrics = [
+    [t('Lowest'), readings.min],
+    [t('Highest'), readings.max],
+    [t('Resting heart rate'), resting ?? '–'],
+  ] as const;
+  return (
+    <>
+      <View style={wellness ? [S.card, { backgroundColor: C.heartBg, gap: 12 }] : { paddingHorizontal: 6, paddingVertical: 16 }}>
+        {performance && time ? <Text style={S.kicker}>{latest}</Text> : null}
+        <View style={S.between}>
+          <View style={{ flex: 1 }}>
+            <Text style={[S.big, wellness && S.display, { color: performance ? C.hr : C.text, fontSize: compact ? 44 : performance ? 88 : wellness ? 48 : 62 }]} adjustsFontSizeToFit numberOfLines={1}>
+              {readings.last} <Text style={[S.unit, { fontSize: performance ? 24 : 19 }, performance && { color: C.hr, textTransform: 'uppercase' }]}>bpm</Text>
+            </Text>
+            {wellness && time ? <Text style={S.dim}>{latest}</Text> : null}
+          </View>
+          {design === 'minimal' ? (
+            time ? <Text style={[S.dim, { flexShrink: 1 }]}>{latest}</Text> : null
+          ) : <Icon name="sport_heart" color={C.hr} size={compact ? 38 : 54} />}
+        </View>
+        {wellness && diff !== null && baseline ? (
+          <Text style={S.text}>
+            {diff === 0 ? t('Your resting heart rate matches your average.') : t(diff > 0 ? 'Your resting heart rate is {n} bpm above your average.' : 'Your resting heart rate is {n} bpm below your average.', { n: Math.abs(diff) })}
+            {' '}{t('Average')} {baseline.avg} bpm · {t('{n} days', { n: baseline.count })}
+          </Text>
+        ) : null}
+      </View>
+      <Card style={design === 'minimal' && { padding: 6, borderWidth: 0, backgroundColor: 'transparent' }}>
+        <View style={[S.between, { flexWrap: 'wrap', marginBottom: 14 }]}>
+          <Text style={performance ? S.kicker : S.h2}>{t('Heart rate during the day')}</Text>
+          <Text style={S.dim}>{t('Average')} {readings.avg} bpm</Text>
+        </View>
+        <Line values={values} color={C.hr} height={180} unit="bpm" label={t('Heart rate')} />
+      </Card>
+      <View style={wellness ? S.card : { padding: 6, marginVertical: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
+          {metrics.map(([label, value], i) => (
+            <View key={label} style={{ flexGrow: 1, flexBasis: '30%', minWidth: 82, gap: 6, justifyContent: 'space-between', paddingHorizontal: 5, borderLeftColor: C.line, borderLeftWidth: i && design !== 'minimal' ? 1 : 0 }}>
+              <Text style={[performance ? S.kicker : S.dim, wellness && { textAlign: 'center' }]}>{label}</Text>
+              <Text style={[S.big, { fontSize: performance ? 40 : 30 }, wellness && { textAlign: 'center' }]}>{value}</Text>
+            </View>
+          ))}
+        </View>
+        {estimated ? <Text style={[S.dim, { marginTop: 10 }]}>{t('Resting heart rate')} · {t('estimate from the night')}</Text> : null}
+      </View>
+      {!wellness && comparison ? <View style={{ padding: 8, paddingTop: 18, borderTopColor: C.line, borderTopWidth: 1 }}>{comparison}</View> : null}
+    </>
+  );
+}
+
 export default function Metric() {
+  const { C, S } = useTheme();
   const p = useLocalSearchParams<{ kind?: string; d?: string }>();
   const kind = (p.kind && p.kind in META ? p.kind : 'hr') as Kind;
   // whole numbers everywhere; skin temperature keeps one decimal, where a tenth of a degree matters
@@ -102,26 +180,40 @@ export default function Metric() {
   const sum = summarize(data, d, today);
   const dev = kind === 'temp' ? tempDeviation(data, day) : null;
   const sh = stressShares(values);
+  const trend = TREND_OF[kind];
+  const trendLink = trend ? (
+    <View style={S.list}><Item title={t(trend)} sub={t('Over 7, 30 and 90 days, against your average')} first onPress={() => router.push('/trends')} /></View>
+  ) : null;
 
   return (
     <Screen title={t(meta.title)} back onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       <DayNav day={day} onChange={setDay} />
-      <Card>
-        {st ? (
-          <>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Stat label={t('Average')} value={`${round(st.avg)} ${meta.unit}`} />
-              <Stat label={t('Lowest')} value={`${round(st.min)} ${meta.unit}`} />
-              <Stat label={t('Highest')} value={`${round(st.max)} ${meta.unit}`} />
-            </View>
-            <View style={{ marginTop: 12 }}>
-              {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} unit={meta.unit} label={t(meta.title)} />}
-            </View>
-            {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
-            {kind === 'hr' && sum.restingHr ? <Text style={S.dim}>{t('Resting heart rate')}: {sum.restingHr} bpm{d?.restingHr ? '' : ` (${t('estimate from the night')})`}</Text> : null}
-          </>
-        ) : <Text style={S.dim}>{t('No data for this day.')}</Text>}
-      </Card>
+      {kind === 'hr' && st ? (
+        <HeartSummary values={values} readings={st} resting={sum.restingHr} estimated={!!sum.restingHr && !d?.restingHr}
+          baseline={stats(series(data, 'resting', addDays(day, -1), 30).map((sample) => sample.value ?? 0))} />
+      ) : (
+        <Card>
+          {st ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Stat label={t('Average')} value={`${round(st.avg)} ${meta.unit}`} />
+                <Stat label={t('Lowest')} value={`${round(st.min)} ${meta.unit}`} />
+                <Stat label={t('Highest')} value={`${round(st.max)} ${meta.unit}`} />
+              </View>
+              <View style={{ marginTop: 12 }}>
+                {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} unit={meta.unit} label={t(meta.title)} />}
+              </View>
+              {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
+            </>
+          ) : <Text style={S.dim}>{t('No data for this day.')}</Text>}
+        </Card>
+      )}
+      {kind === 'hr' ? (
+        <>
+          <View style={{ marginVertical: 12 }}><MeasureBox kind="hr" unit={meta.unit} resting={sum.restingHr} /></View>
+          {trendLink}
+        </>
+      ) : null}
       {kind === 'hr' && st ? (
         <Card>
           <Text style={S.h2}>{t('Heart rate zones')}</Text>
@@ -137,11 +229,11 @@ export default function Metric() {
         </Card>
       ) : null}
       <Card><Text style={S.h2}>{t('Last 7 days')}</Text><WeekBars items={week} color={C[kind]} unit={meta.unit} decimals={decimals} label={t('Last 7 days')} /></Card>
-      {TREND_OF[kind] ? <View style={S.list}><Item title={t(TREND_OF[kind]!)} sub={t('Over 7, 30 and 90 days, against your average')} first onPress={() => router.push('/trends')} /></View> : null}
-      {meta.spot ? (
+      {kind !== 'hr' ? trendLink : null}
+      {meta.spot && (kind !== 'hr' || spots.length > 0) ? (
         <Card>
           <Text style={S.h2}>{t('Single measurement')}</Text>
-          <MeasureBox kind={meta.spot} unit={meta.unit} resting={sum.restingHr} />
+          {kind !== 'hr' ? <MeasureBox kind={meta.spot} unit={meta.unit} resting={sum.restingHr} /> : null}
           {spots.map((s) => <View key={s.at} style={[S.between, { paddingVertical: 4 }]}><Text style={S.dim}>{dateTime(s.at)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{s.value} {meta.unit}</Text></View>)}
         </Card>
       ) : null}

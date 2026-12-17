@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { healthAvailable, healthName, openHealthSettings } from '@/src/health/connect';
-import { setTheme, useThemeChoice } from '@/src/state/appearance';
+import { setAppearance, useAppearance } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
 import { reminderTime } from '@/src/data/digest';
 import { notifyAvailable, setBedtime, setMorning, setStressReminder, setWeekly, useNotify } from '@/src/state/notify';
@@ -12,24 +12,27 @@ import { widgetAvailable } from '@/src/widget';
 import { useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { supportUrl } from '@/src/ui/dayCards';
+import { DESIGNS, MODES, type ColorMode, type DesignStyle } from '@/src/ui/design';
+import { tick } from '@/src/ui/haptics';
 import { t } from '@/src/ui/i18n';
 import { ago, Btn, Card, Item, num, Screen, Section, Seg, sport, Toggle } from '@/src/ui/kit';
-import { C, S, THEME_CHOICES, type ThemeChoice, themeSwatch } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
+import { ThemePreview } from '@/src/ui/ThemePreview';
 
 // the version this build was made with (app.json), the same on the phone and on the web
 const VERSION = Constants.expoConfig?.version ?? '';
 
 // a short name under each picture, the longer description read out
-const THEMES: Record<ThemeChoice, [string, string]> = {
-  system: ['System', 'Light or dark, as the phone is set'],
-  light: ['Light look', 'White cards on a cool grey'],
-  dark: ['Dark look', 'Aurora: deep dark with glass cards'],
-  neon: ['Neon', 'Pure black for OLED screens, vivid colours'],
-  wallpaper: ['Wallpaper', 'Colours of your wallpaper (Material You), light or dark as the phone is set'],
+const THEMES: Record<DesignStyle, [string, string]> = {
+  minimal: ['Minimal', 'Three rings and a simple list'],
+  performance: ['Performance', 'Large numbers and a training gauge'],
+  wellness: ['Wellness', 'Soft colours and rounded cards'],
 };
+const MODE_LABELS: Record<ColorMode, string> = { system: 'System', light: 'Light look', dark: 'Dark look' };
 
 /** Android only: sending the band's data on to Health Connect, from where the owner shares it with other apps. */
 function HealthCard() {
+  const { C, S } = useTheme();
   const data = useData();
   const demo = useApp((s) => s.demo);
   const h = useHealth();
@@ -57,6 +60,7 @@ function HealthCard() {
 
 /** The morning and weekly summaries, the bedtime reminder and the home screen widget (phone only). */
 function NotifyCard() {
+  const { C, S } = useTheme();
   const data = useData();
   const n = useNotify();
   const [refused, setRefused] = useState(false);
@@ -109,29 +113,40 @@ function issueUrl(band: { name?: string; firmware?: string }) {
 
 /** The theme choices as small pictures of the page, a card and the accent. */
 function ThemePicker() {
-  const theme = useThemeChoice();
+  const { C, S } = useTheme();
+  const { design, mode } = useAppearance();
   return (
-    <View style={[S.card, { flexDirection: 'row', gap: 6, padding: 10 }]} accessibilityRole="radiogroup">
-      {THEME_CHOICES.map((c) => {
-        const sw = themeSwatch(c);
-        const on = theme === c;
-        return (
-          <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(THEMES[c][0])}: ${t(THEMES[c][1])}`} onPress={() => setTheme(c, '/me')} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-            <View style={{ alignSelf: 'stretch', height: 60, borderRadius: 14, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? C.violet : C.line, backgroundColor: sw.bg, justifyContent: 'flex-end', padding: 7 }}>
-              {sw.split ? <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '50%', backgroundColor: sw.split }} /> : null}
-              <View style={{ height: 18, borderRadius: 6, backgroundColor: sw.card, borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sw.accent }} />
+    <View style={[S.card, { gap: 10, paddingHorizontal: 12 }]}>
+      <Text style={S.title}>{t('App style')}</Text>
+      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={t('App style')}>
+        {DESIGNS.map((style) => {
+          const selected = design === style;
+          const [name, description] = THEMES[style];
+          return (
+            <Pressable key={style} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${name}, ${t(description)}`}
+              onPress={() => { tick(); setAppearance({ design: style, mode }); }}
+              style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: selected ? C.primary : C.line }}>
+                <ThemePreview design={style} dark={C.dark} />
+                {selected ? (
+                  <View style={{ position: 'absolute', top: 4, right: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text allowFontScaling={false} style={{ color: C.onPrimary, fontSize: 12, fontWeight: '700' }}>✓</Text>
+                  </View>
+                ) : null}
               </View>
-            </View>
-            <Text style={[S.dim, { fontSize: 12, textAlign: 'center' }, on && { color: C.pillText, fontWeight: '700' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>{t(THEMES[c][0])}</Text>
-          </Pressable>
-        );
-      })}
+              <Text style={[S.dim, { fontSize: 12, textAlign: 'center' }, selected && { color: C.pillText, fontWeight: '700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={[S.title, { marginTop: 6 }]}>{t('Colour mode')}</Text>
+      <Seg label={t('Colour mode')} value={mode} options={MODES.map((value) => ({ value, label: t(MODE_LABELS[value]) }))} onChange={(next) => setAppearance({ design, mode: next })} />
     </View>
   );
 }
 
 export default function Me() {
+  const { S } = useTheme();
   const data = useData();
   const p = data.profile;
   const goals: [string, string][] = [[num(data.goals.steps), t('steps')], [String(data.goals.kcal), 'kcal'], [`${data.goals.minutes} min`, t('of movement')]];

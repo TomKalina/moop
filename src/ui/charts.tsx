@@ -9,15 +9,18 @@ import Svg, { Circle, ClipPath, Defs, G, Line as SvgLine, Path, Rect, Text as Sv
 import { stageRuns } from '../data/scores.ts';
 import { tick } from './haptics.ts';
 import { LOCALE, t } from './i18n.ts';
-import { C } from './theme.ts';
+import { useTheme } from './theme.ts';
 
 const W = 320;
 // SVG text falls back to a serif face in the browser; give it the same font as the rest of the page
 const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
 const HOURS = [0, 6, 12, 18, 24];
-const Axis = ({ y }: { y: number }) => (
-  <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
-);
+const Axis = ({ y }: { y: number }) => {
+  const { C } = useTheme();
+  return (
+    <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
+  );
+};
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
 
 /** 0 → 1 once, when a chart first shows (0.7 s, easing out); at once when the phone asks for reduced motion. */
@@ -52,7 +55,7 @@ const Sweep = Platform.OS === 'web' ? SweepWeb : ({ children }: { w: number; h: 
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 /** The start of a slot of a day's values: 48 half-hours or 288 five-minute slots; other lengths have no time. */
-const slotTime = (i: number, count: number) => {
+export const slotTime = (i: number, count: number) => {
   const step = count === 48 ? 30 : count === 288 ? 5 : 0;
   return step ? `${Math.floor((i * step) / 60)}:${pad2((i * step) % 60)}` : '';
 };
@@ -69,6 +72,7 @@ function Scrub({ count, bars, describe, pick, place, fixed, children }: {
   /** One readout for the whole chart (the rings): no line, the text centred above. */
   fixed?: boolean;
 }) {
+  const { C } = useTheme();
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
   const choose = (x: number) => {
@@ -128,6 +132,7 @@ const describeSlot = (values: readonly number[], unit: string | undefined, slots
 type Scrubbing = { unit?: string; slots?: (i: number) => string };
 
 function BarsView({ values, color, height = 110, max, label, axis = true, unit, slots }: { values: readonly number[]; color: string; height?: number; max?: number; label: string; axis?: boolean } & Scrubbing) {
+  const { C } = useTheme();
   const top = Math.max(max ?? 0, ...values, 1);
   const bw = W / values.length;
   const H = axis ? height - 16 : height - 2;
@@ -145,6 +150,8 @@ function BarsView({ values, color, height = 110, max, label, axis = true, unit, 
 }
 
 function LineView({ values, color, height = 120, min, max, label, axis = true, decimals = 0, unit, slots }: { values: readonly number[]; color: string; height?: number; min?: number; max?: number; label: string; axis?: boolean; decimals?: number } & Scrubbing) {
+  const { C, design } = useTheme();
+  const detailed = axis && height >= 160;
   const real = values.filter((v) => v > 0);
   const lo = Math.min(min ?? Infinity, ...real);
   const hi = Math.max(max ?? -Infinity, ...real);
@@ -154,6 +161,8 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
   const y = (v: number) => (axis ? 16 + (1 - (v - lo) / span) * (H - 30) : 6 + (1 - (v - lo) / span) * (H - 12));
   const x = (i: number) => (i / Math.max(1, values.length - 1)) * W;
   let d = '';
+  let area = '';
+  let first = 0;
   let gap = 99;
   const dots: [number, number][] = [];
   let run = 0;
@@ -162,13 +171,21 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
       // readings an hour apart or closer are joined
       const start = gap > 12 || !d;
       if (start && run === 1) dots.push([x(i - gap), y(values[i - gap])]);
-      d += `${start ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+      const point = `${start ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+      if (detailed) {
+        if (start && d) area += ` L${x(i - gap)} ${H} L${first} ${H} Z`;
+        if (start) first = x(i);
+        area += point;
+      }
+      d += point;
       run = start ? 1 : run + 1;
       gap = 0;
     }
     gap++;
   });
   if (run === 1 && real.length) { const i = values.length - gap; dots.push([x(i), y(values[i])]); }
+  const lastIndex = values.length - gap;
+  if (area) area += ` L${x(lastIndex)} ${H} L${first} ${H} Z`;
   const gaps: [number, number][] = [];
   for (let i = 0, last = -1; i < values.length; i++) {
     if (values[i] > 0) { if (last >= 0 && i - last > 12) gaps.push([last, i]); last = i; }
@@ -178,11 +195,14 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
+        {detailed ? [0, 1, 2, 3].map((n) => <SvgLine key={n} x1={0} x2={W} y1={16 + n * (H - 30) / 4} y2={16 + n * (H - 30) / 4} stroke={C.line} />) : null}
         {real.length && axis ? <><SvgText x={0} y={11} fontSize={11} fontFamily={FONT} fill={C.dim}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={11} fontFamily={FONT} fill={C.dim}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
         {/* gaps of an hour or more between readings: the band was off the wrist or not measuring; shaded, not drawn as a line */}
         {gaps.map(([a, b]) => <Rect key={a} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={H} fill={C.track} />)}
         <Sweep w={W} h={height}>
-          {d ? <Path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
+          {area ? <Path d={area} fill={color} fillOpacity={design === 'performance' ? 0.16 : 0.1} /> : null}
+          {area ? <Circle cx={x(lastIndex)} cy={y(values[lastIndex])} r={4} fill={color} /> : null}
+          {d ? <Path d={d} fill="none" stroke={color} strokeWidth={detailed ? 2.6 : 2} strokeLinejoin="round" strokeLinecap="round" /> : null}
           {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
         </Sweep>
         {axis ? <Axis y={height - 3} /> : null}
@@ -193,9 +213,9 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
 }
 
 const STAGE_ROW: Record<string, number> = { a: 0, r: 1, l: 2, d: 3 };
-const stageColor = (s: string) => ({ a: C.awake, r: C.rem, l: C.light, d: C.deep })[s];
-
 function HypnogramView({ start, stages, label }: { start: number; stages: string; label: string }) {
+  const { C, design } = useTheme();
+  const stageColor = (s: string) => ({ a: C.awake, r: C.rem, l: C.light, d: C.deep })[s];
   const total = Math.max(1, stages.length);
   const rowH = 22;
   let at = 0;
@@ -210,7 +230,7 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
         <Sweep w={W} h={h}>{stageRuns(stages).map(([s, n], i) => {
           const px = (at / total) * W;
           at += n;
-          return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={stageColor(s)} />;
+          return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={design === 'performance' ? 2 : 5} fill={stageColor(s)} />;
         })}</Sweep>
         <SvgText x={0} y={h - 4} fontSize={11} fontFamily={FONT} fill={C.dim}>{fmt(start)}</SvgText>
         <SvgText x={W} y={h - 4} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
@@ -232,6 +252,7 @@ function Arc({ c, r, w, len, share, color }: { c: number; r: number; w: number; 
 
 /** Concentric rings from the outside in, each filled to its share (0..1). */
 export function Rings({ items, size = 220, children }: { items: { value: number | null; color: string; label: string }[]; size?: number; children?: ReactNode }) {
+  const { C } = useTheme();
   const w = 12;
   const gap = 4;
   const c = 110;
@@ -260,6 +281,7 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
 }
 
 export function WeekBars({ items, color, label, unit, decimals, highlightLast }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string; decimals?: number; highlightLast?: boolean }) {
+  const { C, design } = useTheme();
   const digits = (v: number) => decimals ?? (v < 30 ? 1 : 0);
   const top = Math.max(...items.map((i) => i.value), 1);
   const bw = W / items.length;
@@ -272,7 +294,7 @@ export function WeekBars({ items, color, label, unit, decimals, highlightLast }:
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} 110`}>
         <Sweep w={W} h={80} up>{items.map((it, i) => (
           <G key={it.key}>
-            {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={5} fill={color} fillOpacity={highlightLast && i < items.length - 1 ? 0.48 : 1} /> : null}
+            {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={design === 'performance' ? 3 : 8} fill={color} fillOpacity={highlightLast && i < items.length - 1 ? 0.48 : 1} /> : null}
             <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.text} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: digits(it.value) }) : ''}</SvgText>
           </G>
         ))}</Sweep>
@@ -285,6 +307,7 @@ export function WeekBars({ items, color, label, unit, decimals, highlightLast }:
 
 /** The split bar; it opens to the right when it first shows. */
 function SharesBar({ parts }: { parts: { label: string; value: number; color: string }[] }) {
+  const { C } = useTheme();
   const p = useEntrance();
   const open = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
   return (
@@ -298,6 +321,7 @@ function SharesBar({ parts }: { parts: { label: string; value: number; color: st
 
 /** A horizontal bar split by shares, with a legend. */
 export function Shares({ parts, legendOnly, vertical }: { parts: { label: string; value: number; color: string; text?: string }[]; legendOnly?: boolean; vertical?: boolean }) {
+  const { C } = useTheme();
   const total = parts.reduce((n, p) => n + p.value, 0) || 1;
   const shown = parts.filter((p) => p.value > 0);
   return (

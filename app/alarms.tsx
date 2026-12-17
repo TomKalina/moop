@@ -5,7 +5,7 @@ import { saveAlarm, useApp } from '@/src/state/store';
 import type { Alarm } from '@/src/crp/extra';
 import { t } from '@/src/ui/i18n';
 import { Btn, Item, Screen, Toggle } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 export const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -14,6 +14,7 @@ export const dayName = (d: number) => t(DAYS[d]);
 const repeatText = (a: Alarm) => (a.mode === 0 ? (a.date ? `${t('once')} ${a.date.day}. ${a.date.month}.` : t('once')) : a.mode === 1 || a.days === 0x7f ? t('every day') : DAY_ORDER.filter((d) => a.days & (1 << d)).map(dayName).join(' '));
 
 export default function Alarms() {
+  const { S } = useTheme();
   const alarms = useApp((s) => s.data.band.alarms);
   const off = useApp((s) => s.conn) !== 'on';
   const free = Array.from({ length: 8 }, (_, i) => i).find((i) => !alarms?.some((a) => a.id === i));

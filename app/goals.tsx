@@ -5,10 +5,11 @@ import { Text } from 'react-native';
 import { saveGoals, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Screen } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 import { NumField } from './profile';
 
 export default function Goals() {
+  const { S } = useTheme();
   const saved = useApp((s) => s.data.goals);
   const [g, setG] = useState(saved);
   const ok = g.steps >= 1000 && g.steps <= 100_000 && g.kcal >= 50 && g.kcal <= 10_000 && g.minutes >= 5 && g.minutes <= 600 && g.distanceM >= 500 && g.distanceM <= 100_000;

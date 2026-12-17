@@ -9,7 +9,7 @@ import { addDays, dayKey, dayStart } from '@/src/data/model';
 import { saveWorkout, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, DayNav, Screen, SportPicker } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const clockOf = (ms: number) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -23,6 +23,7 @@ function parseClock(text: string): number | null {
 }
 
 export default function WorkoutEdit() {
+  const { C, S } = useTheme();
   const p = useLocalSearchParams<{ start?: string }>();
   const old = useApp((s) => (p.start ? s.data.workouts.find((x) => String(x.start) === p.start) ?? null : null));
   const favourites = useApp((s) => s.data.sports);

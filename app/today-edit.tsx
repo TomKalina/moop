@@ -6,7 +6,7 @@ import { setTodayLayout, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Icon } from '@/src/ui/icons';
 import { Btn, Card, Screen, Toggle } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const NAME: Record<TodayCard, string> = {
   question: 'Question of the day', effort: 'Was it a workout?', strain: 'Strain and sleep', activity: 'Activity', sleep: 'Sleep', values: 'Values',
@@ -18,6 +18,7 @@ const TILE: Record<(typeof TODAY_TILES)[number], string> = {
 
 /** A small arrow button to move a card. */
 function Arrow({ up, label, disabled, onPress }: { up: boolean; label: string; disabled: boolean; onPress: () => void }) {
+  const { C, S } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} hitSlop={6}
       style={[S.btn, { minHeight: 34, width: 34, paddingHorizontal: 0, opacity: disabled ? 0.3 : 1 }]}>
@@ -27,6 +28,7 @@ function Arrow({ up, label, disabled, onPress }: { up: boolean; label: string; d
 }
 
 export default function TodayEdit() {
+  const { S } = useTheme();
   const layout = useApp((s) => s.data.todayLayout) ?? DEFAULT_LAYOUT;
   const order = cardOrder(layout);
   const hidden = hiddenCards(layout);

@@ -10,12 +10,16 @@ import { addOwnSport, hideSport, setEffortRules, setSportIcon, showSport, toggle
 import { t } from '@/src/ui/i18n';
 import { Icon, type IconName } from '@/src/ui/icons';
 import { allSports, Btn, Card, Item, pickableSports, Screen, Seg, sport, sportIconName, useOwnSports, useSportIcons } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
-const Mark = ({ on }: { on: boolean }) => <Text style={{ color: on ? C.text : C.faint, fontSize: 18, minWidth: 18, textAlign: 'center' }}>{on ? '✓' : '+'}</Text>;
+const Mark = ({ on }: { on: boolean }) => {
+  const { C } = useTheme();
+  return <Text style={{ color: on ? C.text : C.faint, fontSize: 18, minWidth: 18, textAlign: 'center' }}>{on ? '✓' : '+'}</Text>;
+};
 
 /** The icons to pick from, in a sheet over the list. */
 function IconSheet({ type, close }: { type: number | null; close: () => void }) {
+  const { C, S } = useTheme();
   const icons = useSportIcons();
   return (
     <Modal visible={type !== null} transparent animationType="slide" onRequestClose={close}>
@@ -40,6 +44,7 @@ function IconSheet({ type, close }: { type: number | null; close: () => void }) 
 
 /** A sport's row: its icon (tap to change), tap for favourite, × to take it off the lists. */
 function Row({ type, first, favourite, pickIcon }: { type: number; first: boolean; favourite: boolean; pickIcon: (type: number) => void }) {
+  const { C, S } = useTheme();
   const icons = useSportIcons();
   return (
     <Item first={first} title={sport(type)} sub={type >= CUSTOM_FROM ? t('Your own sport') : undefined} onPress={() => toggleFavouriteSport(type)}
@@ -58,6 +63,7 @@ function Row({ type, first, favourite, pickIcon }: { type: number; first: boolea
 }
 
 export default function Sports() {
+  const { C, S } = useTheme();
   const favourites = useApp((s) => s.data.sports) ?? [];
   const own = useOwnSports();
   const hidden = own.hiddenSports ?? [];

@@ -5,10 +5,11 @@ import { Text, TextInput, View } from 'react-native';
 import { deleteAlarm, saveAlarm, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Screen, Seg } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 import { DAY_ORDER, dayName, pad } from '../alarms';
 
 export default function AlarmEdit() {
+  const { S } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const alarms = useApp((s) => s.data.band.alarms) ?? [];
   const old = alarms.find((a) => String(a.id) === id);

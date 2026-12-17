@@ -5,7 +5,7 @@ import { cancelProbe, runProbe, useApp } from '@/src/state/store';
 import { IDENTITY, identityName, PROBES, probeReport } from '@/src/crp/probe';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 /** Gives a text to the owner: the system share sheet on the phone, the clipboard in the browser. */
 export async function shareText(text: string) {
@@ -14,6 +14,7 @@ export async function shareText(text: string) {
 }
 
 export default function Probe() {
+  const { C, S } = useTheme();
   const probe = useApp((s) => s.probe);
   const conn = useApp((s) => s.conn);
   const syncing = useApp((s) => s.sync);

@@ -13,12 +13,13 @@ import { success, tick } from '@/src/ui/haptics';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, Screen, Seg } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const MINUTES = [1, 3, 5];
 const WORD: Record<Phase, string> = { in: 'Breathe in', hold: 'Hold', out: 'Breathe out', rest: 'Hold' };
 
 export default function Relax() {
+  const { C, S } = useTheme();
   const conn = useApp((s) => s.conn);
   const spot = useApp((s) => s.measure);
   const data = useData();
@@ -134,6 +135,7 @@ export default function Relax() {
 
 /** This week's sessions and minutes, and the last five with the heart rate before and after. */
 function History({ sessions, names }: { sessions: { at: number; rhythm: string; seconds: number; hrBefore?: number; hrAfter?: number }[]; names: Record<string, string> }) {
+  const { S } = useTheme();
   if (!sessions.length) return null;
   const week = sessions.filter((x) => x.at >= Date.now() - 7 * 86_400_000);
   const minutes = Math.round(week.reduce((n, x) => n + x.seconds, 0) / 60);

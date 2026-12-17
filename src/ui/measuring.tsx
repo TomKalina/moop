@@ -6,7 +6,7 @@ import type { TimingKind } from '@/src/crp/extra';
 import { applyMeasureProfile, dayTemp, measureProfileOf, setTempTiming, setTiming, useApp, type MeasureProfile } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Card, Seg, Toggle } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const INTERVALS = [5, 10, 15, 30, 60];
 
@@ -14,6 +14,7 @@ const TITLES: Record<TimingKind, string> = { hr: 'Heart rate', hrv: 'HRV', spo2:
 
 /** The interval of one all-day measurement, or why there is none. */
 export function TimingBox({ kind, title = false }: { kind: TimingKind; title?: boolean }) {
+  const { S } = useTheme();
   const n = useApp((s) => s.data.band.timing[kind]);
   const spo2Mode = useApp((s) => s.data.band.spo2Mode);
   const off = useApp((s) => s.conn) !== 'on';
@@ -46,6 +47,7 @@ const ABOUT: Record<MeasureProfile, string> = {
 
 /** Every all-day measurement the band answered to: a profile for all of them at once, then each on its own. */
 export function MeasuringCard() {
+  const { C, S } = useTheme();
   const band = useApp((s) => s.data.band);
   const off = useApp((s) => s.conn) !== 'on';
   const kinds = (['hr', 'hrv', 'spo2', 'stress'] as const).filter((k) => band.timing[k] !== undefined);

@@ -13,7 +13,7 @@ import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/st
 import { useData } from '@/src/state/useData';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, Item, num, Screen, Section, sport } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const VERSION = Constants.expoConfig?.version ?? '';
 
@@ -44,6 +44,7 @@ async function restore(show: (text: string) => void) {
 }
 
 export default function MyData() {
+  const { C, S } = useTheme();
   const data = useData();
   const demo = useApp((s) => s.demo);
   const [sure, setSure] = useState(false);

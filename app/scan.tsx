@@ -7,11 +7,12 @@ import { connectTo, scanBands } from '@/src/state/store';
 import type { Found } from '@/src/ble/types';
 import { t } from '@/src/ui/i18n';
 import { Btn, Item, Screen } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const LIKELY = /wowme|vital|\bb\d\d\b|halo|moy|ring|band|fit|arc|qore/i;
 
 export default function Scan() {
+  const { S } = useTheme();
   const [found, setFound] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const run = () => {

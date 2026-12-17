@@ -9,11 +9,12 @@ import { t } from '@/src/ui/i18n';
 import { sportsFirst } from '@/src/data/model';
 import { bandKind } from '@/src/data/sportNames';
 import { Btn, Card, dateTime, duration, Item, knownSport, num, Screen, sport, SportPicker, Stat, sportIconName, startable, useOwnSports, useSportIcons, useNow } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const DEFAULT_TYPES = [0, 1, 2, 8, 12, 13, 18, 65];
 
 function Live() {
+  const { S } = useTheme();
   const tr = useApp((s) => s.training)!;
   const liveHr = useApp((s) => s.liveHr);
   const steps = useApp((s) => s.data.live?.steps ?? 0);
@@ -38,6 +39,7 @@ function Live() {
 }
 
 export default function Workouts() {
+  const { S } = useTheme();
   const training = useApp((s) => s.training);
   const conn = useApp((s) => s.conn);
   const types = useApp((s) => s.data.band.trainingTypes);

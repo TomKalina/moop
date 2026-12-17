@@ -2,11 +2,12 @@ import { Linking, Text } from 'react-native';
 
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Screen } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export const REPO = 'https://github.com/TomKalina/moop';
 
 export default function About() {
+  const { S } = useTheme();
   return (
     <Screen title={t('About MOOP')} back>
       <Card>

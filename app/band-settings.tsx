@@ -5,9 +5,10 @@ import { sendMessage, setAutoLock, setBrightness, setHrAlert, setReminder, setRf
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen, Seg, Toggle } from '@/src/ui/kit';
 import { MeasuringCard } from '@/src/ui/measuring';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function BandSettings() {
+  const { C, S } = useTheme();
   const b = useApp((s) => s.data.band);
   const off = useApp((s) => s.conn) !== 'on';
   const r = b.reminder;

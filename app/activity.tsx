@@ -9,9 +9,10 @@ import { Bars, Rings, WeekBars } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
 import { Card, DayNav, km, num, Screen, stepDay } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function Activity() {
+  const { C, S } = useTheme();
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
   const today = useToday();

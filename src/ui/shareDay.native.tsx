@@ -10,11 +10,12 @@ import { recoveryTone } from '../data/day.ts';
 import { Rings } from './charts.tsx';
 import { LOCALE, t } from './i18n.ts';
 import { Btn, hm, num } from './kit.tsx';
-import { C, S } from './theme.ts';
+import { useTheme } from './theme.ts';
 
 export type DayCard = { day: string; recovery: number | null; sleepMin: number | null; sleepScore: number | null; steps: number; stepsGoal: number; strain: number | null; target: number | null };
 
 export function ShareDay(p: DayCard) {
+  const { C, S } = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const card = useRef<HostInstance>(null);

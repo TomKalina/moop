@@ -15,7 +15,7 @@ import { barHidden } from './barState.ts';
 import { tick } from './haptics.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { useToday } from './clock.ts';
-import { C, S } from './theme.ts';
+import { useTheme } from './theme.ts';
 
 /**
  * `onRefresh`: pulling the screen down runs it (Today reads the band). `onSwipe`: a horizontal swipe goes to the previous (right)
@@ -27,6 +27,7 @@ import { C, S } from './theme.ts';
  */
 /** `head` replaces the title text in the header row (Today puts its day there); `title` is still the screen's name. */
 export function Screen({ title, head, back, right, children, onRefresh, onSwipe, tabs }: { title: string; head?: ReactNode; back?: boolean; right?: ReactNode; children: ReactNode; onRefresh?: () => Promise<unknown>; onSwipe?: (to: -1 | 1) => void; tabs?: boolean }) {
+  const { C, S } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   // a tap on the tab that is already open scrolls its screen back to the top
   const scroll = useRef<ScrollViewInstance>(null);
@@ -85,12 +86,14 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
 }
 
 export function Card({ children, onPress, style, label }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string }) {
+  const { S } = useTheme();
   if (!onPress) return <View style={[S.card, style]}>{children}</View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [S.card, style, pressed && { opacity: 0.8 }]}>{children}</Pressable>;
 }
 
 /** A card title: plain grey text, a chevron when the card opens more. */
 export function Kicker({ children, chevron }: { children: string; chevron?: boolean }) {
+  const { C, S } = useTheme();
   return (
     <View style={S.between}>
       <Text style={[S.title, { flexShrink: 1 }]} numberOfLines={2}>{children}</Text>
@@ -101,11 +104,13 @@ export function Kicker({ children, chevron }: { children: string; chevron?: bool
 
 /** The heading of a group of rows or cards. */
 export function Section({ children }: { children: string }) {
+  const { S } = useTheme();
   return <Text style={S.section} accessibilityRole="header">{children}</Text>;
 }
 
 /** A quiet text link, for actions that should not look like the main one. */
 export function TextLink({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const { S } = useTheme();
   return (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => [{ paddingVertical: 8, paddingHorizontal: 4 }, style, pressed && { opacity: 0.5 }]}>
       <Text style={[S.dim, { fontWeight: '500' }]}>{label}</Text>
@@ -116,6 +121,7 @@ export function TextLink({ label, onPress, style }: { label: string; onPress: ()
 /** With `icon` the label is not shown but read out by screen readers. */
 /** `icon`: an icon instead of the label (the label is read out); `leading`: an icon before the label. */
 export function Btn({ label, onPress, primary, danger, disabled, small, style, icon, leading }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName; leading?: IconName }) {
+  const { C, S } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={icon ? label : undefined} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 40, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
@@ -129,6 +135,7 @@ export function Btn({ label, onPress, primary, danger, disabled, small, style, i
 }
 
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  const { C } = useTheme();
   return <RNSwitch accessibilityLabel={label} value={value} onValueChange={(v) => { tick(); onChange(v); }} disabled={disabled} trackColor={{ true: C.teal, false: C.line }} thumbColor="#fff" />;
 }
 
@@ -139,6 +146,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
  */
 /** `placeholder`: shown in a select (more than three options) while nothing is chosen. */
 export function Seg<T extends string | number>({ value, options, onChange, label, placeholder }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; placeholder?: string }) {
+  const { S } = useTheme();
   if (options.length > 3) return <Select value={value} options={options} onChange={onChange} label={label} placeholder={placeholder} />;
   return (
     <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={label}>
@@ -157,6 +165,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
 
 /** The select of Seg: the current value with a chevron; a tap opens the options in a sheet from the bottom. */
 function Select<T extends string | number>({ value, options, onChange, label, placeholder }: { value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; placeholder?: string }) {
+  const { C, S } = useTheme();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value);
@@ -188,6 +197,7 @@ function Select<T extends string | number>({ value, options, onChange, label, pl
 }
 
 export function Item({ title, sub, onPress, right, first, disabled, icon }: { title: string; sub?: string; onPress?: () => void; right?: ReactNode; first?: boolean; disabled?: boolean; icon?: IconName }) {
+  const { C, S } = useTheme();
   const body = (
     <>
       {icon ? <View><Icon name={icon} size={22} color={C.pillText} /></View> : null}
@@ -201,6 +211,7 @@ export function Item({ title, sub, onPress, right, first, disabled, icon }: { ti
 
 /** One numbered step of a guide (first start, AI setup). */
 export function Step({ n, title, text, children }: { n: number; title: string; text: string; children?: ReactNode }) {
+  const { C, S } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
       <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.pillText, fontWeight: '700' }}>{n}</Text></View>
@@ -214,6 +225,7 @@ export function Step({ n, title, text, children }: { n: number; title: string; t
 }
 
 export function Stat({ label, value, style }: { label: string; value: string; style?: StyleProp<ViewStyle> }) {
+  const { S } = useTheme();
   return <View style={[S.stat, style]}><Text style={[S.dim, { fontSize: 12 }]}>{label}</Text><Text style={S.statValue}>{value}</Text></View>;
 }
 
@@ -227,6 +239,7 @@ const dayName = (day: string, today: string, night?: boolean) => {
 
 /** A bare chevron to the day before or after, like the back button. */
 function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d: string) => void }) {
+  const { C } = useTheme();
   const off = to > 0 && day >= useToday();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6}
@@ -238,6 +251,7 @@ function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d
 }
 
 export function DayNav({ day, onChange, night }: { day: string; onChange: (d: string) => void; night?: boolean }) {
+  const { S } = useTheme();
   const today = useToday();
   return (
     <View style={[S.between, { marginVertical: 2 }]}>
@@ -250,6 +264,7 @@ export function DayNav({ day, onChange, night }: { day: string; onChange: (d: st
 
 /** The band's state in the page header: connect, or read the band again. */
 export function ConnectionPill() {
+  const { C, S } = useTheme();
   const conn = useApp((s) => s.conn);
   const syncing = useApp((s) => s.sync);
   const dot = (color: string) => <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
@@ -317,6 +332,7 @@ export const startable = (kinds: readonly number[], own: OwnSports) => [...kinds
  * and the way to the favourites setting. `allowed` keeps both to what the band can record.
  */
 export function SportPicker({ value, onChange, favourites, fallback, allowed }: { value: number | undefined; onChange: (type: number) => void; favourites: readonly number[] | undefined; fallback: readonly number[]; allowed?: readonly number[] }) {
+  const { C, S } = useTheme();
   const preferred = sportsFirst(favourites, fallback, allowed);
   const own = useOwnSports();
   const hidden = own.hiddenSports ?? [];
@@ -388,6 +404,7 @@ export function CountUp({ value, style, format = (n: number) => num(n) }: { valu
 
 /** A delete that asks once more in place: the first tap shows what happens and Yes / No. */
 export function ConfirmDelete({ label, note, onDelete }: { label: string; note: string; onDelete: () => void }) {
+  const { C, S } = useTheme();
   const [asking, setAsking] = useState(false);
   if (!asking) return <Btn small danger label={label} style={{ alignSelf: 'flex-start', marginVertical: 6 }} onPress={() => setAsking(true)} />;
   return (

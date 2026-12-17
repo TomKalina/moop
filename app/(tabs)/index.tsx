@@ -11,7 +11,7 @@ import { addDays, dayKey } from '@/src/data/model';
 import { type TodayCard, visibleCards } from '@/src/data/today';
 import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
-import { centreFor, dayAdvice, recoveryTone, strainTarget } from '@/src/data/day';
+import { centreFor, dayAdvice, strainTarget } from '@/src/data/day';
 import { sleepNeed, strainOf } from '@/src/data/strain';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
@@ -19,7 +19,8 @@ import { AiCard, BatteryCard, EffortCard, QuestionCard, FirmwareCard, JournalCar
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
 import { useClock, useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { DaySummary } from '@/src/ui/daySummary';
+import { useTheme } from '@/src/ui/theme';
 
 const RECOVERY_MISSING = {
   hrv: 'No recovery for this day: the band has no HRV reading for it yet. It measures HRV at the interval set under Band → Band settings.',
@@ -28,7 +29,6 @@ const RECOVERY_MISSING = {
 } as const;
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
-const RECOVERY_CHIP = { good: 'Good recovery', middle: 'Medium recovery', low: 'Low recovery' } as const;
 const STRAIN_TEXT = { light: 'Light strain', moderate: 'Moderate strain', high: 'High strain', veryHigh: 'Very high strain' } as const;
 // the text under the number has to stay inside the innermost ring
 const RING_NOTE = { maxWidth: 118, textAlign: 'center', fontSize: 12 } as const;
@@ -38,6 +38,7 @@ type Tile = [kind: string, title: string, color: string, value: string, unit: st
 
 /** Back to today from a day in the past: in the header where the read button is on today. */
 function TodayPill({ onPress }: { onPress: () => void }) {
+  const { C } = useTheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={({ pressed }) => ({ minHeight: 38, borderRadius: 19, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: C.pill, opacity: pressed ? 0.6 : 1 })}>
       <Text style={{ color: C.pillText, fontSize: 13, fontWeight: '700' }}>{t('Today')} ›</Text>
@@ -46,12 +47,14 @@ function TodayPill({ onPress }: { onPress: () => void }) {
 }
 
 function Big({ value, unit }: { value: ReactNode; unit?: string }) {
+  const { S } = useTheme();
   return <Text style={S.big}>{value}{unit ? <Text style={S.unit}> {unit}</Text> : null}</Text>;
 }
 
 const TIP_KEY = 'moop-tip-gestures';
 /** Shown once, until closed: the gestures are not visible on their own. */
 function GestureTip() {
+  const { C, S } = useTheme();
   const [show, setShow] = useState(false);
   useEffect(() => { void AsyncStorage.getItem(TIP_KEY).then((v) => setShow(!v)).catch(() => {}); }, []);
   if (!show) return null;
@@ -65,6 +68,7 @@ function GestureTip() {
 }
 
 export default function Today() {
+  const { C, S } = useTheme();
   // new data from the band redraws this screen at low priority: a tap on the menu goes first
   const data = useDeferredValue(useData());
   const conn = useApp((s) => s.conn);
@@ -96,9 +100,15 @@ export default function Today() {
   const strain = useMemo(() => strainOf(data, day), [data, day]);
   const need = useMemo(() => (isToday ? sleepNeed(data, day) : null), [data, day, isToday]);
   const target = strainTarget(rec?.score ?? null);
+  const sleepDelta = useMemo(() => {
+    if (!night) return null;
+    const earlier = Array.from({ length: 7 }, (_, i) => sleepOf(data, addDays(day, -1 - i)).night).flatMap((n) => (n ? [stageMinutes(n).asleep] : []));
+    if (earlier.length < 3) return null;
+    const diff = Math.round(stageMinutes(night).asleep - earlier.reduce((a, b) => a + b, 0) / earlier.length);
+    return Math.abs(diff) >= 5 ? diff : null;
+  }, [data, day, night]);
   // the ring keeps the series colour; the band (low, medium, good) is the chip by the advice, so yellow never means two things
   const recColor = C.teal;
-  const tone = rec ? recoveryTone(rec.score) : null;
   const centre = centreFor(new Date(minuteNow).getHours(), isToday, { recovery: !!rec, strain: !!strain && strain.score > 0 });
   // marked as feeling ill (the question of the day or the journal): rest beats the strain target
   const ill = !!data.tags[day]?.tags.includes('sick');
@@ -210,49 +220,40 @@ export default function Today() {
       {hasBand || Object.keys(data.days).length ? <GestureTip /> : null}
       <BatteryCard data={data} demo={demo} />
       <FirmwareCard data={data} />
+      {rec ? (
+        <>
+          <DaySummary day={day} recovery={rec} sleep={m?.asleep ?? null} sleepScore={score?.score ?? null} sleepDelta={sleepDelta}
+            strain={strain?.score ?? null} target={target ?? 100} showHeart={rec.restingHr > 0}
+            recoveryLabel={advice ? t(advice) : t(RECOVERY_TEXT[recoveryBand(rec.score)])} />
+          <ShareDay day={day} recovery={rec.score} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} strain={strain?.score ?? null} target={target} />
+        </>
+      ) : (
       <Card onPress={() => router.push({ pathname: '/day', params: { d: day } })} label={t('The day in detail')}>
         <View style={sideBySide ? [S.row, { gap: 20 }] : undefined}>
           <Rings size={sideBySide ? 176 : 220} items={[
-            { value: rec ? rec.score / 100 : null, color: recColor, label: t('Recovery') },
+            { value: null, color: recColor, label: t('Recovery') },
             { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
             { value: strain ? strain.score / (target ?? 100) : null, color: C.coral, label: t('Strain') },
           ]}>
-            {rec && sideBySide ? (
-              <>
-                <CountUp style={[S.big, { fontSize: 40, fontWeight: '700' }]} value={rec.score} />
-                <Text style={[S.dim, { maxWidth: 88 }]} numberOfLines={1} adjustsFontSizeToFit>{t('Recovery')}</Text>
-              </>
-            ) : rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '600' }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{
-                !isToday || target === null ? t(RECOVERY_TEXT[recoveryBand(rec.score)])
-                  : centre === 'sleep' && need ? t('{t} of sleep tonight', { t: hm(need.minutes) })
-                    : centre === 'strain' && strain ? t('strain {s} of {n}', { s: strain.score, n: target })
-                      : t('strain up to {n} today', { n: target })}</Text></>
-              : centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '500' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
+            {centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '500' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
               : centre === 'sleep' && need ? <><Text style={S.kicker}>{t('Tonight')}</Text><Text style={[S.big, { fontSize: 32, fontWeight: '500' }]}>{hm(need.minutes)}</Text><Text style={[S.dim, RING_NOTE]}>{t('of sleep you need')}</Text></>
               : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '500' }]} value={score.score} /><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
               : <><Text style={S.kicker}>{t('Steps')}</Text><CountUp style={[S.big, { fontSize: 34, fontWeight: '500' }]} value={s.steps} /></>}
           </Rings>
           <Shares legendOnly vertical={sideBySide} parts={[
-            { label: t('Recovery'), value: 1, color: recColor, text: rec ? `${rec.score} %` : '–' },
+            { label: t('Recovery'), value: 1, color: recColor, text: '–' },
             { label: t('Sleep'), value: 1, color: C.violet, text: score ? `${score.score} / 100` : '–' },
             { label: t('Strain'), value: 1, color: C.coral, text: strain ? (target !== null ? `${strain.score} / ${target}` : String(strain.score)) : '–' },
           ]} />
         </View>
-        {rec && tone ? (
-          <View style={{ alignItems: 'flex-start', gap: 6, marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line }}>
-            <View style={{ borderLeftWidth: 3, paddingLeft: 8, borderLeftColor: C[tone] }}>
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '600' }}>{t(RECOVERY_CHIP[recoveryBand(rec.score)])}</Text>
-            </View>
-            <Text style={[S.dim, { fontSize: 14, lineHeight: 20 }]}>{advice ? t(advice) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text>
-          </View>
-        ) : null}
-        {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}
+        <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text>
         <View style={[S.between, { marginTop: 10 }]}>
           <Text style={[S.dim, { flex: 1 }]} numberOfLines={2}>{need ? t('Tonight you need about {t} of sleep.', { t: hm(need.minutes) }) : ''}</Text>
           <Text style={[S.dim, { color: C.pillText, fontWeight: '600' }]}>{t('Day in detail')} ›</Text>
         </View>
-        {rec || score || s.steps ? <ShareDay day={day} recovery={rec?.score ?? null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} strain={strain?.score ?? null} target={target} /> : null}
+        {score || s.steps ? <ShareDay day={day} recovery={null} sleepMin={m?.asleep ?? null} sleepScore={score?.score ?? null} steps={s.steps} stepsGoal={data.goals.steps} strain={strain?.score ?? null} target={target} /> : null}
       </Card>
+      )}
 
       {order.map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
       <TextLink style={{ alignSelf: 'center', marginTop: 4 }} label={t('Edit Today')} onPress={() => router.push('/today-edit')} />

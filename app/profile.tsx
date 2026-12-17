@@ -5,9 +5,10 @@ import { Text, TextInput, View } from 'react-native';
 import { saveProfile, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Screen, Seg } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export function NumField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const { S } = useTheme();
   return (
     <View style={{ marginVertical: 6 }}>
       <Text style={[S.dim, { marginBottom: 4 }]}>{label}</Text>
@@ -17,6 +18,7 @@ export function NumField({ label, value, onChange }: { label: string; value: num
 }
 
 export default function Profile() {
+  const { S } = useTheme();
   const saved = useApp((s) => s.data.profile);
   const on = useApp((s) => s.conn) === 'on';
   const [p, setP] = useState(saved);

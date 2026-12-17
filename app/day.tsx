@@ -13,10 +13,11 @@ import { Bars, Shares } from '@/src/ui/charts';
 import { t } from '@/src/ui/i18n';
 import { Card, DayNav, hm, Kicker, Screen, signed, stepDay } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 /** One input of a score: what it was, against what, and how many points it gave. */
 function Part({ label, value, usual, points }: { label: string; value: string; usual: string; points: number }) {
+  const { C, S } = useTheme();
   return (
     <View style={[S.between, { paddingVertical: 6 }]}>
       <View style={{ flex: 1, paddingRight: 10 }}>
@@ -29,6 +30,7 @@ function Part({ label, value, usual, points }: { label: string; value: string; u
 }
 
 export default function Day() {
+  const { C, S } = useTheme();
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
   const today = useToday();

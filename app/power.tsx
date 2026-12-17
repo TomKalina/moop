@@ -4,9 +4,10 @@ import { Text, View } from 'react-native';
 import { power, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Item, Screen } from '@/src/ui/kit';
-import { S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function Power() {
+  const { S } = useTheme();
   const off = useApp((s) => s.conn) !== 'on';
   const [sure, setSure] = useState(false);
   return (

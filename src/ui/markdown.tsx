@@ -2,7 +2,7 @@
 // bold). Everything else is plain text, so a model's odd formatting never breaks the screen.
 import { Text, View } from 'react-native';
 
-import { S } from './theme.ts';
+import { useTheme } from './theme.ts';
 
 /** **bold** spans of one line as nested Text. */
 function inline(line: string, key: string) {
@@ -11,6 +11,7 @@ function inline(line: string, key: string) {
 }
 
 export function Markdown({ text }: { text: string }) {
+  const { S } = useTheme();
   const blocks = text.replace(/\r/g, '').split('\n');
   return (
     <View style={{ gap: 4 }}>

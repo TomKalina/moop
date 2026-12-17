@@ -9,7 +9,7 @@ import { CHRONOTYPE, duringSleep, scoreOfDay, sleepGoalHours, sleepOf, stageMinu
 import { Hypnogram, Rings, Shares, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, clock, ConfirmDelete, DayNav, hm, Screen, Stat, stepDay } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 const SCORE_LABEL = { excellent: 'Excellent sleep', good: 'Good sleep', medium: 'Average sleep', poor: 'Poor sleep' } as const;
 
@@ -19,15 +19,38 @@ const THIRD = { flexBasis: '30%', flexGrow: 1 } as const;
 export default function Sleep() {
   const p = useLocalSearchParams<{ d?: string }>();
   const data = useData();
-  const { width } = useWindowDimensions();
+  const { C, S, design } = useTheme();
+  const performance = design === 'performance';
+  const wellness = design === 'wellness';
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 375 || fontScale > 1.15;
   const statSize = width >= 500 ? THIRD : { flexBasis: '46%' as const, flexGrow: 1 };
   const [day, setDay] = useState(p.d ?? dayKey(Date.now()));
   const { night, naps } = sleepOf(data, day);
   const score = scoreOfDay(data, day);
   const m = night ? stageMinutes(night) : null;
-  const age = new Date().getFullYear() - data.profile.birthYear;
-  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map((key) => { const n = sleepOf(data, key).night; return { key, value: n ? Math.round(stageMinutes(n).asleep / 6) / 10 : 0 }; });
-  const weeklyChart = <Card><Text style={S.h2}>{t('Last 7 nights (hours)')}</Text><WeekBars highlightLast items={week} color={C.violet} unit="h" label={t('Last 7 nights (hours)')} /></Card>;
+  const goal = sleepGoalHours(Number(day.slice(0, 4)) - data.profile.birthYear);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map((key) => {
+    const n = sleepOf(data, key).night;
+    const minutes = n ? stageMinutes(n).asleep : 0;
+    return { key, minutes, value: Math.round(minutes / 6) / 10 };
+  });
+  const nights = week.filter((n) => n.minutes > 0);
+  const average = nights.length ? hm(Math.round(nights.reduce((total, n) => total + n.minutes, 0) / nights.length)) : null;
+  const weeklyChart = (
+    <Card style={!wellness && { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 6 }}>
+      <Text style={performance ? S.kicker : S.h2}>{t('Last 7 nights (hours)')}</Text>
+      <View style={{ marginTop: 16 }}>
+        <WeekBars highlightLast items={week} color={C.violet} unit="h" label={t('Last 7 nights (hours)')} />
+      </View>
+      {average && (!wellness || !night) ? (
+        <View style={[S.between, { flexWrap: 'wrap', paddingTop: 12, borderTopColor: C.line, borderTopWidth: 1 }]}>
+          <Text style={performance ? S.kicker : S.text}>{t('Average')}</Text>
+          <Text style={[S.text, S.number, { fontSize: performance ? 28 : 18, color: performance ? C.violet : C.text }]}>{average}</Text>
+        </View>
+      ) : null}
+    </Card>
+  );
   const ch = data.band.chronotype;
   const val = (v: number | null) => (v === null ? '–' : String(v));
   return (
@@ -35,22 +58,33 @@ export default function Sleep() {
       <DayNav night day={day} onChange={setDay} />
       {night && m ? (
         <>
-          <Card>
-            <View style={[S.row, { gap: 16 }]}>
-              <Rings size={110} items={[{ value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') }]}>
-                <Text style={[S.big, { fontSize: 32 }]}>{score?.score ?? '–'}</Text>
-                <Text style={S.dim}>/ 100</Text>
-              </Rings>
-              <View style={{ flex: 1 }}>
-                <Text style={S.big} numberOfLines={1} adjustsFontSizeToFit>{hm(m.asleep)}</Text>
-                <Text style={S.dim}>{clock(night.start)} – {clock(night.end)} · {t('goal')} {sleepGoalHours(age)} h</Text>
-                {score ? <Text style={S.text}>{t(SCORE_LABEL[score.label])} · {t('efficiency')} {score.efficiency} %</Text> : null}
+          <View style={wellness ? [S.card, { backgroundColor: C.sleepBg }] : { paddingVertical: 18, paddingHorizontal: 6 }}>
+            {performance ? <Text style={S.kicker}>{clock(night.start)} – {clock(night.end)}</Text> : null}
+            <View style={[S.between, { gap: 12, flexWrap: 'wrap' }]}>
+              <View style={{ flexGrow: 1, flexBasis: compact ? 142 : 178 }}>
+                <Text style={[S.big, wellness && S.display, { fontSize: compact ? 32 : performance ? 58 : 42 }, performance && { textTransform: 'uppercase' }]} adjustsFontSizeToFit numberOfLines={1}>
+                  {hm(m.asleep)}
+                </Text>
+                {performance || wellness ? null : <Text style={[S.dim, { marginTop: 4 }]}>{clock(night.start)} – {clock(night.end)}</Text>}
               </View>
+              <Rings size={compact ? 78 : wellness ? 106 : 92} items={[{ value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep score') }]}>
+                <Text style={[S.big, { fontSize: compact ? 24 : performance ? 36 : 28 }]}>{score?.score ?? '–'}</Text>
+              </Rings>
             </View>
-            <View style={{ marginTop: 12 }}><Hypnogram start={night.start} stages={night.stages} label={t('Sleep stages during the night')} /></View>
+            <View style={{ gap: 5, marginTop: 12 }}>
+              <Text style={performance ? S.kicker : S.text}>
+                {m.asleep < goal * 60 ? t('{n} min short of your {goal} h goal', { n: goal * 60 - m.asleep, goal }) : t('Goal for your age {t}', { t: `${goal} h` })}
+              </Text>
+              {wellness && average ? <Text style={S.text}>{t('Nightly average over 7 days: {t}', { t: average })}</Text> : null}
+              {score ? <Text style={S.dim}>{t(SCORE_LABEL[score.label])} · {t('efficiency')} {score.efficiency} %</Text> : null}
+            </View>
+          </View>
+          <Card style={design === 'minimal' && { backgroundColor: 'transparent', paddingHorizontal: 6, borderWidth: 0, borderRadius: 0, borderTopWidth: 1, borderBottomWidth: 1 }}>
+            <Text style={performance ? S.kicker : S.h2}>{t('Sleep stages during the night')}</Text>
+            <View style={{ marginTop: 14 }}><Hypnogram start={night.start} stages={night.stages} label={t('Sleep stages during the night')} /></View>
             <Shares parts={[
-              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
-              { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) }, { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) },
+              { label: t('Awake'), value: m.awake, color: C.awake, text: hm(m.awake) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
+              { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: 'REM', value: m.rem, color: C.rem, text: hm(m.rem) },
             ]} />
           </Card>
           {weeklyChart}
@@ -62,7 +96,7 @@ export default function Sleep() {
             <Stat style={statSize} label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
             <Stat style={statSize} label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />
           </View>
-          <Text style={[S.dim, { marginTop: 6 }]}>{t('The big number is MOOP\'s own score; the band also gives its own.')}</Text>
+          <Text style={[S.dim, { marginTop: 6 }]}>{t('The ring shows the MOOP sleep score out of 100.')}</Text>
         </>
       ) : <Card><Text style={S.dim}>{t('The band has no sleep for this night')}</Text></Card>}
       {naps.length ? (

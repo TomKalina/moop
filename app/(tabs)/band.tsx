@@ -10,9 +10,10 @@ import { BLE_KIND, canRemember, connect, connectAny, connectDemo, disconnect, fi
 import { t } from '@/src/ui/i18n';
 import { Rings } from '@/src/ui/charts';
 import { ago, Btn, Card, Item, Screen, Section, Toggle } from '@/src/ui/kit';
-import { C, S } from '@/src/ui/theme';
+import { useTheme } from '@/src/ui/theme';
 
 export default function Band() {
+  const { C, S } = useTheme();
   const b = useApp((s) => s.data.band);
   const conn = useApp((s) => s.conn);
   const finding = useApp((s) => s.finding);
