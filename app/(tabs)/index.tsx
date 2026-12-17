@@ -191,7 +191,7 @@ export default function Today() {
         )) : <Text style={S.dim}>{t('No workout this day')}</Text>}
       </Card>
     ),
-    journal: <JournalCard data={data} day={day} />,
+    journal: <JournalCard data={data} day={day} history />,
   };
 
   return (

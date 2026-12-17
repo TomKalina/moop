@@ -883,4 +883,12 @@ export const cs: Record<string, string> = {
   "last {d}": "naposledy {d}",
   "the day before: {a} % against {b} %": "den předem: {a} % proti {b} %",
   "Migraine days in the last 90: {n}, average level {a} of 3": "Dní s migrénou za posledních 90: {n}, průměrná síla {a} ze 3",
+  "Filled in on {n} of {all} days": "Vyplněno {n} z {all} dní",
+  "History": "Historie",
+  "Last {n} days": "Posledních {n} dní",
+  "Nothing ticked yet. Tap a day below to fill it in.": "Zatím nic zaškrtnuto. Klepněte na den níže a vyplňte ho.",
+  "edit": "upravit",
+  "days with migraine: {n}": "dní s migrénou: {n}",
+  "none of them": "nic z toho",
+  "not filled in": "nevyplněno",
 };

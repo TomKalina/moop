@@ -107,7 +107,8 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
 const JOURNAL_FIRST = 6;
 const MIGRAINE_CHOICES: [number, string][] = [[0, 'No'], [1, 'Mild'], [2, 'Moderate'], [3, 'Severe']];
 
-export function JournalCard({ data, day }: { data: Data; day: string }) {
+/** `history`: the link to the whole journal (Today has it; the journal screen itself does not). */
+export function JournalCard({ data, day, history = false }: { data: Data; day: string; history?: boolean }) {
   const { C, S, design } = useTheme();
   const entry = data.tags[day];
   const on = new Set(entry?.tags ?? []);
@@ -120,7 +121,10 @@ export function JournalCard({ data, day }: { data: Data; day: string }) {
     <Card>
       <View style={S.between}>
         <Kicker>{t('Journal')}</Kicker>
-        {on.size ? <Text style={S.dim}>{t('{n} ticked', { n: on.size })}</Text> : null}
+        <View style={[S.row, { gap: 10 }]}>
+          {on.size ? <Text style={S.dim}>{t('{n} ticked', { n: on.size })}</Text> : null}
+          {history ? <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/journal')}><Text style={[S.dim, { color: C.pillText, fontWeight: '600' }]}>{t('History')} ›</Text></Pressable> : null}
+        </View>
       </View>
       {!entry ? <Text style={[S.dim, { marginTop: 2 }]}>{t('Tick what was part of this day. After a few weeks Trends shows how each habit goes with your sleep and recovery.')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>

@@ -883,4 +883,12 @@ export const hi: Record<string, string> = {
   "last {d}": "आख़िरी {d}",
   "the day before: {a} % against {b} %": "पिछले दिन: {a} % बनाम {b} %",
   "Migraine days in the last 90: {n}, average level {a} of 3": "पिछले 90 में माइग्रेन वाले दिन: {n}, औसत स्तर 3 में से {a}",
+  "Filled in on {n} of {all} days": "{all} में से {n} दिन भरे",
+  "History": "इतिहास",
+  "Last {n} days": "पिछले {n} दिन",
+  "Nothing ticked yet. Tap a day below to fill it in.": "अभी कुछ नहीं चुना। भरने के लिए नीचे किसी दिन पर टैप करें।",
+  "edit": "बदलें",
+  "days with migraine: {n}": "माइग्रेन वाले दिन: {n}",
+  "none of them": "इनमें से कुछ नहीं",
+  "not filled in": "नहीं भरा",
 };

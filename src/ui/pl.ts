@@ -883,4 +883,12 @@ export const pl: Record<string, string> = {
   "last {d}": "ostatnio {d}",
   "the day before: {a} % against {b} %": "dzień wcześniej: {a} % wobec {b} %",
   "Migraine days in the last 90: {n}, average level {a} of 3": "Dni z migreną w ostatnich 90: {n}, średnie nasilenie {a} z 3",
+  "Filled in on {n} of {all} days": "Wypełniono {n} z {all} dni",
+  "History": "Historia",
+  "Last {n} days": "Ostatnie {n} dni",
+  "Nothing ticked yet. Tap a day below to fill it in.": "Jeszcze nic nie zaznaczono. Stuknij dzień poniżej, aby go wypełnić.",
+  "edit": "edytuj",
+  "days with migraine: {n}": "dni z migreną: {n}",
+  "none of them": "nic z tego",
+  "not filled in": "niewypełnione",
 };
