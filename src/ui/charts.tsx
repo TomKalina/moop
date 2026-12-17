@@ -4,7 +4,7 @@ import { memo, type ReactNode, useEffect, useId, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Platform, Text, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line as SvgLine, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { stageRuns } from '../data/scores.ts';
 import { tick } from './haptics.ts';
@@ -244,10 +244,23 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** One ring's filled part; it grows to its share when shown and moves when the value changes. */
 function Arc({ c, r, w, len, share, color }: { c: number; r: number; w: number; len: number; share: number; color: string }) {
+  // a soft run-in like the app icon: lighter towards the top left, the full colour towards the bottom right
   const shown = useSharedValue(0);
   useEffect(() => { shown.value = withTiming(share, { duration: 900, easing: Easing.out(Easing.cubic) }); }, [share, shown]);
   const props = useAnimatedProps(() => ({ strokeDasharray: [len * shown.value, len] }));
-  return <AnimatedCircle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" rotation={-90} origin={`${c}, ${c}`} animatedProps={props} />;
+  const id = `ring${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <>
+      <Defs>
+        {/* the circle is turned by -90° to start at the top: this direction lands top left after the turn */}
+        <LinearGradient id={id} x1="1" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={color} stopOpacity={0.5} />
+          <Stop offset="1" stopColor={color} stopOpacity={1} />
+        </LinearGradient>
+      </Defs>
+      <AnimatedCircle cx={c} cy={c} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={w} strokeLinecap="round" rotation={-90} origin={`${c}, ${c}`} animatedProps={props} />
+    </>
+  );
 }
 
 /** Concentric rings from the outside in, each filled to its share (0..1). */
