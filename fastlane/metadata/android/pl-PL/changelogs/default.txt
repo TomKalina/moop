@@ -1,7 +1,8 @@
 Nowości w tej wersji:
-• Sporty: CrossFit, MMA, boks, BJJ i własne, z ikonami; ulubione na górze
-• Treningi: dodawanie i późniejsza zmiana; energia z tętna
-• „Czy to był trening?” rozpoznaje treningi po tętnie, czułość do ustawienia
-• Asystent AI w menu: zapamiętuje notatki i proponuje zmiany, które potwierdzasz
-• Ekran Dziś ułożysz po swojemu
-• Regeneracja z nocnego HRV, poprawione wykresy, brak kopii w chmurze
+• Nowy wygląd: trzy style, tryb jasny i ciemny
+• Pierścienie dnia: regeneracja, sen i obciążenie względem celu, z poradą
+• Pasek tygodnia i pytanie dnia, gdy dane wyglądają dziwnie
+• Wynik snu liczy też regularność
+• Pomiar tętna pokazuje wartość na żywo
+• Udostępnianie danych do ChatGPT lub Claude; AI podsuwa kolejne pytania
+• Szybszy start, odczyt na górze, poprawki po północy

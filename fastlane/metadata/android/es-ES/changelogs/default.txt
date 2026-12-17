@@ -1,7 +1,8 @@
 Novedades de esta versión:
-• Deportes: CrossFit, MMA, boxeo, BJJ y los tuyos, con iconos; favoritos primero
-• Entrenamientos: añádelos o cámbialos después; energía según el pulso
-• «¿Fue un entrenamiento?» detecta entrenamientos por el pulso, sensibilidad ajustable
-• Asistente de IA en el menú: recuerda notas y propone cambios que tú confirmas
-• Ordena la pantalla Hoy a tu gusto
-• Recuperación con la HRV nocturna, gráficos corregidos, sin copia en la nube
+• Nuevo aspecto: tres estilos, modo claro y oscuro
+• Anillos del día: recuperación, sueño y esfuerzo frente a un objetivo, con consejo
+• Barra de la semana y pregunta del día cuando los datos parecen raros
+• La puntuación del sueño cuenta también la regularidad
+• La medición del pulso muestra el valor en directo
+• Comparte tus datos con ChatGPT o Claude; la IA sugiere más preguntas
+• Inicio más rápido, lectura arriba, arreglos tras la medianoche

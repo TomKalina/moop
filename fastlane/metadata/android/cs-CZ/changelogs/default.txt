@@ -1,7 +1,8 @@
 Novinky v této verzi:
-• Sporty: crossfit, MMA, box, BJJ i vlastní, s ikonkami; oblíbené nahoře
-• Cvičení: přidání i dodatečná úprava; energie z tepu
-• „Bylo to cvičení?“ pozná trénink podle tepu, citlivost jde nastavit
-• AI asistent v menu: vyberete, co dostane; pamatuje si poznámky a navrhuje změny, které potvrdíte
-• Obrazovku Dnes si uspořádáte po svém
-• Zotavení z nočního HRV, opravené grafy, žádná záloha do cloudu
+• Nový vzhled: tři styly, světlý i tmavý režim
+• Kruhy dne: zotavení, spánek a zátěž proti cíli, s radou na den
+• Pruh s týdnem a otázka dne, když data vypadají divně
+• Skóre spánku počítá i pravidelnost
+• Měření tepu ukazuje živou hodnotu
+• Sdílení dat do ChatGPT nebo Claude; AI nabízí další otázky
+• Rychlejší start, načítání nahoře, opravy po půlnoci

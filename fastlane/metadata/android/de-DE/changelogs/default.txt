@@ -1,7 +1,8 @@
 Neu in dieser Version:
-• Sportarten: CrossFit, MMA, Boxen, BJJ und eigene, mit Symbolen; Favoriten zuerst
-• Trainings: nachträglich hinzufügen oder ändern; Energie aus dem Puls
-• „War das ein Training?“ erkennt Trainings am Puls, Empfindlichkeit einstellbar
-• KI-Assistent im Menü: merkt sich Notizen, schlägt Änderungen vor, Sie bestätigen
-• Heute-Ansicht nach Wunsch anordnen
-• Erholung aus nächtlicher HRV, Diagramme repariert, keine Cloud-Sicherung
+• Neues Aussehen: drei Stile, heller und dunkler Modus
+• Tagesringe: Erholung, Schlaf und Belastung gegen ein Ziel, mit Tipp
+• Wochenleiste und eine Frage des Tages bei auffälligen Daten
+• Der Schlafscore zählt auch Regelmäßigkeit
+• Pulsmessung zeigt den Live-Wert
+• Daten an ChatGPT oder Claude teilen; die KI schlägt Folgefragen vor
+• Schnellerer Start, Lesen oben angezeigt, Korrekturen nach Mitternacht
