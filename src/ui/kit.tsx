@@ -66,18 +66,20 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
           </View>
           {right}
         </View>
-        {children}
-        {syncing ? (
-          <View style={[S.banner, { borderColor: C.ok, backgroundColor: C.okBg }]} accessibilityLiveRegion="polite">
-            <View style={S.between}><Text style={[S.dim, { flex: 1 }]} numberOfLines={1}>{t('Reading the band')} · {t(syncing.label)}</Text><Text style={S.dim}>{syncing.done}/{syncing.total}</Text></View>
-            <View style={{ height: 4, backgroundColor: C.line, borderRadius: 2, marginTop: 6, overflow: 'hidden' }}><View style={{ height: 4, backgroundColor: C.ok, width: `${(syncing.done / Math.max(1, syncing.total)) * 100}%` }} /></View>
-          </View>
-        ) : null}
+        {/* errors and notices right under the title, where the eye is; the progress of a read is the line at the top */}
         {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: C.dangerBg }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: C.warnBg }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {children}
         {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
       </Animated.ScrollView>
       </GestureDetector>
+      {/* a read of the band: a thin line along the top that stays while the page scrolls, the share in the read button */}
+      {syncing ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top, height: 3, backgroundColor: C.track }}
+          accessible accessibilityLabel={`${t('Reading the band')} · ${t(syncing.label)} ${syncing.done}/${syncing.total}`} accessibilityLiveRegion="polite">
+          <View style={{ height: 3, backgroundColor: C.ok, width: `${Math.max(4, (syncing.done / Math.max(1, syncing.total)) * 100)}%` }} />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -253,7 +255,7 @@ export function ConnectionPill() {
   const dot = (color: string) => <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
   const pill = { minHeight: 38, borderRadius: 19, paddingHorizontal: 14, flexDirection: 'row' as const, gap: 8 };
   if (conn === 'on') {
-    return <Pressable accessibilityRole="button" disabled={!!syncing} onPress={() => void sync('light')} style={[S.btn, pill]}>{dot(syncing ? C.warn : C.ok)}<Text style={[S.btnText, { fontSize: 13 }]}>{syncing ? t('Reading') : t('Read')}</Text></Pressable>;
+    return <Pressable accessibilityRole="button" disabled={!!syncing} onPress={() => void sync('light')} style={[S.btn, pill]}>{dot(syncing ? C.warn : C.ok)}<Text style={[S.btnText, { fontSize: 13, fontVariant: ['tabular-nums'] }]}>{syncing ? `${t('Reading')} ${Math.round((syncing.done / Math.max(1, syncing.total)) * 100)} %` : t('Read')}</Text></Pressable>;
   }
   if (conn === 'connecting') return <View style={[S.btn, pill]}>{dot(C.warn)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connecting')}</Text></View>;
   return <Pressable accessibilityRole="button" onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} style={[S.btn, pill]}>{dot(C.faint)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connect')}</Text></Pressable>;
