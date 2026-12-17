@@ -46,3 +46,13 @@ test('too few days give nothing', () => {
   d = toggleHabit(d, addDays(TODAY, -1), 'alcohol', true);
   assert.deepEqual(habitEffects(d, TODAY), []);
 });
+
+test('"none of them": on clears the habits and logs the day, off un-logs it', async () => {
+  const { noneOfThem, toggleHabit } = await import('./habits.ts');
+  const { emptyData } = await import('./model.ts');
+  let d = toggleHabit(emptyData(), '2026-12-17', 'alcohol', true);
+  d = noneOfThem(d, '2026-12-17', true);
+  assert.deepEqual(d.tags['2026-12-17'].tags, []);
+  d = noneOfThem(d, '2026-12-17', false);
+  assert.equal(d.tags['2026-12-17'], undefined);
+});

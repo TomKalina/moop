@@ -16,7 +16,7 @@ import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { answerQuestion, setMigraine, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
+import { answerQuestion, setMigraine, setNoneOfThem, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
@@ -112,53 +112,63 @@ export function JournalCard({ data, day, history = false }: { data: Data; day: s
   const { C, S, design } = useTheme();
   const entry = data.tags[day];
   const on = new Set(entry?.tags ?? []);
+  const none = !!entry && on.size === 0;
+  const level = data.migraine?.[day] ?? 0;
   const [all, setAll] = useState(false);
-  // small chips: the first six and whatever is ticked, the rest behind "+ more"
+  // the first six and whatever is ticked; the rest behind "+ more", folded again with "Less"
   const shown = all ? HABITS : HABITS.filter(([id], i) => i < JOURNAL_FIRST || on.has(id));
   const more = HABITS.length - shown.length;
-  const chip = (active: boolean) => ({ minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: design === 'performance' ? 8 : 999, backgroundColor: active ? C.pill : C.card2 });
+  const round = design === 'performance' ? 8 : 999;
+  // ticked: filled; not ticked: only an outline, so the two never look alike
+  const chip = (active: boolean) => ({ minHeight: 34, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: round, borderWidth: 1,
+    borderColor: active ? C.pill : C.line, backgroundColor: active ? C.pill : 'transparent' });
+  const chipText = (active: boolean) => ({ color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' as const : '400' as const });
   return (
     <Card>
-      <View style={S.between}>
-        <Kicker>{t('Journal')}</Kicker>
-        <View style={[S.row, { gap: 10 }]}>
-          {on.size ? <Text style={S.dim}>{t('{n} ticked', { n: on.size })}</Text> : null}
-          {history ? <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/journal')}><Text style={[S.dim, { color: C.pillText, fontWeight: '600' }]}>{t('History')} ›</Text></Pressable> : null}
-        </View>
-      </View>
-      {!entry ? <Text style={[S.dim, { marginTop: 2 }]}>{t('Tick what was part of this day. After a few weeks Trends shows how each habit goes with your sleep and recovery.')}</Text> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-        {shown.map(([id, label]) => {
-          const active = on.has(id);
-          return (
-            <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: active }} onPress={() => { tick(); setHabit(day, id, !active); }} style={chip(active)}>
-              <Text style={{ color: active ? C.pillText : C.text, fontSize: 13, fontWeight: active ? '600' : '400' }}>{active ? `✓ ${t(label)}` : t(label)}</Text>
-            </Pressable>
-          );
-        })}
-        {more > 0 ? (
-          <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={[chip(false), { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.line }]}>
-            <Text style={{ color: C.dim, fontSize: 13 }}>{t('+ {n} more', { n: more })}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {entry ? (on.size ? null : <Text style={[S.dim, { marginTop: 8 }]}>{t('Saved: none of them.')}</Text>)
-        : <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
-      {/* migraine and its level, kept apart from the habits (data/migraine.ts) */}
-      <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line }}>
-        <Text style={[S.text, { fontWeight: '500', marginBottom: 8 }]}>{t('Migraine')}</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t('Migraine')}>
-          {MIGRAINE_CHOICES.map(([level, label]) => {
-            const active = (data.migraine?.[day] ?? 0) === level;
+      {/* the header opens the whole journal, with the same chevron as the other cards */}
+      {history ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={t('Journal')} hitSlop={8} onPress={() => router.push('/journal')} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+          <Kicker chevron>{t('Journal')}</Kicker>
+        </Pressable>
+      ) : <Kicker>{t('Journal')}</Kicker>}
+
+      {/* migraine first: one short row (data/migraine.ts, kept apart from the habits) */}
+      <View style={[S.row, { marginTop: 10, gap: 8 }]}>
+        <Text style={[S.text, { width: 76 }]}>{t('Migraine')}</Text>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={t('Migraine')}>
+          {MIGRAINE_CHOICES.map(([value, label]) => {
+            const active = level === value;
+            const ill = active && value > 0;
             return (
-              <Pressable key={level} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tick(); setMigraine(day, level); }}
-                style={[chip(active), { flex: 1, alignItems: 'center', paddingHorizontal: 4 }, active && level > 0 ? { backgroundColor: C.dangerBg } : null]}>
-                <Text style={{ color: active ? (level > 0 ? C.danger : C.pillText) : C.text, fontSize: 13, fontWeight: active ? '700' : '400' }} numberOfLines={1}>{t(label)}</Text>
+              <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tick(); setMigraine(day, value); }}
+                style={[chip(active), { flex: 1, alignItems: 'center', paddingHorizontal: 2 }, ill ? { backgroundColor: C.dangerBg, borderColor: C.danger } : null]}>
+                <Text style={[chipText(active), ill ? { color: C.danger } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t(label)}</Text>
               </Pressable>
             );
           })}
         </View>
       </View>
+
+      <Text style={[S.text, { marginTop: 14 }]}>{t('What was part of this day?')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+        {shown.map(([id, label]) => {
+          const active = on.has(id);
+          return (
+            <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked: active }} onPress={() => { tick(); setHabit(day, id, !active); }} style={chip(active)}>
+              <Text style={chipText(active)}>{active ? `✓ ${t(label)}` : t(label)}</Text>
+            </Pressable>
+          );
+        })}
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: none }} onPress={() => { tick(); setNoneOfThem(day, !none); }} style={chip(none)}>
+          <Text style={chipText(none)}>{none ? `✓ ${t('None of them')}` : t('None of them')}</Text>
+        </Pressable>
+        {more > 0 || all ? (
+          <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={{ minHeight: 34, justifyContent: 'center', paddingHorizontal: 6 }}>
+            <Text style={{ color: C.pillText, fontSize: 13, fontWeight: '600' }}>{all ? t('Less') : t('+ {n} more', { n: more })}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {!entry && !level ? <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('After a few weeks Trends show how each habit goes with your sleep and recovery.')}</Text> : null}
     </Card>
   );
 }

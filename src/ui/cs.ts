@@ -891,4 +891,7 @@ export const cs: Record<string, string> = {
   "days with migraine: {n}": "dní s migrénou: {n}",
   "none of them": "nic z toho",
   "not filled in": "nevyplněno",
+  "After a few weeks Trends show how each habit goes with your sleep and recovery.": "Po pár týdnech Trendy ukážou, jak jednotlivé zvyky souvisí se spánkem a zotavením.",
+  "Less": "Méně",
+  "What was part of this day?": "Co patřilo k tomuto dni?",
 };

@@ -28,6 +28,15 @@ export function toggleHabit(data: Data, key: string, habit: string, on: boolean)
   return { ...data, tags: { ...data.tags, [key]: { ...old, tags } } };
 }
 
+/** "None of them" on: the day logged with no habits; off: the day not logged at all (its mood and note go too only when empty). */
+export function noneOfThem(data: Data, key: string, on: boolean): Data {
+  const old = data.tags[key];
+  if (on) return { ...data, tags: { ...data.tags, [key]: { mood: old?.mood ?? 0, note: old?.note ?? '', tags: [] } } };
+  if (!old || old.note || old.mood) return old ? { ...data, tags: { ...data.tags, [key]: { ...old, tags: [] } } } : data;
+  const { [key]: _, ...rest } = data.tags;
+  return { ...data, tags: rest };
+}
+
 /** Marks the day as logged without changing its habits ("none of them"). */
 export const markLogged = (data: Data, key: string): Data =>
   data.tags[key] ? data : { ...data, tags: { ...data.tags, [key]: { mood: 0, tags: [], note: '' } } };

@@ -891,4 +891,7 @@ export const pl: Record<string, string> = {
   "days with migraine: {n}": "dni z migreną: {n}",
   "none of them": "nic z tego",
   "not filled in": "niewypełnione",
+  "After a few weeks Trends show how each habit goes with your sleep and recovery.": "Po kilku tygodniach Trendy pokażą, jak każdy nawyk wiąże się ze snem i regeneracją.",
+  "Less": "Mniej",
+  "What was part of this day?": "Co należało do tego dnia?",
 };

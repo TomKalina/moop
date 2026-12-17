@@ -891,4 +891,7 @@ export const hi: Record<string, string> = {
   "days with migraine: {n}": "माइग्रेन वाले दिन: {n}",
   "none of them": "इनमें से कुछ नहीं",
   "not filled in": "नहीं भरा",
+  "After a few weeks Trends show how each habit goes with your sleep and recovery.": "कुछ हफ़्तों बाद ट्रेंड दिखाएँगे कि हर आदत आपकी नींद और रिकवरी से कैसे जुड़ी है।",
+  "Less": "कम दिखाएँ",
+  "What was part of this day?": "इस दिन में क्या-क्या था?",
 };

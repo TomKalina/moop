@@ -17,7 +17,7 @@ import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
 import { type Effort, effortWorkout, refreshEnergy, saveManualWorkout } from '../data/efforts.ts';
 import type { Workout } from '../data/model.ts';
-import { markLogged, toggleHabit } from '../data/habits.ts';
+import { markLogged, noneOfThem, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
@@ -625,6 +625,8 @@ export const confirmEffort = (e: Effort, type: number) => update((d) => putWorko
 /** The owner said the stretch was no workout: it is not asked about again. */
 export const dismissEffort = (e: Effort) => update((d) => ({ ...d, dismissed: [...(d.dismissed ?? []), { start: e.start, end: e.end }] }));
 export const logNoHabits = (key: string) => update((d) => markLogged(d, key));
+/** The journal's "none of them" chip: on clears the day's habits and logs it, off un-logs the day. */
+export const setNoneOfThem = (key: string, on: boolean) => update((d) => noneOfThem(d, key, on));
 
 export async function saveGoals(goals: Goals) {
   update((d) => ({ ...d, goals, managed: true }));
