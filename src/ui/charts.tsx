@@ -16,7 +16,7 @@ const W = 320;
 const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : undefined;
 const HOURS = [0, 6, 12, 18, 24];
 const Axis = ({ y }: { y: number }) => (
-  <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
+  <>{HOURS.map((h) => <SvgText key={h} x={(h / 24) * W} y={y} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}>{`${h}:00`}</SvgText>)}</>
 );
 const box = (h: number) => ({ width: '100%' as const, aspectRatio: W / h });
 
@@ -178,11 +178,11 @@ function LineView({ values, color, height = 120, min, max, label, axis = true, d
     <View style={box(height)} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${height}`}>
         <SvgLine x1={0} x2={W} y1={H} y2={H} stroke={C.line} />
-        {real.length && axis ? <><SvgText x={0} y={10} fontSize={10} fontFamily={FONT} fill={C.faint}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={10} fontFamily={FONT} fill={C.faint}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
+        {real.length && axis ? <><SvgText x={0} y={11} fontSize={11} fontFamily={FONT} fill={C.dim}>{hi.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText><SvgText x={0} y={H - 3} fontSize={11} fontFamily={FONT} fill={C.dim}>{lo.toLocaleString(LOCALE, { maximumFractionDigits: decimals })}</SvgText></> : null}
         {/* gaps of an hour or more between readings: the band was off the wrist or not measuring; shaded, not drawn as a line */}
         {gaps.map(([a, b]) => <Rect key={a} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={H} fill={C.track} />)}
         <Sweep w={W} h={height}>
-          {d ? <Path d={d} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /> : null}
+          {d ? <Path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" /> : null}
           {dots.map(([px, py], i) => <Circle key={i} cx={px} cy={py} r={2} fill={color} />)}
         </Sweep>
         {axis ? <Axis y={height - 3} /> : null}
@@ -212,8 +212,8 @@ function HypnogramView({ start, stages, label }: { start: number; stages: string
           at += n;
           return <Rect key={i} x={px} width={Math.max(0.6, (n / total) * W)} y={STAGE_ROW[s] * rowH + 3} height={rowH - 5} rx={2} fill={stageColor(s)} />;
         })}</Sweep>
-        <SvgText x={0} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint}>{fmt(start)}</SvgText>
-        <SvgText x={W} y={h - 4} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
+        <SvgText x={0} y={h - 4} fontSize={11} fontFamily={FONT} fill={C.dim}>{fmt(start)}</SvgText>
+        <SvgText x={W} y={h - 4} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor="end">{fmt(start + total * 60_000)}</SvgText>
       </Svg>
     </View>
     </Scrub>
@@ -259,7 +259,7 @@ export function Rings({ items, size = 220, children }: { items: { value: number 
   );
 }
 
-export function WeekBars({ items, color, label, unit, decimals }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string; decimals?: number }) {
+export function WeekBars({ items, color, label, unit, decimals, highlightLast }: { items: { key: string; value: number }[]; color: string; label: string; unit?: string; decimals?: number; highlightLast?: boolean }) {
   const digits = (v: number) => decimals ?? (v < 30 ? 1 : 0);
   const top = Math.max(...items.map((i) => i.value), 1);
   const bw = W / items.length;
@@ -272,11 +272,11 @@ export function WeekBars({ items, color, label, unit, decimals }: { items: { key
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} 110`}>
         <Sweep w={W} h={80} up>{items.map((it, i) => (
           <G key={it.key}>
-            {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={3} fill={color} /> : null}
-            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: digits(it.value) }) : ''}</SvgText>
+            {it.value > 0 ? <Rect x={i * bw + bw * 0.2} width={bw * 0.6} y={78 - (it.value / top) * 64} height={(it.value / top) * 64} rx={5} fill={color} fillOpacity={highlightLast && i < items.length - 1 ? 0.48 : 1} /> : null}
+            <SvgText x={i * bw + bw / 2} y={78 - (it.value / top) * 64 - 3} fontSize={10} fontFamily={FONT} fill={C.text} textAnchor="middle">{it.value > 0 ? it.value.toLocaleString(LOCALE, { maximumFractionDigits: digits(it.value) }) : ''}</SvgText>
           </G>
         ))}</Sweep>
-        {items.map((it, i) => <SvgText key={it.key} x={i * bw + bw / 2} y={94} fontSize={10} fontFamily={FONT} fill={C.faint} textAnchor="middle">{day(it.key)}</SvgText>)}
+        {items.map((it, i) => <SvgText key={it.key} x={i * bw + bw / 2} y={94} fontSize={11} fontFamily={FONT} fill={C.dim} textAnchor="middle">{day(it.key)}</SvgText>)}
       </Svg>
     </View>
     </Scrub>
@@ -297,11 +297,11 @@ function SharesBar({ parts }: { parts: { label: string; value: number; color: st
 }
 
 /** A horizontal bar split by shares, with a legend. */
-export function Shares({ parts, legendOnly }: { parts: { label: string; value: number; color: string; text?: string }[]; legendOnly?: boolean }) {
+export function Shares({ parts, legendOnly, vertical }: { parts: { label: string; value: number; color: string; text?: string }[]; legendOnly?: boolean; vertical?: boolean }) {
   const total = parts.reduce((n, p) => n + p.value, 0) || 1;
   const shown = parts.filter((p) => p.value > 0);
   return (
-    <View style={legendOnly ? { alignItems: 'center', marginTop: 8 } : undefined}>
+    <View style={vertical ? { flex: 1 } : legendOnly ? { marginTop: 16 } : undefined}>
       {legendOnly ? null : (
         <Scrub count={shown.length} describe={(i) => `${shown[i].label}${shown[i].text ? ` ${shown[i].text}` : ''} · ${Math.round((shown[i].value / total) * 100)} %`}
           pick={(f) => { let acc = 0; for (let i = 0; i < shown.length; i++) { acc += shown[i].value / total; if (f <= acc) return i; } return shown.length - 1; }}
@@ -309,11 +309,14 @@ export function Shares({ parts, legendOnly }: { parts: { label: string; value: n
           <SharesBar parts={shown} />
         </Scrub>
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <View style={vertical ? { gap: 12 } : { flexDirection: 'row', flexWrap: 'wrap', gap: legendOnly ? 4 : 12 }}>
         {parts.map((p) => (
-          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.color }} />
-            <Text style={{ color: C.dim, fontSize: 12 }}>{p.label} {p.text ?? `${Math.round((p.value / total) * 100)} %`}</Text>
+          <View key={p.label} style={[{ gap: 4, alignItems: 'center' }, vertical ? { alignItems: 'flex-start', gap: 1 } : legendOnly ? { flex: 1, justifyContent: 'space-between' } : { flexDirection: 'row' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.color }} />
+              <Text style={{ color: C.dim, fontSize: vertical ? 14 : 12, flexShrink: 1 }}>{p.label}</Text>
+            </View>
+            <Text style={{ color: C.text, fontSize: vertical ? 22 : legendOnly ? 16 : 12, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{p.text ?? `${Math.round((p.value / total) * 100)} %`}</Text>
           </View>
         ))}
       </View>

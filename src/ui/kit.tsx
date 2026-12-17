@@ -62,7 +62,7 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
               style={({ pressed }) => ({ width: 40, height: 44, marginLeft: -10, marginRight: -6, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.pill : 'transparent' })}>
               <Icon name="back" size={26} color={C.text} weight={2.2} />
             </Pressable> : null}
-            {head ?? <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
+            {head ?? <Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={2} accessibilityRole="header">{title}</Text>}
           </View>
           {right}
         </View>
@@ -93,7 +93,7 @@ export function Card({ children, onPress, style, label }: { children: ReactNode;
 export function Kicker({ children, chevron }: { children: string; chevron?: boolean }) {
   return (
     <View style={S.between}>
-      <Text style={[S.title, { flexShrink: 1 }]} numberOfLines={1}>{children}</Text>
+      <Text style={[S.title, { flexShrink: 1 }]} numberOfLines={2}>{children}</Text>
       {chevron ? <View style={{ flexShrink: 0 }}><Icon name="next" size={16} color={C.faint} /></View> : null}
     </View>
   );
@@ -118,7 +118,7 @@ export function TextLink({ label, onPress, style }: { label: string; onPress: ()
 export function Btn({ label, onPress, primary, danger, disabled, small, style, icon, leading }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; icon?: IconName; leading?: IconName }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={icon ? label : undefined} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 36, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
+      style={({ pressed }) => [S.btn, primary && S.btnPrimary, small && { minHeight: 40, paddingHorizontal: 12 }, (disabled || pressed) && { opacity: 0.5 }, style]}>
       {icon ? <Icon name={icon} size={20} color={primary ? C.onPrimary : C.text} />
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {leading ? <Icon name={leading} size={16} color={primary ? C.onPrimary : C.text} /> : null}
@@ -146,8 +146,8 @@ export function Seg<T extends string | number>({ value, options, onChange, label
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(o.value); }}
-            style={[S.btn, { flex: 1, minHeight: 40, paddingHorizontal: 6 }, on && S.btnPrimary]}>
-            <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{o.label}</Text>
+            style={[S.btn, { flex: 1, minHeight: 44, paddingHorizontal: 6 }, on && S.btnPrimary]}>
+            <Text style={[S.btnText, { fontWeight: on ? '700' : '400', fontSize: 14 }, on && S.btnTextPrimary]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -164,7 +164,7 @@ function Select<T extends string | number>({ value, options, onChange, label, pl
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? ''}`} onPress={() => setOpen(true)}
         style={({ pressed }) => [S.btn, { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 }, pressed && { opacity: 0.7 }]}>
-        <Text style={[S.btnText, { flex: 1 }, !current && placeholder ? { color: C.dim, fontWeight: '400' } : null]} numberOfLines={1}>{current?.label ?? placeholder ?? '–'}</Text>
+        <Text style={[S.btnText, { flex: 1, textAlign: 'left' }, !current && placeholder ? { color: C.dim, fontWeight: '400' } : null]} numberOfLines={1}>{current?.label ?? placeholder ?? '–'}</Text>
         <Icon name="next" size={18} color={C.dim} />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
@@ -190,13 +190,13 @@ function Select<T extends string | number>({ value, options, onChange, label, pl
 export function Item({ title, sub, onPress, right, first, disabled, icon }: { title: string; sub?: string; onPress?: () => void; right?: ReactNode; first?: boolean; disabled?: boolean; icon?: IconName }) {
   const body = (
     <>
-      {icon ? <View style={{ marginRight: 12 }}><Icon name={icon} size={22} color={C.dim} /></View> : null}
-      <View style={{ flex: 1 }}><Text style={S.text}>{title}</Text>{sub ? <Text style={S.dim}>{sub}</Text> : null}</View>
+      {icon ? <View><Icon name={icon} size={22} color={C.pillText} /></View> : null}
+      <View style={{ flex: 1, gap: 3 }}><Text style={[S.text, { fontWeight: '500' }]}>{title}</Text>{sub ? <Text style={S.dim}>{sub}</Text> : null}</View>
       {right ?? (onPress ? <Icon name="next" size={18} color={C.faint} /> : null)}
     </>
   );
   const style = [S.item, first && { borderTopWidth: 0 }, disabled && { opacity: 0.5 }];
-  return onPress ? <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={style}>{body}</Pressable> : <View style={style}>{body}</View>;
+  return onPress ? <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: C.pill }]}>{body}</Pressable> : <View style={style}>{body}</View>;
 }
 
 /** One numbered step of a guide (first start, AI setup). */
@@ -232,7 +232,7 @@ function DayArrow({ day, to, onChange }: { day: string; to: -1 | 1; onChange: (d
     <Pressable accessibilityRole="button" accessibilityLabel={t(to < 0 ? 'Previous day' : 'Next day')} accessibilityState={{ disabled: off }} disabled={off} hitSlop={6}
       onPress={() => { tick(); onChange(addDays(day, to)); }}
       style={({ pressed }) => ({ width: 40, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.25 : 1, backgroundColor: pressed ? C.pill : 'transparent' })}>
-      <Icon name={to < 0 ? 'back' : 'next'} size={22} color={C.dim} />
+      <Icon name={to < 0 ? 'back' : 'next'} size={22} color={C.pillText} />
     </Pressable>
   );
 }
@@ -253,12 +253,12 @@ export function ConnectionPill() {
   const conn = useApp((s) => s.conn);
   const syncing = useApp((s) => s.sync);
   const dot = (color: string) => <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
-  const pill = { minHeight: 38, borderRadius: 19, paddingHorizontal: 14, flexDirection: 'row' as const, gap: 8 };
+  const pill = { minHeight: 42, borderRadius: 21, backgroundColor: C.pill, borderColor: 'transparent', paddingHorizontal: 14, flexDirection: 'row' as const, gap: 8 };
   if (conn === 'on') {
-    return <Pressable accessibilityRole="button" disabled={!!syncing} onPress={() => void sync('light')} style={[S.btn, pill]}>{dot(syncing ? C.warn : C.ok)}<Text style={[S.btnText, { fontSize: 13, fontVariant: ['tabular-nums'] }]}>{syncing ? `${t('Reading')} ${Math.round((syncing.done / Math.max(1, syncing.total)) * 100)} %` : t('Read')}</Text></Pressable>;
+    return <Pressable accessibilityRole="button" disabled={!!syncing} onPress={() => void sync('light')} style={[S.btn, pill]}>{dot(syncing ? C.warn : C.ok)}<Text style={[S.btnText, { color: C.pillText, fontSize: 14, fontVariant: ['tabular-nums'] }]}>{syncing ? `${t('Reading')} ${Math.round((syncing.done / Math.max(1, syncing.total)) * 100)} %` : t('Read')}</Text></Pressable>;
   }
-  if (conn === 'connecting') return <View style={[S.btn, pill]}>{dot(C.warn)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connecting')}</Text></View>;
-  return <Pressable accessibilityRole="button" onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} style={[S.btn, pill]}>{dot(C.faint)}<Text style={[S.btnText, { fontSize: 13 }]}>{t('Connect')}</Text></Pressable>;
+  if (conn === 'connecting') return <View style={[S.btn, pill]}>{dot(C.warn)}<Text style={[S.btnText, { color: C.pillText, fontSize: 14 }]}>{t('Connecting')}</Text></View>;
+  return <Pressable accessibilityRole="button" onPress={() => void connectAny().then((r) => { if (r === 'scan') router.push('/scan'); })} style={[S.btn, pill]}>{dot(C.faint)}<Text style={[S.btnText, { color: C.pillText, fontSize: 14 }]}>{t('Connect')}</Text></Pressable>;
 }
 
 export const num = (n: number) => Math.round(n).toLocaleString(LOCALE);
@@ -328,7 +328,17 @@ export function SportPicker({ value, onChange, favourites, fallback, allowed }: 
   return (
     <>
       <View style={[S.row, { flexWrap: 'wrap' }]}>
-        {first.map((type) => <Btn key={type} small primary={type === value} style={{ flexGrow: 1 }} label={sport(type)} leading={sportIconName(type, icons)} onPress={() => { tick(); onChange(type); }} />)}
+        {first.map((type) => {
+          const selected = type === value;
+          const color = selected ? C.pillText : C.dim;
+          return (
+            <Pressable key={type} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { tick(); onChange(type); }}
+              style={({ pressed }) => [S.btn, { flexBasis: '29%', flexGrow: 1, minHeight: 84, paddingHorizontal: 6, gap: 7, backgroundColor: selected ? C.pill : C.card2, borderColor: selected ? C.pillText : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+              <Icon name={sportIconName(type, icons)} size={26} color={color} />
+              <Text style={[S.btnText, { fontSize: 14, color }]}>{sport(type)}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       {rest.length ? (
         <View style={{ marginTop: 8 }}>

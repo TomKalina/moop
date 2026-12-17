@@ -13,7 +13,6 @@ import { useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { supportUrl } from '@/src/ui/dayCards';
 import { t } from '@/src/ui/i18n';
-import { Icon } from '@/src/ui/icons';
 import { ago, Btn, Card, Item, num, Screen, Section, Seg, sport, Toggle } from '@/src/ui/kit';
 import { C, S, THEME_CHOICES, type ThemeChoice, themeSwatch } from '@/src/ui/theme';
 
@@ -112,7 +111,7 @@ function issueUrl(band: { name?: string; firmware?: string }) {
 function ThemePicker() {
   const theme = useThemeChoice();
   return (
-    <View style={[S.card, { flexDirection: 'row', gap: 10, padding: 12 }]} accessibilityRole="radiogroup">
+    <View style={[S.card, { flexDirection: 'row', gap: 6, padding: 10 }]} accessibilityRole="radiogroup">
       {THEME_CHOICES.map((c) => {
         const sw = themeSwatch(c);
         const on = theme === c;
@@ -124,7 +123,7 @@ function ThemePicker() {
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sw.accent }} />
               </View>
             </View>
-            <Text style={[S.dim, { fontSize: 12 }, on && { color: C.pillText, fontWeight: '700' }]} numberOfLines={1}>{t(THEMES[c][0])}</Text>
+            <Text style={[S.dim, { fontSize: 12, textAlign: 'center' }, on && { color: C.pillText, fontWeight: '700' }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>{t(THEMES[c][0])}</Text>
           </Pressable>
         );
       })}
@@ -138,30 +137,19 @@ export default function Me() {
   const goals: [string, string][] = [[num(data.goals.steps), t('steps')], [String(data.goals.kcal), 'kcal'], [`${data.goals.minutes} min`, t('of movement')]];
   return (
     <Screen tabs title={t('Me')}>
-      <Card onPress={() => router.push('/profile')} label={t('Profile')}>
-        <View style={S.row}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center' }}><Icon name="me" size={24} color={C.pillText} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={[S.text, { fontWeight: '600' }]}>{t('Profile')}</Text>
-            <Text style={S.dim}>{`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`}</Text>
-          </View>
-          <Icon name="next" size={18} color={C.faint} />
-        </View>
-      </Card>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('Daily goals')} onPress={() => router.push('/goals')} style={({ pressed }) => [{ flexDirection: 'row', gap: 8, marginVertical: 4 }, pressed && { opacity: 0.7 }]}>
-        {goals.map(([v, unit]) => (
-          <View key={unit} style={[S.stat, { minWidth: 0 }]}>
-            <Text style={S.statValue} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
-            <Text style={[S.dim, { fontSize: 12 }]} numberOfLines={1}>{t('daily goal')} · {unit}</Text>
-          </View>
-        ))}
-      </Pressable>
+      <View style={S.list}>
+        <Item first icon="me" title={t('Profile')} sub={`${p.male ? t('Man') : t('Woman')}, ${new Date().getFullYear() - p.birthYear} ${t('years')}, ${p.heightCm} cm, ${p.weightKg} kg${data.managed ? '' : ` · ${t('default values so far')}`}`} onPress={() => router.push('/profile')} />
+        <Item icon="sport_target" title={t('Daily goals')} sub={goals.map(([v, unit]) => `${v} ${unit}`).join(' · ')} onPress={() => router.push('/goals')} />
+      </View>
 
       <Section>{t('Body and training')}</Section>
       <View style={S.list}>
-        <Item first title={t('Sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Favourites, your own sports, "Was it a workout?"')} onPress={() => router.push('/sports')} />
-        <Item title={t('Calm down')} sub={t('Guided breathing with the band')} onPress={() => router.push('/relax')} />
+        <Item first icon="workouts" title={t('Sports')} sub={data.sports?.length ? data.sports.map(sport).join(', ') : t('Favourites, your own sports, "Was it a workout?"')} onPress={() => router.push('/sports')} />
+        <Item icon="sport_yoga" title={t('Calm down')} sub={t('Guided breathing with the band')} onPress={() => router.push('/relax')} />
       </View>
+
+      <Section>{t('Appearance')}</Section>
+      <ThemePicker />
 
       <Section>{t('My data')}</Section>
       <View style={S.list}>
@@ -169,9 +157,6 @@ export default function Me() {
       </View>
       {healthAvailable ? <HealthCard /> : null}
       {notifyAvailable ? <NotifyCard /> : null}
-
-      <Section>{t('Appearance')}</Section>
-      <ThemePicker />
 
       <Section>{t('About the app')}</Section>
       <View style={S.list}>

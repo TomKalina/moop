@@ -275,17 +275,17 @@ export function WeekStrip({ data, day, onChange }: { data: Data; day: string; on
         return (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={rec === null ? name : `${name}: ${t('Recovery')} ${rec} %`}
             onPress={() => { if (!on) { tick(); onChange(k); } }}
-            style={({ pressed }) => ({ width: 44, alignItems: 'center', gap: 3, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.pill : 'transparent', opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ fontSize: 12, color: on ? C.pillText : C.faint, fontWeight: on ? '700' : '400' }}>{date.toLocaleDateString(LOCALE, { weekday: 'narrow' })}</Text>
+            style={({ pressed }) => ({ flex: 1, maxWidth: 56, alignItems: 'center', gap: 3, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.text : 'transparent', opacity: pressed ? 0.6 : 1 })}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, color: on ? C.bg : C.faint, fontWeight: on ? '700' : '400' }}>{date.toLocaleDateString(LOCALE, { weekday: 'short' })}</Text>
             <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={36} height={36} style={{ position: 'absolute' }}>
-                <Circle cx={18} cy={18} r={r} stroke={C.track} strokeWidth={4} fill="none" />
-                {rec !== null ? <Circle cx={18} cy={18} r={r} stroke={C[recoveryTone(rec)]} strokeWidth={4} fill="none" strokeLinecap="round"
+                <Circle cx={18} cy={18} r={r} stroke={on ? C.dim : C.track} strokeWidth={3} fill="none" />
+                {rec !== null ? <Circle cx={18} cy={18} r={r} stroke={on ? C.bg : C[recoveryTone(rec)]} strokeWidth={3} fill="none" strokeLinecap="round"
                   strokeDasharray={`${(around * Math.max(2, rec)) / 100} ${around}`} transform="rotate(-90 18 18)" /> : null}
               </Svg>
-              <Text style={{ fontSize: 12, fontWeight: '500', color: rec === null ? C.faint : C.text }}>{rec ?? '·'}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: on ? C.bg : C.text }}>{date.getDate()}</Text>
             </View>
-            <Text style={{ fontSize: 11, color: C.faint }}>{date.getDate()}.</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 11, color: on ? C.bg : C.dim }}>{rec === null ? '·' : `${rec}%`}</Text>
           </Pressable>
         );
       })}

@@ -33,7 +33,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         <Rect x="0" y="0" width="100%" height={FADE} fill="url(#tabbar-fade)" />
       </Svg>
       <View accessibilityRole="tablist" style={[{ flexDirection: 'row', maxWidth: 560, width: '100%', alignSelf: 'center', // the phone has no blur behind the bar, so there it is nearly solid
-        backgroundColor: Platform.OS === 'web' ? C.glass : C.glassSolid, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 5, gap: 4, boxShadow: C.dark ? '0 10px 30px rgba(0,0,0,0.55)' : '0 10px 30px rgba(15,23,42,0.16)' }, Platform.OS === 'web' && ({ backdropFilter: 'blur(20px) saturate(160%)' } as object)]}>
+        backgroundColor: Platform.OS === 'web' ? C.glass : C.glassSolid, borderColor: C.line, borderWidth: 1, borderRadius: 30, padding: 6, gap: 2, boxShadow: C.dark ? '0 10px 30px rgba(0,0,0,0.55)' : '0 10px 30px rgba(15,23,42,0.16)' }, Platform.OS === 'web' && ({ backdropFilter: 'blur(20px) saturate(160%)' } as object)]}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const title = descriptors[route.key].options.title ?? route.name;
@@ -43,9 +43,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           };
           return (
             <Pressable key={route.key} onPress={press} accessibilityRole="tab" aria-selected={focused} accessibilityLabel={title}
-              style={({ pressed }) => [{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 46, borderRadius: 23, backgroundColor: focused ? C.pill : 'transparent' }, pressed && { opacity: 0.6 }]}>
-              <Icon name={(route.name === 'index' ? 'today' : route.name) as IconName} size={22} color={focused ? C.pillText : C.faint} weight={focused ? 2.2 : 1.8} />
-              <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 15, fontWeight: focused ? '700' : '500', color: focused ? C.pillText : C.faint }}>{title}</Text>
+              style={({ pressed }) => [{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 58, borderRadius: 24, backgroundColor: focused ? C.pill : 'transparent' }, pressed && { opacity: 0.6 }]}>
+              <Icon name={(route.name === 'index' ? 'today' : route.name) as IconName} size={22} color={focused ? C.pillText : C.dim} weight={focused ? 2.2 : 1.8} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontSize: 12, lineHeight: 16, fontWeight: focused ? '700' : '500', color: focused ? C.pillText : C.dim }}>{title}</Text>
             </Pressable>
           );
         })}

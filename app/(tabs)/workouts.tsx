@@ -51,14 +51,15 @@ export default function Workouts() {
   const icons = useSportIcons();
   const options = startable(kinds, own);
   const [picked, setType] = useState<number | null>(null);
-  const type = picked ?? sportsFirst(favourites, DEFAULT_TYPES, options)[0] ?? 1;
+  const fallback = DEFAULT_TYPES.filter((id) => options.includes(id)).slice(0, 3);
+  const type = picked ?? sportsFirst(favourites, fallback, options)[0] ?? 1;
   const low = battery !== undefined && battery <= 5;
   return (
     <Screen tabs title={t('Workouts')}>
       {training ? <Live /> : (
         <Card>
           <Text style={S.h2}>{t('Start a workout')}</Text>
-          <SportPicker value={type} onChange={setType} favourites={favourites} fallback={DEFAULT_TYPES} allowed={options} />
+          <SportPicker value={type} onChange={setType} favourites={favourites} fallback={fallback} allowed={options} />
           {bandKind(type) !== type ? <Text style={[S.dim, { marginBottom: 6 }]}>{t('The band does not know {sport}: it records it as {kind}, and MOOP files it as {sport}.', { sport: sport(type), kind: sport(bandKind(type)) })}</Text> : null}
           {favourites?.some((x) => !options.includes(x)) ? <Text style={[S.dim, { marginBottom: 6 }]}>{t('The band cannot record: {list}. Such a workout still counts when you name it under "Was it a workout?" on Today.', { list: favourites.filter((x) => !options.includes(x)).map(sport).join(', ') })}</Text> : null}
           <Btn primary style={{ marginTop: 12 }} label={`${t('Start')}: ${sport(type)}`} disabled={conn !== 'on' || low} onPress={() => void startTraining(type)} />
@@ -66,7 +67,7 @@ export default function Workouts() {
         </Card>
       )}
       <View style={[S.between, { marginTop: 14 }]}>
-        <Text style={S.h2}>{t('Records')}</Text>
+        <Text style={[S.h2, { flexShrink: 1 }]}>{t('Records')}</Text>
         <Btn small label={t('Add a workout')} onPress={() => router.push('/workout-edit')} />
       </View>
       {workouts.length ? (

@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
@@ -80,6 +80,8 @@ export default function Today() {
   const { night, naps } = sleepOf(data, day);
   const score = scoreOfDay(data, day);
   const rec = recoveryOf(data, day);
+  const { width, fontScale } = useWindowDimensions();
+  const sideBySide = !!rec && width >= 374 && fontScale <= 1.1;
   const temp = tempDeviation(data, day);
   const workouts = data.workouts.filter((w) => dayKey(w.start) === day);
   const stressSpots = data.spots.filter((x) => x.kind === 'stress' && dayKey(x.at) === day);
@@ -116,6 +118,9 @@ export default function Today() {
       <Card onPress={go('/activity')} label={t('Activity')}>
         <Kicker chevron>{t('Activity')}</Kicker>
         <Big value={<CountUp value={s.steps} />} unit={t('steps of {goal}', { goal: num(data.goals.steps) })} />
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: C.track, marginVertical: 10, overflow: 'hidden' }}>
+          <View style={{ height: 8, backgroundColor: C.steps, borderRadius: 4, width: `${Math.min(100, 100 * s.steps / Math.max(1, data.goals.steps))}%` }} />
+        </View>
         <Text style={S.dim}>{num(s.kcal)} kcal · {km(s.distanceM)}{s.activeMin ? ` · ${num(s.activeMin)} ${t('min of movement')}` : ''}</Text>
         {d?.steps.some(Boolean) ? <Bars values={d.steps} color={C.steps} height={70} unit={t('steps')} label={t('Steps per half-hour')} /> : null}
       </Card>
@@ -125,7 +130,7 @@ export default function Today() {
         <Kicker chevron>{t('Sleep')}</Kicker>
         {night && m ? (
           <>
-            <View style={S.between}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
+            <View style={[S.between, { flexWrap: 'wrap' }]}><Big value={hm(m.asleep)} />{score ? <View style={{ alignItems: 'flex-end' }}><Big value={score.score} /><Text style={S.dim}>{t(SCORE_LABEL[score.label])}</Text></View> : null}</View>
             <Text style={S.dim}>{clock(night.start)} – {clock(night.end)}{napMin ? ` · ${t('naps')} ${hm(napMin)}` : ''}</Text>
             <Shares parts={[
               { label: t('Deep'), value: m.deep, color: C.deep, text: hm(m.deep) }, { label: t('Light'), value: m.light, color: C.light, text: hm(m.light) },
@@ -182,7 +187,7 @@ export default function Today() {
   return (
     <Screen tabs title="MOOP" head={<Text style={[S.h1, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>}
       right={isToday ? <ConnectionPill /> : <TodayPill onPress={() => setDay(today)} />} onRefresh={refreshBand} onSwipe={(to) => setDay((d) => stepDay(d, to))}>
-      <Text style={[S.dim, { marginTop: -6, marginBottom: 6 }]} numberOfLines={1}>{isToday ? [
+      <Text style={[S.dim, { marginTop: -4, marginBottom: 10 }]} numberOfLines={2}>{isToday ? [
         new Date(`${today}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
         hasBand ? `${conn === 'on' ? '' : `${t('Band not connected')} · `}${t('read')} ${ago(data.band.lastSync, minuteNow)}` : null,
         hasBand && data.band.battery !== undefined ? `${t('battery')} ${Math.min(100, data.band.battery)} %` : null,
@@ -206,32 +211,39 @@ export default function Today() {
       <BatteryCard data={data} demo={demo} />
       <FirmwareCard data={data} />
       <Card onPress={() => router.push({ pathname: '/day', params: { d: day } })} label={t('The day in detail')}>
-        <Rings items={[
-          { value: rec ? rec.score / 100 : null, color: recColor, label: t('Recovery') },
-          { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
-          { value: strain ? strain.score / (target ?? 100) : null, color: C.coral, label: t('Strain') },
-        ]}>
-          {rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200', color: recColor }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{
-              !isToday || target === null ? t(RECOVERY_TEXT[recoveryBand(rec.score)])
-                : centre === 'sleep' && need ? t('{t} of sleep tonight', { t: hm(need.minutes) })
-                  : centre === 'strain' && strain ? t('strain {s} of {n}', { s: strain.score, n: target })
-                    : t('strain up to {n} today', { n: target })}</Text></>
-            : centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
-            : centre === 'sleep' && need ? <><Text style={S.kicker}>{t('Tonight')}</Text><Text style={[S.big, { fontSize: 32, fontWeight: '200' }]}>{hm(need.minutes)}</Text><Text style={[S.dim, RING_NOTE]}>{t('of sleep you need')}</Text></>
-            : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '200' }]} value={score.score} /><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
-            : <><Text style={S.kicker}>{t('Steps')}</Text><CountUp style={[S.big, { fontSize: 34, fontWeight: '200' }]} value={s.steps} /></>}
-        </Rings>
-        <Shares legendOnly parts={[
-          { label: t('Recovery'), value: 1, color: recColor, text: rec ? `${rec.score} %` : '–' },
-          { label: t('Sleep'), value: 1, color: C.violet, text: score ? String(score.score) : '–' },
-          { label: t('Strain'), value: 1, color: C.coral, text: strain ? (target !== null ? `${strain.score} / ${target}` : String(strain.score)) : '–' },
-        ]} />
+        <View style={sideBySide ? [S.row, { gap: 20 }] : undefined}>
+          <Rings size={sideBySide ? 176 : 220} items={[
+            { value: rec ? rec.score / 100 : null, color: recColor, label: t('Recovery') },
+            { value: score ? score.score / 100 : null, color: C.violet, label: t('Sleep') },
+            { value: strain ? strain.score / (target ?? 100) : null, color: C.coral, label: t('Strain') },
+          ]}>
+            {rec && sideBySide ? (
+              <>
+                <CountUp style={[S.big, { fontSize: 40, fontWeight: '700' }]} value={rec.score} />
+                <Text style={[S.dim, { maxWidth: 88 }]} numberOfLines={1} adjustsFontSizeToFit>{t('Recovery')}</Text>
+              </>
+            ) : rec ? <><Text style={S.kicker}>{t('Recovery')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '600' }]} value={rec.score} /><Text style={[S.dim, RING_NOTE]}>{
+                !isToday || target === null ? t(RECOVERY_TEXT[recoveryBand(rec.score)])
+                  : centre === 'sleep' && need ? t('{t} of sleep tonight', { t: hm(need.minutes) })
+                    : centre === 'strain' && strain ? t('strain {s} of {n}', { s: strain.score, n: target })
+                      : t('strain up to {n} today', { n: target })}</Text></>
+              : centre === 'strain' && strain ? <><Text style={S.kicker}>{t('Strain')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '500' }]} value={strain.score} /><Text style={[S.dim, RING_NOTE]}>{target !== null ? t('of {n} for your recovery', { n: target }) : t(STRAIN_TEXT[strain.level])}</Text></>
+              : centre === 'sleep' && need ? <><Text style={S.kicker}>{t('Tonight')}</Text><Text style={[S.big, { fontSize: 32, fontWeight: '500' }]}>{hm(need.minutes)}</Text><Text style={[S.dim, RING_NOTE]}>{t('of sleep you need')}</Text></>
+              : score ? <><Text style={S.kicker}>{t('Sleep')}</Text><CountUp style={[S.big, { fontSize: 44, fontWeight: '500' }]} value={score.score} /><Text style={[S.dim, RING_NOTE]}>{t(SCORE_LABEL[score.label])}</Text></>
+              : <><Text style={S.kicker}>{t('Steps')}</Text><CountUp style={[S.big, { fontSize: 34, fontWeight: '500' }]} value={s.steps} /></>}
+          </Rings>
+          <Shares legendOnly vertical={sideBySide} parts={[
+            { label: t('Recovery'), value: 1, color: recColor, text: rec ? `${rec.score} %` : '–' },
+            { label: t('Sleep'), value: 1, color: C.violet, text: score ? `${score.score} / 100` : '–' },
+            { label: t('Strain'), value: 1, color: C.coral, text: strain ? (target !== null ? `${strain.score} / ${target}` : String(strain.score)) : '–' },
+          ]} />
+        </View>
         {rec && tone ? (
-          <View style={[S.row, { alignItems: 'flex-start', marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: C[`${tone}Bg`] }]}>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: C[tone] }}>
-              <Text style={{ color: C.dark ? C.bg : '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{t(RECOVERY_CHIP[recoveryBand(rec.score)])}</Text>
+          <View style={{ alignItems: 'flex-start', gap: 6, marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line }}>
+            <View style={{ borderLeftWidth: 3, paddingLeft: 8, borderLeftColor: C[tone] }}>
+              <Text style={{ color: C.text, fontSize: 16, fontWeight: '600' }}>{t(RECOVERY_CHIP[recoveryBand(rec.score)])}</Text>
             </View>
-            <Text style={[S.text, { flex: 1, fontSize: 14 }]}>{advice ? t(advice) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text>
+            <Text style={[S.dim, { fontSize: 14, lineHeight: 20 }]}>{advice ? t(advice) : t(RECOVERY_TEXT[recoveryBand(rec.score)])}</Text>
           </View>
         ) : null}
         {!rec ? <Text style={[S.dim, { marginTop: 8 }]}>{t(RECOVERY_MISSING[recoveryMissing(data, day) ?? 'history'])}</Text> : null}

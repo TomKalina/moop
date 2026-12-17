@@ -43,7 +43,7 @@ function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; res
     return (
       <View style={{ alignItems: 'center', paddingVertical: 8, gap: 6 }} accessibilityLiveRegion="polite">
         <Text style={S.dim}>{t('Measured')}</Text>
-        <Text style={[S.big, { fontSize: 52, fontWeight: '200' }]}>{mine.value}{mine.value2 ? `/${mine.value2}` : ''} <Text style={S.unit}>{unit}</Text></Text>
+        <Text style={[S.big, { fontSize: 52, fontWeight: '500' }]}>{mine.value}{mine.value2 ? `/${mine.value2}` : ''} <Text style={S.unit}>{unit}</Text></Text>
         {diff !== null ? <Text style={S.dim}>{diff === 0 ? t('the same as your resting heart rate ({r})', { r: resting! }) : t(diff > 0 ? '{n} above your resting heart rate ({r})' : '{n} below your resting heart rate ({r})', { n: Math.abs(diff), r: resting! })}</Text> : null}
         <View style={[S.row, { marginTop: 8, alignSelf: 'stretch' }]}>
           <Btn style={{ flex: 1 }} label={t('Done')} onPress={() => void stopMeasure()} />
@@ -68,8 +68,8 @@ function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; res
   return (
     <View style={{ alignItems: 'center', paddingVertical: 8, gap: 6 }}>
       <Text style={S.dim}>{t('Measuring. Keep your hand still.')}</Text>
-      {mine.live ? <Text style={[S.big, { fontSize: 52, fontWeight: '200', color: C.hr }]}>{mine.live} <Text style={S.unit}>bpm</Text></Text>
-        : <Text style={[S.big, { fontSize: 52, fontWeight: '200' }]}>{seconds} <Text style={S.unit}>s</Text></Text>}
+      {mine.live ? <Text style={[S.big, { fontSize: 52, fontWeight: '500', color: C.hr }]}>{mine.live} <Text style={S.unit}>bpm</Text></Text>
+        : <Text style={[S.big, { fontSize: 52, fontWeight: '500' }]}>{seconds} <Text style={S.unit}>s</Text></Text>}
       <View style={{ alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: C.track, overflow: 'hidden', marginTop: 4 }}>
         <View style={{ height: 6, width: `${share * 100}%`, borderRadius: 3, backgroundColor: kind === 'hr' ? C.hr : C.teal }} />
       </View>

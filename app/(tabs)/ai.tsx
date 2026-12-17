@@ -111,8 +111,8 @@ function Typing() {
 }
 
 const bubble = {
-  get me() { return { alignSelf: 'flex-end' as const, maxWidth: '82%' as const, backgroundColor: C.pill, borderColor: C.violet, borderWidth: 1, borderRadius: 18, borderBottomRightRadius: 4, paddingHorizontal: 13, paddingVertical: 10 }; },
-  get ai() { return { alignSelf: 'flex-start' as const, maxWidth: '92%' as const, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 13, paddingVertical: 11 }; },
+  get me() { return { alignSelf: 'flex-end' as const, maxWidth: '82%' as const, backgroundColor: C.primary, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 15 }; },
+  get ai() { return { alignSelf: 'flex-start' as const, maxWidth: '92%' as const, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16 }; },
 };
 
 function Chip({ label, onPress, strong, disabled }: { label: string; onPress: () => void; strong?: boolean; disabled?: boolean }) {
@@ -223,7 +223,7 @@ function Memory({ about, setAbout }: { about: AiAbout; setAbout: (a: AiAbout) =>
 }
 
 /** Room for the floating menu under the question field (ui/tabbar.tsx). */
-const TAB_SPACE = 84;
+const TAB_SPACE = 96;
 
 /** Characters above which a summary is large: about 25 000 tokens, sent again with every question. */
 const LARGE = 100_000;
@@ -429,7 +429,7 @@ export default function Ai() {
               </View>
             </>
           ) : messages.map((m, i) => (
-            m.role === 'user' ? <View key={i} style={bubble.me}><Text style={{ color: C.pillText, fontSize: 15 }} selectable>{m.text}</Text></View>
+            m.role === 'user' ? <View key={i} style={bubble.me}><Text style={{ color: C.onPrimary, fontSize: 16, lineHeight: 23 }} selectable>{m.text}</Text></View>
             : m.error ? (
               <View key={i} style={[S.banner, { borderColor: C.danger, backgroundColor: C.dangerBg, alignSelf: 'stretch' }]}>
                 <Text style={S.text}>{m.error}</Text>
@@ -437,6 +437,10 @@ export default function Ai() {
               </View>
             ) : (
               <View key={i} style={bubble.ai}>
+                <View style={[S.row, { marginBottom: 10 }]}>
+                  <Icon name="ai" size={20} color={C.pillText} />
+                  <Text style={[S.text, { fontWeight: '600', color: C.pillText }]}>{t('AI assistant')}</Text>
+                </View>
                 {m.text ? <Markdown text={m.text} /> : null}
                 {m.actions?.map((a, k) => <Proposal key={k} action={a} answer={m.answers?.[k] ?? null} onAnswer={(yes) => answer(i, k, yes)} onForget={() => forget(i, k)} />)}
                 {i === messages.length - 1 ? <Text style={[S.dim, { fontSize: 11, marginTop: 8 }]}>{t('Written by an AI model from your data. It can be wrong and is no medical advice.')}</Text> : null}
@@ -459,12 +463,12 @@ export default function Ai() {
           ) : null}
         </ScrollView>
         <Pressable onPress={() => setSettings(true)} accessibilityRole="button"><Text style={[S.dim, { fontSize: 11.5, textAlign: 'center', paddingBottom: 4 }]}>{t('What is sent')} · {t('show')}</Text></Pressable>
-        <View style={[S.row, { padding: 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bar, alignItems: 'flex-end' }]}>
-          <TextInput accessibilityLabel={t('Your question')} style={[S.input, { flex: 1, borderRadius: 22, paddingVertical: 10, maxHeight: 120 }]} multiline value={input} onChangeText={setInput}
+        <View style={[S.row, { marginHorizontal: 16, marginTop: 6, padding: 8, borderRadius: 22, backgroundColor: C.card, alignItems: 'flex-end' }]}>
+          <TextInput accessibilityLabel={t('Your question')} style={[S.input, { flex: 1, borderWidth: 0, backgroundColor: 'transparent', paddingVertical: 10, maxHeight: 120 }]} multiline value={input} onChangeText={setInput}
             placeholder={messages.length ? t('Ask a follow-up…') : t('Or write your own question…')} placeholderTextColor={C.faint} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('Ask')} disabled={busy || !input.trim()} onPress={() => send(input)}
-            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.violet, alignItems: 'center', justifyContent: 'center', opacity: busy || !input.trim() ? 0.45 : 1 }}>
-            <Icon name="send" size={20} color="#fff" />
+            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', opacity: busy || !input.trim() ? 0.45 : 1 }}>
+            <Icon name="send" size={20} color={C.onPrimary} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
