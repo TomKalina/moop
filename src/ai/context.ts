@@ -7,6 +7,7 @@ import { addDays, type Data, dayKey } from '../data/model.ts';
 import { sportName } from '../data/sportNames.ts';
 import { habitEffects } from '../data/habits.ts';
 import { sleepNeed, strainOf } from '../data/strain.ts';
+import { migraineLinks } from '../data/migraine.ts';
 import { insights, valueOf } from '../data/trends.ts';
 
 const LANGUAGE: Record<string, string> = { en: 'English', cs: 'Czech', hi: 'Hindi', de: 'German', pl: 'Polish', es: 'Spanish' };
@@ -77,12 +78,14 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
       : 'Owner: profile not shared (heart rate zones in the app assume their age).',
   ];
   if (share.goals) lines.push(`Daily goals: ${data.goals.steps} steps, ${data.goals.kcal} kcal, ${data.goals.minutes} active min.`);
-  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked):`);
+  // migraine only once the owner has logged one, so the table stays as short as it was for everyone else
+  const migraine = Object.keys(data.migraine ?? {}).length > 0;
+  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked${migraine ? ' | migraine 0 none, 1 light, 2 moderate, 3 severe' : ''}):`);
   for (let i = days - 1; i >= 0; i--) {
     const key = addDays(today, -i);
     const v = (m: Parameters<typeof valueOf>[2]) => valueOf(data, key, m);
     const habits = data.tags[key] ? data.tags[key].tags.join(', ') || 'none' : '-';
-    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}`);
+    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}${migraine ? ` | ${data.migraine?.[key] ?? 0}` : ''}`);
   }
   if (share.estimates) {
     const need = sleepNeed(data, today);
@@ -91,6 +94,10 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
     if (effects.length) {
       lines.push('Habit journal, next night and morning with the habit against logged days without it:');
       for (const e of effects) lines.push(`- ${e.habit}: sleep score ${e.sleep ?? '-'}, recovery ${e.recovery ?? '-'} (${e.withDays} days with, ${e.withoutDays} without)`);
+    }
+    const ml = migraine ? migraineLinks(data, today) : null;
+    if (ml && ml.days) {
+      lines.push(`Migraine, last 90 days: ${ml.days} days, average level ${ml.average}; before migraine days against other days: sleep score ${ml.sleep ?? '-'}, recovery ${ml.recovery ?? '-'}${ml.habits.length ? `; more often the day before: ${ml.habits.map((h) => `${h.habit} ${h.withPct} % vs ${h.withoutPct} %`).join(', ')}` : ''}.`);
     }
     const notes = insights(data, today);
     if (notes.length) {

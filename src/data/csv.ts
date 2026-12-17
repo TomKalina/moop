@@ -8,6 +8,7 @@ export type CsvFormat = { sep: ',' | ';'; decimalComma: boolean };
 const COLUMNS = [
   'date', 'steps', 'kcal', 'distance_m', 'active_min', 'resting_hr', 'hr_avg', 'hr_min', 'hr_max', 'hrv_avg', 'spo2_avg', 'spo2_min',
   'stress_avg', 'skin_temp_avg', 'sleep_start', 'sleep_end', 'sleep_min', 'deep_min', 'light_min', 'rem_min', 'awake_min', 'sleep_score',
+  'migraine',
 ] as const;
 
 const time = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -28,6 +29,7 @@ export function daysCsv(data: Data, f: CsvFormat): string {
       num(s.hr?.avg), num(s.hr?.min), num(s.hr?.max), num(s.hrv?.avg), num(s.spo2?.avg), num(s.spo2?.min), num(s.stress?.avg),
       num(s.temp?.avg, 1), night ? time(night.start) : '', night ? time(night.end) : '', num(m?.asleep), num(m?.deep), num(m?.light),
       num(m?.rem), num(m?.awake), num(scoreOfDay(data, key)?.score),
+      num(data.migraine?.[key] || null),
     ].join(f.sep);
   });
   return `﻿${[COLUMNS.join(f.sep), ...rows].join('\r\n')}\r\n`;

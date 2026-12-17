@@ -125,6 +125,8 @@ export type Data = {
   sportIcons?: Record<string, string>;
   /** Which cards Today shows and in what order (data/today.ts). */
   todayLayout?: TodayLayout;
+  /** Migraine by day: 1 light, 2 moderate, 3 severe (data/migraine.ts). */
+  migraine?: Record<string, number>;
   /** The question of the day: how often to ask, what was answered (data/questions.ts). */
   questions?: QuestionState;
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */

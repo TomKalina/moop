@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { HABITS, habitEffects } from '@/src/data/habits';
+import { migraineLinks } from '@/src/data/migraine';
 import { compare, series, TREND_METRICS, type TrendMetric } from '@/src/data/trends';
 import { useData } from '@/src/state/useData';
 import { Bars, Line, WeekBars } from '@/src/ui/charts';
@@ -58,6 +59,30 @@ function Habits({ data, today }: { data: Parameters<typeof habitEffects>[0]; tod
   );
 }
 
+/** Migraines of the last 90 days and what went before them; only once one is logged. */
+function Migraine({ data, today }: { data: Parameters<typeof migraineLinks>[0]; today: string }) {
+  const { S } = useTheme();
+  const l = migraineLinks(data, today);
+  if (!l.days && !Object.keys(data.migraine ?? {}).length) return null;
+  const last = l.last ? new Date(`${l.last}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : null;
+  return (
+    <Card>
+      <Kicker>{t('Migraine')}</Kicker>
+      <Text style={[S.text, { marginTop: 6 }]}>{l.days ? t('Migraine days in the last 90: {n}, average level {a} of 3', { n: l.days, a: l.average.toLocaleString(LOCALE) }) : t('None in the last 90 days')}{last ? ` · ${t('last {d}', { d: last })}` : ''}</Text>
+      {l.sleep !== null || l.recovery !== null ? (
+        <Text style={[S.dim, { marginTop: 6 }]}>{t('Before a migraine, against other days:')} {[l.sleep !== null ? `${t('sleep')} ${signedNum(l.sleep)}` : null, l.recovery !== null ? `${t('recovery')} ${signedNum(l.recovery)}` : null].filter(Boolean).join(' · ')}</Text>
+      ) : null}
+      {l.habits.map((h) => (
+        <View key={h.habit} style={[S.between, { marginTop: 8 }]}>
+          <Text style={[S.text, { flex: 1 }]}>{t(HABIT_LABEL[h.habit])}</Text>
+          <Text style={S.dim}>{t('the day before: {a} % against {b} %', { a: h.withPct, b: h.withoutPct })}</Text>
+        </View>
+      ))}
+      <Text style={[S.dim, { marginTop: 8, fontSize: 11 }]}>{l.days >= 3 ? t('A pattern, not proof of a cause. Habits count only from days with the journal filled in the day before.') : t('After at least 3 migraine days this shows what went before them: sleep, recovery and the habits of the day before.')}</Text>
+    </Card>
+  );
+}
+
 /** Each metric over the last 7, 30 or 90 days, with its average against the period before. */
 export default function Trends() {
   const { C, S } = useTheme();
@@ -101,6 +126,7 @@ export default function Trends() {
         );
       })}
       <Habits data={data} today={end} />
+      <Migraine data={data} today={end} />
       <Btn label={t('Report of the week from the AI')} style={{ marginTop: 6 }} onPress={() => router.push({ pathname: '/ai', params: { task: 'week' } })} />
       <Text style={[S.dim, { marginTop: 8 }]}>{t('Computed on this device from what the band stored. Days without data are left out of the averages.')}</Text>
     </Screen>

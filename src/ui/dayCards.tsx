@@ -16,7 +16,7 @@ import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { answerQuestion, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
+import { answerQuestion, setMigraine, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
@@ -105,6 +105,7 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
 
 /** Ticks for the day's habits; after some weeks Trends shows how each goes with the next night and morning. */
 const JOURNAL_FIRST = 6;
+const MIGRAINE_CHOICES: [number, string][] = [[0, 'No'], [1, 'Mild'], [2, 'Moderate'], [3, 'Severe']];
 
 export function JournalCard({ data, day }: { data: Data; day: string }) {
   const { C, S, design } = useTheme();
@@ -139,6 +140,21 @@ export function JournalCard({ data, day }: { data: Data; day: string }) {
       </View>
       {entry ? (on.size ? null : <Text style={[S.dim, { marginTop: 8 }]}>{t('Saved: none of them.')}</Text>)
         : <Btn small style={{ marginTop: 10, alignSelf: 'flex-start' }} label={t('None of them today')} onPress={() => logNoHabits(day)} />}
+      {/* migraine and its level, kept apart from the habits (data/migraine.ts) */}
+      <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line }}>
+        <Text style={[S.text, { fontWeight: '500', marginBottom: 8 }]}>{t('Migraine')}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t('Migraine')}>
+          {MIGRAINE_CHOICES.map(([level, label]) => {
+            const active = (data.migraine?.[day] ?? 0) === level;
+            return (
+              <Pressable key={level} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tick(); setMigraine(day, level); }}
+                style={[chip(active), { flex: 1, alignItems: 'center', paddingHorizontal: 4 }, active && level > 0 ? { backgroundColor: C.dangerBg } : null]}>
+                <Text style={{ color: active ? (level > 0 ? C.danger : C.pillText) : C.text, fontSize: 13, fontWeight: active ? '700' : '400' }} numberOfLines={1}>{t(label)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
     </Card>
   );
 }
