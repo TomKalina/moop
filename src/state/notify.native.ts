@@ -1,4 +1,4 @@
-// Local notifications (expo-notifications): the morning summary after the first read of the band with last night's sleep, the
+// Local notifications on iOS (expo-notifications; Android has notify.android.ts without Firebase): the morning summary after the first read of the band with last night's sleep, the
 // weekly summary after a read on Sunday evening (or Monday morning), and a daily bedtime reminder before the usual time of
 // falling asleep. Both made on the phone; nothing is sent. Off until the owner
 // turns them on (Me → Notifications), which asks Android for the permission.

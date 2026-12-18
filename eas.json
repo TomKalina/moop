@@ -19,6 +19,14 @@
       "env": {
         "MOOP_ARCHS": "arm64-v8a,armeabi-v7a"
       }
+    },
+    "github": {
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "MOOP_ARCHS": "arm64-v8a"
+      }
     }
   }
 }

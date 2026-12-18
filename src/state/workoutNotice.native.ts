@@ -1,5 +1,6 @@
 // While a workout runs, a quiet notification that cannot be swiped away shows the sport, the time and the live heart rate, so
-// the lock screen tells them without opening the app. It ends with the workout. The browser has workoutNotice.ts.
+// the lock screen tells them without opening the app. It ends with the workout. iOS only (expo-notifications); Android has
+// workoutNotice.android.ts, the browser workoutNotice.ts.
 import * as Notifications from 'expo-notifications';
 
 import { t } from '../ui/i18n.ts';

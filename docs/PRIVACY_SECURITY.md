@@ -30,9 +30,8 @@
   app is closed. It talks only to the band over Bluetooth; nothing goes to the internet. *Band → Read in the background* turns it
   off.
 - **Notifications and widget.** The morning summary and the bedtime reminder are local notifications made on the phone; the
-  widget draws numbers saved on the phone. The notification library (expo-notifications) ships the Firebase Cloud Messaging
-  SDK for push messages; MOOP has no Firebase configuration and never asks for a push token, so it stays inactive and sends
-  nothing.
+  widget draws numbers saved on the phone. On Android they come from MOOP's own small module (`modules/moop-notify`), so the
+  app contains no Firebase and no Google Play Services library at all; no push service, no push token.
 - **Backup.** *Me → My data → Save a backup* writes a JSON file and hands it to the share sheet; *Restore from a backup* reads such a file
   and adds what the phone lacks. The file is yours to keep; MOOP sends it nowhere by itself.
   Android's automatic app backup to the Google account is turned off for MOOP (from 0.5.16), so the data does not go to the

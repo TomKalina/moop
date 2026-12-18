@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.42",
+    "version": "0.5.43",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -93,6 +93,7 @@
         }
       ],
       "expo-background-task",
+      "./plugins/without-firebase-meta",
       [
         "expo-notifications",
         {

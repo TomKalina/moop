@@ -1,13 +1,19 @@
-name: Store build (Android AAB)
+name: Store build (Android AAB and APK)
 
 # Builds the production AAB on a GitHub runner with `eas build --local`, so no EAS build minutes are used (the Free plan's
 # monthly Android builds ran out on 12 Dec 2026). EAS still provides the upload keystore and the remote version code; this needs
 # the repository secret EXPO_TOKEN. The AAB is kept as a run artifact; the upload to Google Play happens from the maintainer's
 # machine with fastlane (the Play key is not stored on GitHub). Start: gh workflow run store-build.yml, then
-# gh run download <run id> -n moop-aab.
+# gh run download <run id> -n moop-aab. With `apk` on (the default) it also builds a 64-bit ARM APK with the same version code
+# for GitHub Releases, from where IzzyOnDroid (F-Droid) takes it: gh run download <run id> -n moop-apk.
 
 on:
   workflow_dispatch:
+    inputs:
+      apk:
+        description: Also build the APK for GitHub Releases (F-Droid)
+        type: boolean
+        default: true
 
 concurrency:
   group: store-build
@@ -52,4 +58,17 @@ jobs:
         with:
           name: moop-aab
           path: ${{ runner.temp }}/moop.aab
+          retention-days: 14
+      - name: APK for GitHub Releases (eas build --local, profile github)
+        if: ${{ inputs.apk }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@28.3.1 build --local --platform android --profile github --non-interactive --output "$RUNNER_TEMP/moop.apk"
+          ls -la "$RUNNER_TEMP/moop.apk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ inputs.apk }}
+        with:
+          name: moop-apk
+          path: ${{ runner.temp }}/moop.apk
           retention-days: 14

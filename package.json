@@ -1,6 +1,6 @@
 {
   "name": "moop",
-  "version": "0.5.42",
+  "version": "0.5.43",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -54,5 +54,14 @@
     "@types/web-bluetooth": "^0.0.21",
     "typescript": "~6.0.3"
   },
-  "packageManager": "pnpm@10.30.0"
+  "packageManager": "pnpm@10.30.0",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-notifications"
+        ]
+      }
+    }
+  }
 }
