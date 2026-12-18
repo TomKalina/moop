@@ -3,8 +3,9 @@
 import { addDays, type Data, dayComplete, dayKey } from './model.ts';
 import { scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
 
-export type TrendMetric = 'sleep' | 'sleepScore' | 'resting' | 'hrv' | 'steps' | 'temp';
-export const TREND_METRICS: TrendMetric[] = ['sleep', 'sleepScore', 'resting', 'hrv', 'steps', 'temp'];
+// HRV and the band's temperature are left out: neither is a measurement a trend can be read from (docs/ALGORITHMS.md)
+export type TrendMetric = 'sleep' | 'sleepScore' | 'resting' | 'steps';
+export const TREND_METRICS: TrendMetric[] = ['sleep', 'sleepScore', 'resting', 'steps'];
 
 type TrendData = Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>;
 
@@ -41,9 +42,7 @@ function compute(data: TrendData, key: string, metric: TrendMetric): number | nu
   if (!d) return null;
   const s = summarize(data, d, key);
   if (metric === 'resting') return s.restingHr;
-  if (metric === 'hrv') return s.hrv ? Math.round(s.hrv.avg) : null;
-  if (metric === 'steps') return s.steps || null;
-  return s.temp ? Math.round(s.temp.avg * 10) / 10 : null;
+  return s.steps || null;
 }
 
 /** The last `days` days up to `end`, oldest first. */
@@ -66,9 +65,8 @@ export function compare(data: TrendData, metric: TrendMetric, end: string, days:
 export type Insight = { id: string; tone: 'good' | 'warn' | 'info'; text: string; vars: Record<string, string | number> };
 
 /**
- * Up to four remarks for the day `key`: the last 3 days against the 4–28 days before them (HRV, resting heart rate), last
- * night's skin temperature against the usual, and the last 7 days against the 7 before (sleep, steps). The texts are English
- * keys for i18n.
+ * Up to three remarks for the day `key`: the last 3 days against the 4–28 days before them (resting heart rate), and the last
+ * 7 days against the 7 before (sleep, steps). The texts are English keys for i18n.
  */
 export function insights(data: TrendData, key: string): Insight[] {
   const out: Insight[] = [];
@@ -78,14 +76,6 @@ export function insights(data: TrendData, key: string): Insight[] {
     const xs = series(data, m, addDays(key, -3), 25).map((x) => x.value);
     return xs.filter((x) => x !== null).length >= 7 ? mean(xs) : null;
   };
-  const hrvNow = recent('hrv');
-  const hrvUsual = usual('hrv');
-  if (hrvNow !== null && hrvUsual) {
-    const raw = (hrvNow / hrvUsual - 1) * 100;
-    const p = Math.round(raw);
-    if (raw <= -15) out.push({ id: 'hrv-low', tone: 'warn', text: 'HRV has been {p} % below your usual for 3 days. Rest and sleep help it back.', vars: { p: -p } });
-    else if (raw >= 10) out.push({ id: 'hrv-high', tone: 'good', text: 'HRV is {p} % above your usual for 3 days: your body recovers well.', vars: { p } });
-  }
   const restNow = recent('resting');
   const restUsual = usual('resting');
   if (restNow !== null && restUsual) {
@@ -93,12 +83,6 @@ export function insights(data: TrendData, key: string): Insight[] {
     const d = Math.round(raw);
     if (raw >= 4) out.push({ id: 'resting-high', tone: 'warn', text: 'Resting heart rate is {d} bpm above your usual for 3 days. Stress, alcohol, a late meal or a coming illness can do that.', vars: { d } });
     else if (raw <= -3) out.push({ id: 'resting-low', tone: 'good', text: 'Resting heart rate is {d} bpm below your usual.', vars: { d: -d } });
-  }
-  const temp = valueOf(data, key, 'temp');
-  const tempUsual = usual('temp');
-  if (temp !== null && tempUsual !== null) {
-    const d = Math.round((temp - tempUsual) * 10) / 10;
-    if (temp - tempUsual >= 0.5) out.push({ id: 'temp-high', tone: 'warn', text: 'Skin temperature last night was {d} °C above your usual. Watch how you feel.', vars: { d } });
   }
   const sleep = compare(data, 'sleep', key, 7);
   if (sleep.now !== null && sleep.before !== null) {

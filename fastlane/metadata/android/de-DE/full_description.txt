@@ -10,7 +10,7 @@ HEUTE
 SCHLAF
 • Schlafphasen, Score, Effizienz und Nickerchen
 • Herzfrequenz, HRV und Blutsauerstoff im Schlaf, Ihr Chronotyp
-• Hauttemperatur jede Nacht, verglichen mit Ihrem üblichen Wert
+• Ehrliche Zahlen: MOOP sagt, welche Werte des Armbands nur Schätzungen sind (HRV, Armbandtemperatur), und baut nichts darauf auf
 
 HERZ UND KÖRPER
 • Herzfrequenz, HRV, Blutsauerstoff und Stress im Tagesverlauf, mit Zonen
@@ -19,7 +19,7 @@ HERZ UND KÖRPER
 
 GEWOHNHEITEN UND TRENDS
 • Ein Gewohnheitstagebuch: Kaffee, Alkohol, spätes Essen oder einen stressigen Tag abhaken und sehen, wie das mit Ihrem Schlaf und Ihrer Erholung zusammenhängt
-• Trends für Schlaf, Ruheherzfrequenz, HRV, Schritte und Temperatur, mit kurzen Hinweisen, wenn sich etwas ändert
+• Trends für Schlaf, Ruheherzfrequenz und Schritte, mit kurzen Hinweisen, wenn sich etwas ändert
 
 KI-ASSISTENT (OPTIONAL)
 • Chatten Sie über Ihre Daten mit vorgeschlagenen Fragen, tägliche und wöchentliche Berichte
@@ -28,7 +28,7 @@ KI-ASSISTENT (OPTIONAL)
 AUF IHREM SMARTPHONE
 • Zwei Widgets für den Startbildschirm, eine Morgenübersicht, eine Wochenübersicht und eine Erinnerung zur Schlafenszeit
 • Liest das Band alle paar Stunden im Hintergrund aus
-• Sendet Schritte, Herzfrequenz, HRV, Blutsauerstoff, Schlaf und Trainings an Health Connect, für die Apps, die daraus lesen
+• Sendet Schritte, Herzfrequenz, Blutsauerstoff, Schlaf und Trainings an Health Connect, für die Apps, die daraus lesen
 • Sicherungsdatei, Export für Excel (CSV), alles mit einem Tippen löschen
 • Hell, dunkel, Neon oder Farben aus Ihrem Hintergrundbild; Deutsch, Englisch, Tschechisch, Polnisch, Spanisch und Hindi
 

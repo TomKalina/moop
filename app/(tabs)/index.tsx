@@ -9,23 +9,22 @@ import { connectAny, connectDemo, refreshBand, useApp } from '@/src/state/store'
 import { useData } from '@/src/state/useData';
 import { addDays, dayKey } from '@/src/data/model';
 import { type TodayCard, visibleCards } from '@/src/data/today';
-import { halfHours, recoveryBand, recoveryMissing, recoveryOf, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize, tempDeviation } from '@/src/data/scores';
+import { halfHours, recoveryBand, recoveryMissing, recoveryOf, hrvSlots, scoreOfDay, sleepOf, stageMinutes, stressLevel, summarize } from '@/src/data/scores';
 import { insights } from '@/src/data/trends';
 import { centreFor, dayAdvice, strainTarget } from '@/src/data/day';
 import { sleepNeed, strainOf } from '@/src/data/strain';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, BatteryCard, EffortCard, QuestionCard, FirmwareCard, JournalCard, RelaxCard, StrainCard, SupportCard, WeekStrip } from '@/src/ui/dayCards';
+import { AiCard, BatteryCard, EffortCard, QuestionCard, FirmwareCard, JournalCard, LicenceCard, RelaxCard, StrainCard, SupportCard, WeekStrip } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
-import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, signed, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
+import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
 import { useClock, useToday } from '@/src/ui/clock';
 import { DaySummary } from '@/src/ui/daySummary';
 import { useTheme } from '@/src/ui/theme';
 
 const RECOVERY_MISSING = {
-  hrv: 'No recovery for this day: the band has no HRV reading for it yet. It measures HRV at the interval set under Band → Band settings.',
   resting: 'No recovery for this day: there is no resting heart rate for it yet (it comes from the night\'s readings).',
-  history: 'Recovery shows once HRV and resting heart rate exist for at least 3 earlier days.',
+  history: 'Recovery shows once a resting heart rate exists for at least 3 earlier days.',
 } as const;
 const SCORE_LABEL = { excellent: 'excellent sleep', good: 'good sleep', medium: 'average sleep', poor: 'poor sleep' } as const;
 const RECOVERY_TEXT = { good: 'ready for strain', middle: 'a usual day', low: 'take it easy' } as const;
@@ -86,7 +85,6 @@ export default function Today() {
   const rec = recoveryOf(data, day);
   const { width, fontScale } = useWindowDimensions();
   const sideBySide = !!rec && width >= 374 && fontScale <= 1.1;
-  const temp = tempDeviation(data, day);
   const workouts = data.workouts.filter((w) => dayKey(w.start) === day);
   const stressSpots = data.spots.filter((x) => x.kind === 'stress' && dayKey(x.at) === day);
   const hasBand = !!data.band.id;
@@ -154,12 +152,12 @@ export default function Today() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {(([
           s.hr ? ['hr', t('Heart rate'), C.hr, String(s.hr.last), 'bpm', `${s.hr.min}–${s.hr.max}${s.restingHr ? ` · ${t('resting')} ${s.restingHr}` : ''}`, <Line key="c" values={d!.hr} color={C.hr} height={64} axis={false} unit="bpm" label={t('Heart rate during the day')} />] : null,
-          s.hrv ? ['hrv', 'HRV', C.hrv, String(s.hrv.avg), 'ms', `${t('day average')} · ${s.hrv.min}–${s.hrv.max}`, <Line key="c" values={d!.hrv} color={C.hrv} height={64} axis={false} unit="ms" label="HRV" />] : null,
+          s.hrv ? ['hrv', 'HRV', C.hrv, String(s.hrv.avg), 'ms', `${t('the band\'s estimate')} · ${s.hrv.min}–${s.hrv.max}`, <Line key="c" values={hrvSlots(d!.hrv)} color={C.hrv} height={64} axis={false} unit="ms" label="HRV" />] : null,
           s.spo2 ? ['spo2', t('Blood oxygen'), C.spo2, String(s.spo2.avg), '%', `${t('lowest')} ${s.spo2.min} %`, <Line key="c" values={d!.spo2} color={C.spo2} height={64} min={88} max={100} axis={false} unit="%" label={t('Blood oxygen')} />] : null,
           s.stress ? ['stress', t('Stress'), C.stress, String(s.stress.avg), '', `${t(STRESS_LABEL[stressLevel(s.stress.avg)])} · ${t('highest')} ${s.stress.max}`, <Bars key="c" values={halfHours(d!.stress)} color={C.stress} height={64} max={100} axis={false} label={t('Stress')} />]
             : stressSpots.length ? ['stress', t('Stress'), C.stress, String(stressSpots[stressSpots.length - 1].value), '', `${t(STRESS_LABEL[stressLevel(stressSpots[stressSpots.length - 1].value)])} · ${t('measured')} ${clock(stressSpots[stressSpots.length - 1].at)}`, null] : null,
           s.strength ? ['strength', t('Body energy'), C.strength, String(Math.round(s.strength.last)), '%', `${t('highest')} ${Math.round(s.strength.max)} %`, <Line key="c" values={d!.strength} color={C.strength} height={64} min={0} max={100} axis={false} unit="%" label={t('Body energy')} />] : null,
-          s.temp ? ['temp', t('Skin temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', temp ? `${signed(temp.deviation)} °C ${t('against usual')}` : t('at night'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} decimals={1} unit="°C" label={t('Skin temperature')} />] : null,
+          s.temp ? ['temp', t('Band temperature'), C.temp, s.temp.avg.toLocaleString(LOCALE), '°C', t('not skin temperature'), <Line key="c" values={d!.temp} color={C.temp} height={64} axis={false} decimals={1} unit="°C" label={t('Skin temperature')} />] : null,
         ] as (Tile | null)[]).filter((x): x is Tile => x !== null && !hiddenTiles.includes(x[0]))).map(([kind, title, color, value, unit, sub, chart]) => (
           <Card key={kind} style={{ flexGrow: 1, flexBasis: '40%', marginVertical: 0 }} label={title} onPress={() => router.push({ pathname: '/metric/[kind]', params: { kind, d: day } })}>
             <Kicker chevron>{title}</Kicker>
@@ -178,7 +176,7 @@ export default function Today() {
             <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: n.tone === 'warn' ? C.warn : n.tone === 'good' ? C.ok : C.faint }} />
             <Text style={[S.text, { flex: 1 }]}>{t(n.text, n.vars)}</Text>
           </View>
-        )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate, HRV, steps and temperature over 7, 30 and 90 days.')}</Text>}
+        )) : <Text style={[S.dim, { marginTop: 6 }]}>{t('Sleep, resting heart rate and steps over 7, 30 and 90 days.')}</Text>}
       </Card>
     ),
     ai: <AiCard />,
@@ -219,6 +217,7 @@ export default function Today() {
       ) : null}
       {hasBand || Object.keys(data.days).length ? <GestureTip /> : null}
       <BatteryCard data={data} demo={demo} />
+      <LicenceCard data={data} />
       <FirmwareCard data={data} />
       {rec ? (
         <>

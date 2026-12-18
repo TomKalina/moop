@@ -189,7 +189,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         }
         const stages = find(await must(querySleepStages(id), [id]), 'sleepStages');
         if (!stages) continue;
-        const nights = sessionSleep(stages.records, det.start);
+        const nights = sessionSleep(stages.records, det.start, det.end);
         const starts = new Set(nights.map((n) => (n.type === 'sleep' ? n.start : 0)));
         ctx.put((d) => {
           const next = fold(d, nights, at);
@@ -199,6 +199,8 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       return true;
     };
     if (mode === 'full' && !silent('7/0')) await optional(cmd.gomore());
+    // the licence of the band's steps and sleep algorithm: the band checks it (expiry too) at start and answers 0 without a valid one
+    if (mode === 'full' && !silent('7/1')) await optional(cmd.gomoreKey());
     if (await sessions()) return;
     // a band without sleep sessions keeps the night as records of 2/14
     if (nearSleepRollover(now)) return;

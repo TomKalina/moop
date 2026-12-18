@@ -10,7 +10,7 @@ TODAY
 SLEEP
 • Sleep stages, score, efficiency and naps
 • Heart rate, HRV and blood oxygen during sleep, your chronotype
-• Skin temperature every night, against your own usual value
+• Honest numbers: MOOP tells you which of the band's values are only estimates (HRV, the band's temperature) and builds nothing on them
 
 HEART AND BODY
 • Heart rate, HRV, blood oxygen and stress through the day, with zones
@@ -19,7 +19,7 @@ HEART AND BODY
 
 HABITS AND TRENDS
 • A habit journal: tick coffee, alcohol, a late meal or a stressful day, and see how each goes with your sleep and recovery
-• Trends of sleep, resting heart rate, HRV, steps and temperature, with short notes when something changes
+• Trends of sleep, resting heart rate and steps, with short notes when something changes
 
 AI ASSISTANT (OPTIONAL)
 • Chat about your data with suggested questions, daily and weekly reports
@@ -28,7 +28,7 @@ AI ASSISTANT (OPTIONAL)
 ON YOUR PHONE
 • Two home screen widgets, a morning summary, a weekly summary and a bedtime reminder
 • Reads the band in the background every few hours
-• Sends steps, heart rate, HRV, blood oxygen, sleep and workouts to Health Connect, for the apps that read it
+• Sends steps, heart rate, blood oxygen, sleep and workouts to Health Connect, for the apps that read it
 • Backup file, export for Excel (CSV), delete everything with one tap
 • Light, dark, Neon or colours from your wallpaper; English, Czech, German, Polish, Spanish and Hindi
 

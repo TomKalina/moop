@@ -7,7 +7,7 @@
 - **No network, unless you add an AI key.** MOOP has no server, no account, no telemetry and no update check. The one exception
   is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
   any OpenAI-style API), and only when you tap a button, it sends a text summary, by default of your last 14 days (profile without name,
-  daily sleep, resting heart rate, HRV, steps, skin temperature, workouts, the habit journal and, once you log one, migraine days and their level; no band name or address) to that provider. *What is
+  daily sleep, resting heart rate, steps, strain, workouts, the habit journal and, once you log one, migraine days and their level; no band name or address) to that provider. *What is
   sent* shows the exact text first. *AI settings → What the assistant gets* picks the parts: the profile, goals, estimates,
   workouts, 14 to all days of the daily overview, and none to all days of the band's 5-minute readings (*Send everything*). The key stays in the phone's keystore. Remove the key and nothing is sent again.
   Follow-up questions send the last 10 messages of the conversation with them; the conversation itself is kept only on this
@@ -23,7 +23,7 @@
   id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
   cannot see the address at all (the browser hides it).
 - **Health Connect (Android, off by default).** With *Me → Health Connect* on, MOOP writes the last 7 days (steps, distance,
-  energy, heart rate, blood oxygen, skin temperature, sleep, workouts) to Health Connect after each read of the band.
+  energy, heart rate, blood oxygen, sleep, workouts) to Health Connect after each read of the band.
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
   writes, it asks for no read permission. Every record has a fixed id, so sending the same day again replaces it.
 - **Background reading (Android, on by default).** Every few hours Android lets MOOP connect to your band and read it while the

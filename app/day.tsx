@@ -54,12 +54,11 @@ export default function Day() {
           <>
             <Text style={[S.big, { color: C.teal }]}>{rec.score} %</Text>
             <Text style={[S.dim, { marginBottom: 6 }]}>{t('A usual day is 66 %. What moved it, against your last {n} days:', { n: rec.baseDays })}</Text>
-            <Part label="HRV" value={`${rec.hrv} ms`} usual={t('usual {v}', { v: `${rec.baseHrv} ms` })} points={rec.parts.hrv} />
             <Part label={t('Resting heart rate')} value={`${rec.restingHr} bpm`} usual={t('usual {v}', { v: `${rec.baseResting} bpm` })} points={rec.parts.resting} />
             <Part label={t('Sleep')} value={t('{p} % of 8 hours', { p: rec.sleepPct })} usual={t('usual 85 %')} points={rec.parts.sleep} />
-            <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{t('Higher HRV and a lower resting heart rate than usual mean the body has recovered. HRV is the night\'s.')}</Text>
+            <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{t('A lower resting heart rate than usual means the body has recovered. The band\'s HRV is not counted: it comes from too few heartbeats.')}</Text>
           </>
-        ) : <Text style={S.dim}>{t(missing === 'hrv' ? 'No recovery for this day: the band has no HRV reading for it yet. It measures HRV at the interval set under Band → Band settings.' : missing === 'resting' ? 'No recovery for this day: there is no resting heart rate for it yet (it comes from the night\'s readings).' : 'Recovery shows once HRV and resting heart rate exist for at least 3 earlier days.')}</Text>}
+        ) : <Text style={S.dim}>{t(missing === 'resting' ? 'No recovery for this day: there is no resting heart rate for it yet (it comes from the night\'s readings).' : 'Recovery shows once a resting heart rate exists for at least 3 earlier days.')}</Text>}
       </Card>
 
       <Card>

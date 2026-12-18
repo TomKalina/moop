@@ -49,6 +49,19 @@ test('sleep sessions of group 7: the list, one session, its stages dated from th
   assert.equal(night.stages.filter((x) => x === 'deep').length, 180);
 });
 
+test('a night without a closing record runs to the session end; a list cut at 64 records ends as light sleep', () => {
+  const end = Date.parse('2026-12-08T05:40:00Z');
+  // the band writes no record at the end: the REM from 05:00 lasts until the session ends at 06:40 local
+  const [night] = sessionSleep([[1, 23, 10], [2, 2, 0], [3, 5, 0]], Date.parse('2026-12-07T22:10:00Z'), end);
+  assert.equal(night.stages.length, 450);
+  assert.equal(night.stages.filter((x) => x === 'rem').length, 100);
+  // 64 records two minutes apart from 23:10, the last at 01:16: the rest of the night is not lost
+  const many = Array.from({ length: 64 }, (_, i) => [i % 2 ? 2 : 1, 23 + Math.floor((10 + 2 * i) / 60), (10 + 2 * i) % 60]).map(([s, h, m]) => [s, h % 24, m]);
+  const [cut] = sessionSleep(many, Date.parse('2026-12-07T22:10:00Z'), end);
+  assert.equal(cut.stages.length, 450);
+  assert.equal(cut.stages.slice(126).every((x) => x === 'light'), true);
+});
+
 test('a sync asks one question at a time, never changes the band read-only, and follows each reply', () => {
   const sync = new CrpSync({ now: vitalNow, days: 1 });
   const route = () => { const s = sync.current(); return s && `${s.group}/${s.cmd}`; };

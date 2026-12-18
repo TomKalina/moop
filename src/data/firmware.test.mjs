@@ -23,5 +23,6 @@ test('an update is offered only for an older firmware of a known model', () => {
   assert.equal(firmwareUpdate('MOY-I7W3-1.3.2', newest), null);
   assert.equal(firmwareUpdate('MOY-I7W3-1.4.0', newest), null, 'a newer one than known: nothing');
   assert.equal(firmwareUpdate('MOY-I1W3-1.0.0', newest), null, 'a model not known');
-  assert.equal(firmwareUpdate('MOY-I7W3-1.3.1'), null, 'the owner\'s band has the newest known today');
+  assert.equal(firmwareUpdate('MOY-I7W3-1.3.1'), '1.3.2', '1.3.2 is out since 17 December 2026');
+  assert.equal(firmwareUpdate('MOY-I7W3-1.3.2'), null);
 });

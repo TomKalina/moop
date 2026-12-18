@@ -3,14 +3,14 @@
 // An answer goes where it helps: the habits of the day before into the journal (Trends learn from them), feeling ill into
 // that day's journal (Today then advises rest). Pure, so questions.test.mjs runs it under node.
 import { addDays, type Data } from './model.ts';
-import { recoveryOf, restingBaseline, summarize, tempDeviation } from './scores.ts';
+import { recoveryOf, restingBaseline, summarize } from './scores.ts';
 
 export type QuestionKind = 'causes' | 'sick';
 export type Question =
   /** The morning looks worse than usual: what was there the day before (`day`)? */
-  | { id: string; kind: 'causes'; day: string; hrvPct: number | null; restingUp: number | null }
-  /** Skin temperature and resting heart rate up two days running: feeling ill today (`day`)? */
-  | { id: string; kind: 'sick'; day: string; temp: number; restingUp: number };
+  | { id: string; kind: 'causes'; day: string; restingUp: number }
+  /** Resting heart rate up two days running: feeling ill today (`day`)? `restingUp` is today's rise. */
+  | { id: string; kind: 'sick'; day: string; restingUp: number };
 
 /** How often to ask: `wait` days between questions, the next not before `next`; `shown` is the question on screen today. */
 export type QuestionState = { wait: number; next: string; shown?: { id: string; day: string }; done: string[]; off: QuestionKind[] };
@@ -28,23 +28,21 @@ export function questionsFor(data: QData, today: string, state: QuestionState = 
   const rec = recoveryOf(data, today);
   const yesterday = addDays(today, -1);
   if (rec && !data.tags[yesterday]) {
-    // the thresholds see unrounded changes: −24.6 % is not "a quarter below"
-    const hrvLow = rec.change.hrv <= -0.25;
-    const restingHigh = rec.change.resting >= 5;
-    // clearly off, not the everyday ups and downs: HRV a quarter below the usual, or resting heart rate 5 above it
-    if (hrvLow || restingHigh) {
-      out.push({ id: `causes:${yesterday}`, kind: 'causes', day: yesterday, hrvPct: hrvLow ? Math.round(rec.change.hrv * 100) : null, restingUp: restingHigh ? Math.round(rec.change.resting) : null });
-    }
+    // clearly off, not the everyday ups and downs: resting heart rate 5 above the usual (unrounded: 4.6 is not 5)
+    if (rec.change.resting >= 5) out.push({ id: `causes:${yesterday}`, kind: 'causes', day: yesterday, restingUp: Math.round(rec.change.resting) });
   }
-  // feeling ill: its own resting heart rate baseline, so a night without HRV can still raise the question
-  const t0 = tempDeviation(data, today);
-  const t1 = tempDeviation(data, yesterday);
-  const d0 = data.days[today];
-  const resting = d0 ? summarize(data, d0, today).restingHr : null;
-  const base = restingBaseline(data, today);
-  const r0 = resting && base ? resting - base : null;
-  if (t0 && t1 && t0.raw >= 0.5 && t1.raw >= 0.5 && r0 !== null && r0 >= 3 && !data.tags[today]?.tags.includes('sick')) {
-    out.unshift({ id: `sick:${today}`, kind: 'sick', day: today, temp: Math.round(t0.raw * 10) / 10, restingUp: Math.round(r0) });
+  // feeling ill: resting heart rate 3 above its own baseline today and yesterday (the band's temperature is not skin
+  // temperature, so it cannot tell a fever)
+  const rise = (k: string) => {
+    const d = data.days[k];
+    const resting = d ? summarize(data, d, k).restingHr : null;
+    const base = restingBaseline(data, k);
+    return resting && base ? resting - base : null;
+  };
+  const r0 = rise(today);
+  const r1 = rise(yesterday);
+  if (r0 !== null && r1 !== null && r0 >= 3 && r1 >= 3 && !data.tags[today]?.tags.includes('sick')) {
+    out.unshift({ id: `sick:${today}`, kind: 'sick', day: today, restingUp: Math.round(r0) });
   }
   return out.filter((q) => !state.done.includes(q.id) && !state.off.includes(q.kind));
 }

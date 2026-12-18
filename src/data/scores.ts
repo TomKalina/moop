@@ -147,6 +147,11 @@ export function hrZones(hr: readonly number[], age: number, minutesPerReading = 
   return zones;
 }
 
+/** The band fills a missing HRV value with 25–29, so only 30 ms and more count as a reading. */
+export const HRV_MIN = 30;
+/** A day's HRV slots with the band's fillers taken out (0 = no reading). */
+export const hrvSlots = (xs: readonly number[]) => xs.map((v) => (v >= HRV_MIN ? v : 0));
+
 export type StressLevel = 'relaxed' | 'normal' | 'medium' | 'high';
 export const stressLevel = (v: number): StressLevel => (v <= 30 ? 'relaxed' : v <= 60 ? 'normal' : v <= 80 ? 'medium' : 'high');
 export function stressShares(stress: readonly number[]): Record<StressLevel, number> {
@@ -194,7 +199,7 @@ export function summarize(data: Pick<Data, 'live' | 'profile'> & Partial<Pick<Da
     activeMin: sum(d.active),
     hr,
     restingHr: d.restingHr ?? fromSleep ?? lowestSix(night),
-    hrv: stats(d.hrv),
+    hrv: stats(hrvSlots(d.hrv)),
     spo2: stats(d.spo2),
     stress: stats(d.stress),
     temp: stats(d.temp),
@@ -217,7 +222,7 @@ export function sleepReadings(data: Pick<Data, 'days'>, s: Sleep, kind: 'hr' | '
   const values: number[] = [];
   for (let t = Math.ceil(s.start / 300_000) * 300_000; t < s.end; t += 300_000) {
     const v = data.days[dayKey(t)]?.[kind][slotOfTime(t)];
-    if (v) values.push(v);
+    if (v && (kind !== 'hrv' || v >= HRV_MIN)) values.push(v);
   }
   return values;
 }
@@ -250,50 +255,40 @@ export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: n
   return { value: round(today), deviation: round(today - avg(base)), raw: today - avg(base), baseDays: base.length };
 }
 
-/** `parts`: how many points each input moved the score from a usual day's 66 (HRV, resting heart rate, sleep length). */
-/** Fewest HRV readings a day's HRV is taken from; the most points one input may move the recovery. */
-const MIN_HRV = 4;
+/** The most points one input may move the recovery. */
 const PART_CAP = 30;
 const median = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-/** `change`: the unrounded HRV change (a fraction) and resting heart rate change (bpm), for thresholds that must not see rounding. */
-export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number; sleepPct: number; parts: { hrv: number; resting: number; sleep: number }; change: { hrv: number; resting: number } };
+/**
+ * `parts`: how many points each input moved the score from a usual day's 66 (resting heart rate, sleep length). `change`: the
+ * unrounded resting heart rate change (bpm), for thresholds that must not see rounding.
+ */
+export type Recovery = { score: number; restingHr: number; baseResting: number; baseDays: number; sleepPct: number; parts: { resting: number; sleep: number }; change: { resting: number } };
 
 /**
- * Recovery 1–99 % as MOOP estimates it: HRV above the usual raises it, a resting heart rate
- * above the usual lowers it, a short night lowers it a little; 66 % is a usual day. The usual values are the median of up to 7
- * earlier days; null until 3 such days exist. Our estimate, not the band's and not a medical assessment.
+ * Recovery 1–99 % as MOOP estimates it: a resting heart rate above the usual lowers it, a short night lowers it a little; 66 % is
+ * a usual day. The usual value is the median of up to 7 earlier days; null until 3 such days exist. HRV is left out: the band's
+ * HRV comes from a few heartbeats and its scale is not monotonic (see docs/ALGORITHMS.md). Our estimate, not the band's and not a
+ * medical assessment.
  */
 export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): Recovery | null {
-  // HRV of the night that ends on the day, from at least four readings during that sleep (the band files a day's HRV only once
-  // the day is over, so the morning is often missing; the evening before is there); without a night, the day's readings
-  const dayVals = (k: string) => {
-    const d = data.days[k];
-    if (!d) return null;
-    const s = summarize(data, d, key);
-    const night = sleepOf(data, k).night;
-    const values = night ? sleepReadings(data, night, 'hrv') : readings(d.hrv);
-    const hrv = values.length >= MIN_HRV ? avg(values) : null;
-    return hrv && s.restingHr ? { hrv, resting: s.restingHr } : null;
-  };
-  const today = dayVals(key);
+  const resting = (k: string) => { const d = data.days[k]; return d ? summarize(data, d, key).restingHr : null; };
+  const today = resting(key);
   if (!today) return null;
-  const base: { hrv: number; resting: number }[] = [];
-  for (let i = 1; i <= 21 && base.length < 7; i++) { const v = dayVals(addDays(key, -i)); if (v) base.push(v); }
+  const base: number[] = [];
+  for (let i = 1; i <= 21 && base.length < 7; i++) { const v = resting(addDays(key, -i)); if (v) base.push(v); }
   if (base.length < 3) return null;
   // the median: one bad night (illness, a party) does not move what "usual" is
-  const baseHrv = median(base.map((b) => b.hrv));
-  const baseResting = median(base.map((b) => b.resting));
+  const baseResting = median(base);
   const night = sleepOf(data, key).night;
   const sleepPct = night ? Math.min(100, (stageMinutes(night).asleep / 480) * 100) : 85;
   // each input moves the score by at most 30 points, so no single value decides the day
   const cap = (v: number) => Math.max(-PART_CAP, Math.min(PART_CAP, v));
-  const parts = { hrv: cap((today.hrv / baseHrv - 1) * 120), resting: cap(-(today.resting - baseResting) * 4), sleep: cap((sleepPct - 85) * 0.2) };
-  const raw = 66 + parts.hrv + parts.resting + parts.sleep;
+  const parts = { resting: cap(-(today - baseResting) * 4), sleep: cap((sleepPct - 85) * 0.2) };
+  const raw = 66 + parts.resting + parts.sleep;
   return {
-    score: Math.max(1, Math.min(99, Math.round(raw))), hrv: Math.round(today.hrv), restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting),
-    baseDays: base.length, sleepPct: Math.round(sleepPct), parts: { hrv: Math.round(parts.hrv), resting: Math.round(parts.resting), sleep: Math.round(parts.sleep) },
-    change: { hrv: today.hrv / baseHrv - 1, resting: today.resting - baseResting },
+    score: Math.max(1, Math.min(99, Math.round(raw))), restingHr: today, baseResting: Math.round(baseResting), baseDays: base.length,
+    sleepPct: Math.round(sleepPct), parts: { resting: Math.round(parts.resting), sleep: Math.round(parts.sleep) }, change: { resting: today - baseResting },
   };
 }
 
@@ -312,18 +307,11 @@ export function restingBaseline(data: Pick<Data, 'days' | 'sleep' | 'live' | 'pr
   return values.length >= 7 ? median(values) : null;
 }
 
-/**
- * Why a day has no recovery: `today` the day itself lacks HRV or a resting heart rate, `history` fewer than 3 earlier days have
- * both; null when it has one.
- */
-export function recoveryMissing(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): 'hrv' | 'resting' | 'history' | null {
+/** Why a day has no recovery: `resting` the day itself lacks a resting heart rate, `history` fewer than 3 earlier days have one; null when it has one. */
+export function recoveryMissing(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): 'resting' | 'history' | null {
   if (recoveryOf(data, key)) return null;
   const d = data.days[key];
-  const s = d ? summarize(data, d, key) : null;
-  const night = sleepOf(data, key).night;
-  if ((night ? sleepReadings(data, night, 'hrv') : readings(d?.hrv ?? [])).length < MIN_HRV) return 'hrv';
-  if (!s?.restingHr) return 'resting';
-  return 'history';
+  return d && summarize(data, d, key).restingHr ? 'history' : 'resting';
 }
 
 /** Recovery bands as WHOOP has them: 67 and more good, 34–66 middle, 33 and less low. */

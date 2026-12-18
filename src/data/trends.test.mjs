@@ -33,12 +33,10 @@ test('a steady month has no remarks', () => {
   assert.deepEqual(insights(data(steady), END), []);
 });
 
-test('low HRV, high resting heart rate and a warm night are noticed', () => {
+test('a high resting heart rate is noticed; HRV and the band\'s temperature are not read as a trend', () => {
   const r = insights(data((ago) => (ago < 3 ? { ...steady(), hrv: 38, rest: 61, temp: ago === 0 ? 34.7 : 34 } : steady())), END);
-  assert.deepEqual(r.map((x) => x.id), ['hrv-low', 'resting-high', 'temp-high']);
-  assert.equal(r[0].vars.p, 24);
-  assert.equal(r[1].vars.d, 6);
-  assert.equal(r[2].vars.d, 0.7);
+  assert.deepEqual(r.map((x) => x.id), ['resting-high']);
+  assert.equal(r[0].vars.d, 6);
 });
 
 test('a week of shorter sleep and more walking against the week before', () => {

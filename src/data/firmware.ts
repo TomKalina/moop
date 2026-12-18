@@ -2,8 +2,8 @@
 // vendor): the newest versions come with each release of the app. MOOP never updates firmware itself. Pure.
 
 /** The newest firmware known for each model code (the three letters after "MOY-"), and when it was last checked. */
-export const NEWEST_FIRMWARE: Record<string, string> = { I7W: '1.3.1' };
-export const CHECKED = '2026-12-15';
+export const NEWEST_FIRMWARE: Record<string, string> = { I7W: '1.3.2' };
+export const CHECKED = '2026-12-18';
 
 /** "MOY-I7W3-1.3.1" → model I7W, version 1.3.1; null for anything else. */
 export function parseFirmware(text: string | undefined): { model: string; version: string } | null {

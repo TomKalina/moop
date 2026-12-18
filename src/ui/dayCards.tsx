@@ -246,6 +246,18 @@ const FIRMWARE_KEY = 'moop-firmware-hidden';
  * A newer firmware for the band than it has (data/firmware.ts): MOOP cannot install it, the band's official app can. Hidden for
  * that version once the owner says so; the next version shows again.
  */
+/** The band answered that its steps and sleep algorithm has no valid licence: without it there are no steps or sleep at all. */
+export function LicenceCard({ data }: { data: Data }) {
+  const { C, S } = useTheme();
+  if (data.band.gomoreKey !== false) return null;
+  return (
+    <Card style={{ borderColor: C.warn }}>
+      <Kicker>{t('Steps and sleep are off on the band')}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{t('The band\'s licence for its steps and sleep algorithm is not valid, so the band counts no steps, calories or sleep. Only the band\'s official app can renew it: open Da Halo with the band once, then force-stop it so MOOP can reach the band again.')}</Text>
+    </Card>
+  );
+}
+
 export function FirmwareCard({ data }: { data: Data }) {
   const { C, S } = useTheme();
   const newer = firmwareUpdate(data.band.firmware);
@@ -359,10 +371,7 @@ export function QuestionCard({ data, day, today }: { data: Data; day: string; to
       <Kicker>{t('Question of the day')}</Kicker>
       {q.kind === 'causes' ? (
         <>
-          <Text style={[S.text, { marginTop: 4 }]}>{[
-            q.hrvPct !== null ? t('Your HRV this morning is {n} % below usual.', { n: Math.abs(q.hrvPct) }) : null,
-            q.restingUp !== null ? t('Your resting heart rate is {n} above usual.', { n: q.restingUp }) : null,
-          ].filter(Boolean).join(' ')} {t('Which of these was there yesterday?')}</Text>
+          <Text style={[S.text, { marginTop: 4 }]}>{t('Your resting heart rate is {n} above usual.', { n: q.restingUp })} {t('Which of these was there yesterday?')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             {CAUSES.map((id) => {
               const on = picked.includes(id);
@@ -382,7 +391,7 @@ export function QuestionCard({ data, day, today }: { data: Data; day: string; to
         </>
       ) : (
         <>
-          <Text style={[S.text, { marginTop: 4 }]}>{t('Your skin temperature is {t} °C above usual for the second day, and your resting heart rate {n} higher. Are you feeling ill?', { t: q.temp.toLocaleString(LOCALE), n: q.restingUp })}</Text>
+          <Text style={[S.text, { marginTop: 4 }]}>{t('Your resting heart rate has been above usual for the second day, today by {n}. Are you feeling ill?', { n: q.restingUp })}</Text>
           <View style={[S.row, { marginTop: 10 }]}>
             <Btn small primary style={{ flex: 1 }} label={t('Yes')} onPress={() => answerQuestion(q, today, { day: q.day, ids: ['sick'] })} />
             <Btn small style={{ flex: 1 }} label={t('No')} onPress={() => answerQuestion(q, today, null)} />

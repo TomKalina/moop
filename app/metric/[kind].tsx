@@ -6,11 +6,11 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { measure, stopMeasure, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
-import { addDays } from '@/src/data/model';
+import { addDays, type Day } from '@/src/data/model';
 import { series } from '@/src/data/trends';
 import { Icon } from '@/src/ui/icons';
 import { TimingBox } from '@/src/ui/measuring';
-import { halfHours, hrZones, stats, stressShares, summarize, tempDeviation } from '@/src/data/scores';
+import { halfHours, hrvSlots, hrZones, stats, stressShares, summarize } from '@/src/data/scores';
 import { Bars, Line, Shares, slotTime, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useNow, stepDay } from '@/src/ui/kit';
@@ -19,12 +19,12 @@ import { useTheme } from '@/src/ui/theme';
 
 type Kind = 'hr' | 'hrv' | 'spo2' | 'stress' | 'strength' | 'temp';
 const META: Record<Kind, { title: string; unit: string; spot?: SpotKind; timing?: TimingKind; min?: number; max?: number; about: string }> = {
-  hr: { title: 'Heart rate', unit: 'bpm', spot: 'hr', timing: 'hr', about: 'The band measures heart rate by itself at the set interval.' },
-  hrv: { title: 'HRV', unit: 'ms', spot: 'hrv', timing: 'hrv', about: 'Heart rate variability is how much the time between heartbeats varies. A higher value usually means better recovery. Compare it only with your own earlier values.' },
+  hr: { title: 'Heart rate', unit: 'bpm', spot: 'hr', timing: 'hr', about: 'The band measures heart rate by itself while you wear it.' },
+  hrv: { title: 'HRV', unit: 'ms', spot: 'hrv', timing: 'hrv', about: 'Heart rate variability is how much the time between heartbeats varies. Compare the band\'s value only roughly with your own earlier values.' },
   spo2: { title: 'Blood oxygen', unit: '%', spot: 'spo2', timing: 'spo2', min: 88, max: 100, about: 'Blood oxygen saturation (SpO2). The band is not a medical device; the values are approximate.' },
-  stress: { title: 'Stress', unit: '', spot: 'stress', timing: 'stress', min: 0, max: 100, about: 'The band estimates stress from heart rate and HRV on a scale of 1–99: up to 30 relaxed, up to 60 normal, up to 80 raised, above 80 high.' },
+  stress: { title: 'Stress', unit: '', spot: 'stress', timing: 'stress', min: 0, max: 100, about: 'The band estimates stress mostly from heart rate, so any exertion raises it too. Its values stay between about 20 and 70: up to 30 relaxed, up to 60 normal, above that raised.' },
   strength: { title: 'Body energy', unit: '%', min: 0, max: 100, about: 'An estimate of your energy reserve computed by the band: sleep refills it, strain and stress drain it.' },
-  temp: { title: 'Skin temperature', unit: '°C', spot: 'temp', about: 'Skin temperature at the wrist, measured at night. It is lower than body temperature and changes with the surroundings, so the difference from your usual value says more than the number itself.' },
+  temp: { title: 'Band temperature', unit: '°C', about: 'The temperature the band reports about itself.' },
 };
 
 /** About how long the band takes, for the progress bar; it ends by itself when the result comes. */
@@ -83,7 +83,12 @@ function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; res
 }
 
 /** The metrics that have a trend of their own, and its name. */
-const TREND_OF: Partial<Record<Kind, string>> = { hr: 'Resting heart rate trend', hrv: 'HRV trend', temp: 'Skin temperature trend' };
+const TREND_OF: Partial<Record<Kind, string>> = { hr: 'Resting heart rate trend' };
+/** Values the band reports that are not what their name promises: said above the numbers, not only in the small print. */
+const WARNING: Partial<Record<Kind, string>> = {
+  temp: 'This is not skin or body temperature and it cannot show a fever. The band reports only values between 35.6 and 38.8 °C, and they jump by several tenths of a degree from one reading to the next.',
+  hrv: 'The band computes HRV from a short stretch of heartbeats on its own scale: it reports only 25–60 ms and fills gaps with values below 30, which MOOP leaves out. It is not comparable with other devices, so MOOP does not use it for recovery.',
+};
 
 function HeartSummary({ values, readings, resting, baseline, estimated }: {
   values: number[];
@@ -163,7 +168,7 @@ export default function Metric() {
   const { C, S } = useTheme();
   const p = useLocalSearchParams<{ kind?: string; d?: string }>();
   const kind = (p.kind && p.kind in META ? p.kind : 'hr') as Kind;
-  // whole numbers everywhere; skin temperature keeps one decimal, where a tenth of a degree matters
+  // whole numbers everywhere; temperature keeps one decimal
   const decimals = kind === 'temp' ? 1 : 0;
   const round = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   const meta = META[kind];
@@ -172,13 +177,13 @@ export default function Metric() {
   const today = useToday();
   const [day, setDay] = useState(p.d ?? today);
   const d = data.days[day];
-  const values = d?.[kind] ?? [];
+  const of = (day?: Day) => (kind === 'hrv' ? hrvSlots(day?.hrv ?? []) : day?.[kind] ?? []);
+  const values = of(d);
   const st = stats(values);
   const age = new Date().getFullYear() - data.profile.birthYear;
-  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map((key) => ({ key, value: stats(data.days[key]?.[kind] ?? [])?.avg ?? 0 }));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i - 6)).map((key) => ({ key, value: stats(of(data.days[key]))?.avg ?? 0 }));
   const spots = meta.spot ? data.spots.filter((s) => s.kind === meta.spot).slice(-30).reverse() : [];
   const sum = summarize(data, d, today);
-  const dev = kind === 'temp' ? tempDeviation(data, day) : null;
   const sh = stressShares(values);
   const trend = TREND_OF[kind];
   const trendLink = trend ? (
@@ -188,6 +193,7 @@ export default function Metric() {
   return (
     <Screen title={t(meta.title)} back onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       <DayNav day={day} onChange={setDay} />
+      {WARNING[kind] ? <Card style={{ borderColor: C.warn }}><Text style={[S.text, { color: C.warn }]}>{t(WARNING[kind]!)}</Text></Card> : null}
       {kind === 'hr' && st ? (
         <HeartSummary values={values} readings={st} resting={sum.restingHr} estimated={!!sum.restingHr && !d?.restingHr}
           baseline={stats(series(data, 'resting', addDays(day, -1), 30).map((sample) => sample.value ?? 0))} />
@@ -203,7 +209,6 @@ export default function Metric() {
               <View style={{ marginTop: 12 }}>
                 {kind === 'stress' ? <Bars values={halfHours(values)} color={C[kind]} max={100} label={t(meta.title)} /> : <Line values={values} color={C[kind]} min={meta.min} max={meta.max} decimals={decimals} unit={meta.unit} label={t(meta.title)} />}
               </View>
-              {kind === 'temp' ? <Text style={S.dim}>{dev ? `${t('Against your usual value')}: ${signed(dev.deviation)} °C (${t('average of {n} earlier days', { n: dev.baseDays })})` : t('The comparison with your usual value shows once there is data for at least 3 earlier days.')}</Text> : null}
             </>
           ) : <Text style={S.dim}>{t('No data for this day.')}</Text>}
         </Card>

@@ -3,15 +3,16 @@
 Every number MOOP shows comes from one of two places:
 
 - **The band's own values.** Steps, distance, the day's energy, heart rate every 5 minutes, HRV every 30 minutes, SpO2,
-  stress 1–99, "body energy", the night's temperature and the sleep stages are computed inside the band (sleep stages by a
-  licensed GoMore algorithm). MOOP stores and shows them as they arrive.
+  stress, "body energy", the band's temperature and the sleep stages are computed inside the band (steps and sleep by a
+  licensed GoMore algorithm). MOOP stores and shows them as they arrive. Two of them are not what their names promise, so
+  MOOP shows them with a warning and uses them for nothing else (see [The band's HRV](#the-bands-hrv) and
+  [The band's temperature](#the-bands-temperature)).
 - **MOOP's own estimates.** Everything below is computed on the phone from the band's values. All of it lives in `src/data/`
   as pure functions with tests next to them (`*.test.mjs`), so the formulas can be read and checked without a band.
 
 Two rules hold for all of them. Readings are filed by wall clock in 5-minute (heart rate, HRV) or 30-minute (steps) slots, and
 read back the same way (`src/data/model.ts` → `slotAt`, `slotOfTime`, `dayEnd`), so the two days a year the clocks change (23
-or 25 hours) shift nothing. And the band's HRV is not sent to Health Connect: its only HRV record is RMSSD, and the band does
-not say which measure its value is (`src/health/records.ts`).
+or 25 hours) shift nothing. And neither the band's HRV nor its temperature is sent to Health Connect (`src/health/records.ts`).
 
 None of this is a medical device or a diagnosis. Each section says where the code is, which screens use it, why it is built
 this way, and what the medical and sports-science literature says about it (checked in December 2026). Several constants have
@@ -20,10 +21,29 @@ no study behind the exact number; those are marked **heuristic**.
 A caveat for all of it: no peer-reviewed study has validated a MoYoung/CRP band (the WOWME Vital and its sister models) for
 heart rate, HRV, sleep, SpO2 or temperature. The good results of Oura or WHOOP do not carry over, and in every comparison the
 cheaper wrist devices err more ([Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/),
-[Schyvens 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12038347/)). One owner's data suggest that the band's HRV is bounded
-to 25–60 ms and its "skin temperature" (about 36.2 °C) is closer to body temperature than to wrist skin (about 31–35 °C,
-[Smarr 2020](https://doi.org/10.1038/s41598-020-78355-6)); both may be model outputs rather than raw measurements. This is why
-MOOP compares a person mainly with their own earlier values.
+[Schyvens 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12038347/)). This is why MOOP compares a person mainly with their own
+earlier values, and why it leaves the band's HRV and temperature out of every estimate.
+
+## The band's HRV
+
+- **Code:** `src/data/scores.ts` → `HRV_MIN`, `hrvSlots`; the parser in `src/crp/protocol.ts` (`MEASURE_HRV`, `HISTORY_HRV`).
+- **Used on:** the HRV tile and page (with a warning) and the HRV during sleep on the Sleep page. Nothing else.
+- **What the band reports:** a value computed from a short stretch of heartbeats on the band's own scale. It is only ever
+  25–60 ms, and 25–29 fills a slot without a real reading. It is not RMSSD and cannot be compared with other devices or with
+  the HRV literature.
+- **What MOOP does:** values below 30 count as no reading. The rest is shown as "the band's estimate" with a warning. It is
+  not part of recovery, the question of the day, Trends, the AI summary or Health Connect (whose only HRV record is RMSSD).
+
+## The band's temperature
+
+- **Code:** shown from the day's `temp` slots; nothing computes with it.
+- **Used on:** the Band temperature tile and page (with a warning) and the CSV export.
+- **What the band reports:** not skin temperature. The values stay between 35.6 and 38.8 °C, jump by several tenths of a
+  degree from one reading to the next, and do not follow the wrist's or the body's temperature. Wrist skin is about
+  31–35 °C at night ([Smarr 2020](https://doi.org/10.1038/s41598-020-78355-6)); a value near 36–37 °C on a band like this one
+  is a sign of it.
+- **What MOOP does:** shows it under the name Band temperature with the warning that it cannot show a fever. It is not used
+  for the illness question, Trends, the AI summary or Health Connect.
 
 ## Recovery
 
@@ -34,42 +54,27 @@ MOOP compares a person mainly with their own earlier values.
   (`src/data/breath.ts` → `pacedRhythm`), the AI assistant's suggested questions (`src/ai/chat.ts`), the question of the day,
   the habit journal and migraine links. The AI summary does not send the daily recovery itself.
 - **What it does:**
-  - The night's HRV is the mean of the band's HRV readings that fall inside the night's sleep, from at least 4 readings
-    (`MIN_HRV`). Only a day without any night falls back to the day's readings; a night with fewer than 4 readings gives no
-    recovery.
   - The resting heart rate comes from [Resting heart rate](#resting-heart-rate).
-  - The baseline is the **median** of up to 7 earlier days that have both values, searching up to 21 days back. At least 3
-    such days are needed, otherwise there is no recovery.
-  - `recovery = 66 + hrv + resting + sleep`, each part capped at ±30 points (`PART_CAP`):
-    - `hrv = (today / baseline − 1) × 120`;
+  - The baseline is the **median** of up to 7 earlier days that have one, searching up to 21 days back. At least 3 such days
+    are needed, otherwise there is no recovery.
+  - `recovery = 66 + resting + sleep`, each part capped at ±30 points (`PART_CAP`):
     - `resting = −(today − baseline) × 4` per bpm;
     - `sleep = (sleep % − 85) × 0.2`, where sleep % = minutes asleep / 480 × 100, at most 100; 85 (no points) without a
       night.
   - The sum is rounded and clamped to 1–99. The bands come from `recoveryBand`: 67 and more good, 34–66 medium, 33 and less
     low.
-- **Why this way:** HRV above one's own usual and a resting heart rate below it are the two signals the HRV-guided training
-  literature relies on ([Plews 2014](https://doi.org/10.1123/ijspp.2013-0455),
-  [Buchheit 2014](https://www.frontiersin.org/articles/10.3389/fphys.2014.00073/full)). Night readings are used because the
-  band files a day's HRV only once the day is over, and because whole-night averages are where wrist devices come closest to
-  ECG ([Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/)). The median keeps one bad night (an illness, a party)
-  from moving what "usual" is. The caps stop any single input from deciding the day. 66 as a usual day follows WHOOP's
-  convention that a usual day sits in the middle band.
+- **Why this way:** a resting heart rate below one's own usual is one of the two signals the training literature relies on
+  ([Plews 2014](https://doi.org/10.1123/ijspp.2013-0455),
+  [Buchheit 2014](https://www.frontiersin.org/articles/10.3389/fphys.2014.00073/full)). The other one, HRV, is left out since
+  December 2026, because the band's HRV is not a measure it could be (see [The band's HRV](#the-bands-hrv)). The median keeps
+  one bad night (an illness, a party) from moving what "usual" is. The caps stop any single input from deciding the day. 66 as
+  a usual day follows WHOOP's convention that a usual day sits in the middle band.
 - **What the evidence says:**
-  - The weights (×120, ×4, ×0.2), the caps and the base of 66 are **heuristic**. No manufacturer's recovery or readiness
-    score has a published, independent validation ([Doherty 2025](https://doi.org/10.1515/teb-2025-0001)).
-  - The HRV part reaches its cap at ±25 %. Night-to-night HRV moves by 10–20 % even in training studies, where part of that
-    is the body's real response ([Buchheit 2014](https://www.frontiersin.org/articles/10.3389/fphys.2014.00073/full)), so a
-    single night can move the score a lot.
-  - The literature works with ln(RMSSD), a baseline of about 4 weeks and a normal range of ±0.5 SD applied to the
-    **7-day rolling mean**, not to a single night ([Plews 2014](https://doi.org/10.1123/ijspp.2013-0455),
-    [Javaloyes 2019](https://doi.org/10.1123/ijspp.2018-0122), [Vesterinen 2016](https://pubmed.ncbi.nlm.nih.gov/26909534/)).
-  - Pulse-derived HRV differed systematically from ECG HRV in patients with chronic illness
-    ([Kantrowitz 2025](https://doi.org/10.3389/fphys.2025.1630032)); for 13 healthy adults over many nights the better rings
-    and bands came within 6–8 % ([Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/)).
-  - HRV that the band files only after the day ends can leave a late sleeper's morning with only the evening's readings.
-- **Planned changes:** ln HRV against one's own 7-day mean and spread from 14–28 nights, with a floor on the spread so a
-  nearly constant value cannot divide by almost zero; night data only in the baseline; a check that the readings cover the
-  whole night; the sleep part against the age goal instead of a fixed 480 minutes.
+  - The weights (×4, ×0.2), the caps and the base of 66 are **heuristic**. No manufacturer's recovery or readiness score has
+    a published, independent validation ([Doherty 2025](https://doi.org/10.1515/teb-2025-0001)).
+  - Without HRV the score moves less: mostly with the resting heart rate, a little with a short night.
+- **Planned changes:** the resting heart rate against one's own 7-day mean and spread from 14–28 nights; the sleep part
+  against the age goal instead of a fixed 480 minutes; HRV back in only with a band that measures beat-to-beat intervals.
 
 ## Resting heart rate
 
@@ -247,51 +252,34 @@ MOOP compares a person mainly with their own earlier values.
   a hard jump at one threshold; keep total and active energy apart; consider
   [Hiilloskorpi 2003](https://doi.org/10.1055/s-2003-40701), which uses heart rate above rest.
 
-## Skin temperature against the usual
-
-- **Code:** `src/data/scores.ts` → `tempDeviation`; also in `src/data/trends.ts` → `insights`.
-- **Used on:** the skin temperature tile and page, Trends and the illness question.
-- **What it does:** the mean of the day's temperature readings (the band measures mostly at night) minus the mean of the
-  daily means of the 30 calendar days before; needs 3 of them; rounded to 0.1 °C. Trends use a separate baseline (days −27 to
-  −3, at least 7).
-- **Why this way:** people's usual night temperatures differ by several degrees, so only the change against one's own
-  value says something ([Smarr 2020](https://doi.org/10.1038/s41598-020-78355-6), measured at the finger).
-- **What the evidence says:** the personal baseline is right; 3 days are far too few. The menstrual cycle alone moves night
-  temperature by about 0.3 °C ([Shilaih 2018](https://doi.org/10.1042/BSR20171279)).
-- **Planned changes:** at least 14 nights, the last 2 days left out of the baseline, the night's median, and a threshold
-  from one's own spread with a minimum, so a nearly constant value does not turn tiny changes into alarms; thresholds compared
-  before rounding.
-
 ## The illness question
 
 - **Code:** `src/data/questions.ts` → `questionsFor` (kind `sick`), `questionOfDay`; the card in `src/ui/dayCards.tsx` →
   `QuestionCard`; the rest advice in `app/(tabs)/index.tsx`.
-- **What it does:** asks "are you feeling ill?" when skin temperature is 0.5 °C or more above usual on two days running and
-  the resting heart rate is 3 bpm or more above its own baseline (`restingBaseline`: the median of days 3 to 30 before, at
-  least 7, the last two left out so a coming illness does not lift it). It does not need HRV, and it compares unrounded values.
-  A yes ticks "feeling ill" in the journal, and Today then advises rest.
-- **Why this way:** two signals together give fewer false alarms than one, and a question instead of an alert, because even
-  the best published system raised about one non-COVID alert per person
-  ([Alavi 2022](https://doi.org/10.1038/s41591-021-01593-2)).
+- **What it does:** asks "are you feeling ill?" when the resting heart rate is 3 bpm or more above its own baseline
+  (`restingBaseline`: the median of days 3 to 30 before, at least 7, the last two left out so a coming illness does not lift
+  it) on two days running. It does not use the band's HRV or temperature, and it compares unrounded values. A yes ticks
+  "feeling ill" in the journal, and Today then advises rest.
+- **Why this way:** two days give fewer false alarms than one, and a question instead of an alert, because even the best
+  published system raised about one non-COVID alert per person ([Alavi 2022](https://doi.org/10.1038/s41591-021-01593-2)).
+  Until December 2026 it also needed the temperature 0.5 °C above usual; the band's temperature cannot show that.
 - **What the evidence says:** asking is right. In people whose infection showed in their data, resting heart rate rose by a
   median of 7 bpm ([Mishra 2020](https://doi.org/10.1038/s41551-020-00640-6)); resting heart rate change alone separated
   COVID poorly (AUC 0.52) without symptoms ([Quer 2021](https://doi.org/10.1038/s41591-020-1123-x)). +3 bpm is within the
   changes that alcohol and the menstrual cycle cause ([Shilaih 2017](https://doi.org/10.1038/s41598-017-01433-9)). No study
-  gives a threshold for this combination: every number here is **heuristic**. One owner's band temperature varied only about
-  0.1 °C, so +0.5 °C would be several of his SDs.
-- **Planned change (experimental):** temperature by one's own spread instead of a fixed +0.5 °C.
+  gives a threshold for it: every number here is **heuristic**.
+- **Planned change (experimental):** the rise by one's own spread instead of a fixed +3 bpm.
 
 ## The question of the day and its pace
 
 - **Code:** `src/data/questions.ts` → `questionsFor`, `questionOfDay`, `settle`, `shown`, `answered`, `later`.
 - **Used on:** the Question of the day card on Today.
-- **What it does:** at most one question a day. After a morning with HRV 25 % or more below the usual or resting heart rate
-  5 bpm or more above, it asks which habits were there the day before (into the journal). Every answer halves the wait to the
+- **What it does:** at most one question a day. After a morning with the resting heart rate 5 bpm or more above the usual, it
+  asks which habits were there the day before (into the journal). Every answer halves the wait to the
   next question, down to a day; an unanswered one doubles it, up to a week.
 - **Why this way:** the owner's wish: ask as often as the questions get answered. The thresholds aimed at "clearly off, not
   the everyday ups and downs".
-- **What the evidence says:** the thresholds are **heuristic** (compared unrounded since December 2026: −24.6 % is not "a
-  quarter below"). A drink raises the night's resting heart rate by roughly 1–1.5 bpm in population data
+- **What the evidence says:** the threshold is **heuristic** (compared unrounded: 4.6 bpm is not 5). A drink raises the night's resting heart rate by roughly 1–1.5 bpm in population data
   ([Grosicki 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12970902/)), so ordinary evenings are rarely caught. Asking only
   after bad mornings would bias the journal, so days filled in from this question are marked (`asked`) and left out of the
   habit analysis and the migraine links.
@@ -301,8 +289,9 @@ MOOP compares a person mainly with their own earlier values.
 
 - **Code:** `src/data/scores.ts` → `stressLevel`, `stressShares`; `src/data/digest.ts` → `stressReminderDue`.
 - **Used on:** the stress tile and page, and the calm-down notification.
-- **What it does:** the band's 1–99 is shown in the vendor app's bands (up to 30 relaxed, 60 normal, 80 raised, above
-  high). The reminder uses the newest value of the last 2 hours (spot measurements included) and fires at the chosen level or
+- **What it does:** the band's value is shown in the vendor app's bands (up to 30 relaxed, 60 normal, 80 raised, above
+  high). The band's values follow its heart rate and stay between about 20 and 70, so "high" does not occur in practice; the
+  stress page says so. The reminder uses the newest value of the last 2 hours (spot measurements included) and fires at the chosen level or
   above, from 8:00 to before 21:00, at most every 3 hours.
 - **Why this way:** the band computes the number and documents nothing; the vendor's bands keep MOOP consistent with what
   owners know from the vendor app.
@@ -372,15 +361,13 @@ MOOP compares a person mainly with their own earlier values.
 - **Code:** `src/data/trends.ts` → `insights`, `compare`, `series`.
 - **Used on:** the Trends card on Today and the AI summary (at most four remarks).
 - **What it does:** fixed-size remarks:
-  - HRV (the day's mean) over the last 3 days (one day with a value is enough) against the mean of the 25 days before (at
-    least 7): 15 % or more below, or 10 % or more above;
-  - resting heart rate the same way: 4 bpm or more above, or 3 bpm or more below;
-  - last night's temperature 0.5 °C or more above the usual;
+  - resting heart rate over the last 3 days (at least 2 with a value) against the mean of the 25 days before (at least 7):
+    4 bpm or more above, or 3 bpm or more below;
   - sleep this week against the week before: 30 minutes a night more or less;
   - steps this week against the week before: 20 % more or less (today, still incomplete, counts in; a day of 0 steps counts
     as missing).
 - **What the evidence says:** the same as for recovery: a change means more against one's own spread than against a fixed
-  size, and the HRV and resting heart rate sizes are **heuristic**.
+  size, and the resting heart rate sizes are **heuristic**. HRV and the band's temperature are not remarked on (see above).
 
 ## Reading the band in full or lightly
 
@@ -390,3 +377,8 @@ MOOP compares a person mainly with their own earlier values.
   health algorithm, but it decides which days the numbers above can use.
 - A full read in the morning (5–12 h) closes a sleep session the band still holds open, as the vendor's app does, but only
   with the app in front (`endSleep`); a background read never does.
+- A night's stages come as a list of changes (`src/crp/protocol.ts` → `sessionSleep`). The band writes no record when the
+  night ends, so the last stage runs until the session's end from its details; the band keeps at most 64 changes a night, and
+  a night cut there counts its rest as light sleep, so it keeps its length.
+- A full read also asks whether the band's licence for its steps and sleep algorithm is valid (7/1). Without it the band
+  counts no steps, calories or sleep, and Today and the Band page say how to renew it with the vendor's app.

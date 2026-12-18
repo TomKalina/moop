@@ -29,7 +29,7 @@ export function actionsPrompt(sports: readonly string[], now: Date): string {
     `names where one fits: ${sports.join(', ')}; another name makes a new sport. The app shows each proposal to the owner, who`,
     'confirms it or not: never say a change is done. Keep notes short, one fact each. No proposals otherwise.',
     'Finally, after any proposals, end every answer with 2 or 3 short questions the owner might want to ask you next about',
-    'this, in the language of your answer, at most 60 characters each, each on its own line: [[next q="Why is my HRV lower?"]]',
+    'this, in the language of your answer, at most 60 characters each, each on its own line: [[next q="Why is my resting heart rate up?"]]',
   ].join('\n');
 }
 

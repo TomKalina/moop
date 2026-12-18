@@ -90,18 +90,23 @@ test('night temperature against the usual value of the days before', () => {
   assert.equal(tempDeviation({ days }, '2026-12-11'), null);
 });
 
-test('recovery against the usual HRV and resting heart rate of earlier days', () => {
-  // four HRV readings a day (fewer are not enough), the band's own resting heart rate
-  const day = (key, hrv, resting, n = 4) => { const d = emptyDay(key); for (let i = 0; i < n; i++) d.hrv[10 + i * 6] = hrv; d.restingHr = resting; d.hr[10] = resting + 10; return d; };
-  const days = { '2026-12-07': day('2026-12-07', 40, 50), '2026-12-08': day('2026-12-08', 40, 50), '2026-12-09': day('2026-12-09', 40, 50), '2026-12-10': day('2026-12-10', 46, 49) };
+test('recovery against the usual resting heart rate of earlier days; HRV does not count', () => {
+  const day = (key, hrv, resting) => { const d = emptyDay(key); for (let i = 0; i < 4; i++) d.hrv[10 + i * 6] = hrv; d.restingHr = resting; d.hr[10] = resting + 10; return d; };
+  const days = { '2026-12-07': day('2026-12-07', 40, 50), '2026-12-08': day('2026-12-08', 40, 50), '2026-12-09': day('2026-12-09', 40, 50), '2026-12-10': day('2026-12-10', 60, 49) };
   const data = { ...emptyData(), days };
-  // HRV +15 % → +18, resting −1 → +4, no night → sleep 85 % → 0: 66 + 18 + 4 = 88
+  // resting −1 → +4, no night → sleep 85 % → 0: 66 + 4 = 70, whatever the HRV did
   const r = recoveryOf(data, '2026-12-10');
-  assert.equal(r.score, 88);
-  assert.deepEqual(r.parts, { hrv: 18, resting: 4, sleep: 0 });
+  assert.equal(r.score, 70);
+  assert.deepEqual(r.parts, { resting: 4, sleep: 0 });
   assert.equal(recoveryOf(data, '2026-12-09'), null, 'two earlier days are not enough');
-  // three HRV readings today: too few to say
-  assert.equal(recoveryOf({ ...data, days: { ...days, '2026-12-10': day('2026-12-10', 46, 49, 3) } }, '2026-12-10'), null);
+  // a day without any HRV still has a recovery
+  assert.equal(recoveryOf({ ...data, days: { ...days, '2026-12-10': { ...day('2026-12-10', 0, 49), hrv: emptyDay('x').hrv } } }, '2026-12-10').score, 70);
+});
+
+test('the band\'s HRV fillers (25–29) are no readings', () => {
+  const d = emptyDay('2026-12-10');
+  d.hrv[0] = 27; d.hrv[1] = 25; d.hrv[2] = 40; d.hrv[3] = 50;
+  assert.deepEqual(summarize({ ...emptyData(), days: { [d.date]: d } }, d, '2026-12-10').hrv, { avg: 45, min: 40, max: 50, last: 50, count: 2 });
 });
 
 test('one bad night does not move what "usual" is, and no input moves the score by more than 30', () => {

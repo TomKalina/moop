@@ -10,7 +10,7 @@ HOY
 SUEÑO
 • Fases del sueño, puntuación, eficiencia y siestas
 • Frecuencia cardiaca, HRV y oxígeno en sangre durante el sueño, tu cronotipo
-• Temperatura de la piel cada noche, frente a tu valor habitual
+• Números honestos: MOOP te dice qué valores de la pulsera son solo estimaciones (HRV, temperatura de la pulsera) y no construye nada sobre ellos
 
 CORAZÓN Y CUERPO
 • Frecuencia cardiaca, HRV, oxígeno en sangre y estrés a lo largo del día, con zonas
@@ -19,7 +19,7 @@ CORAZÓN Y CUERPO
 
 HÁBITOS Y TENDENCIAS
 • Un diario de hábitos: marca café, alcohol, una cena tardía o un día estresante y mira cómo se relaciona cada uno con tu sueño y tu recuperación
-• Tendencias de sueño, frecuencia cardiaca en reposo, HRV, pasos y temperatura, con notas breves cuando algo cambia
+• Tendencias de sueño, frecuencia cardiaca en reposo y pasos, con notas breves cuando algo cambia
 
 ASISTENTE DE IA (OPCIONAL)
 • Chatea sobre tus datos con preguntas sugeridas, informes diarios y semanales
@@ -28,7 +28,7 @@ ASISTENTE DE IA (OPCIONAL)
 EN TU MÓVIL
 • Dos widgets para la pantalla de inicio, un resumen matinal, un resumen semanal y un recordatorio para ir a dormir
 • Lee la pulsera en segundo plano cada pocas horas
-• Envía pasos, frecuencia cardiaca, HRV, oxígeno en sangre, sueño y entrenamientos a Health Connect, para las apps que lo leen
+• Envía pasos, frecuencia cardiaca, oxígeno en sangre, sueño y entrenamientos a Health Connect, para las apps que lo leen
 • Archivo de copia de seguridad, exportación para Excel (CSV), borra todo con un toque
 • Claro, oscuro, Neon o colores de tu fondo de pantalla; español, inglés, checo, alemán, polaco e hindi
 

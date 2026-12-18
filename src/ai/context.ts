@@ -57,9 +57,10 @@ export function systemPrompt(lang: string, about?: About | null, actions?: strin
   return [
     'You are a calm, practical coach inside MOOP, an app that reads a screenless fitness band (MoYoung / WOWME Vital).',
     'You get a summary of the owner\'s data. Base every statement on it; say so when the data is too thin.',
-    'You are not a doctor: no diagnoses, no medication advice. If something looks worrying (very high resting heart rate, a warm',
-    'night with low HRV for several days, very short sleep for a long time), suggest seeing a doctor in one sentence, without alarm.',
-    'The band\'s values are approximate. Keep answers short: at most about 150 words. Use short paragraphs, and "- " lists and',
+    'You are not a doctor: no diagnoses, no medication advice. If something looks worrying (very high resting heart rate, a resting',
+    'heart rate well above usual for several days, very short sleep for a long time), suggest seeing a doctor in one sentence, without alarm.',
+    'The band\'s values are approximate. It has no skin thermometer and its HRV comes from a few heartbeats, so neither is in the data.',
+    'Keep answers short: at most about 150 words. Use short paragraphs, and "- " lists and',
     '**bold** for the key numbers where they help; no tables, no headings. In a follow-up, answer the new question only.',
     `Answer in ${LANGUAGE[lang] ?? 'English'}.`,
   ].join(' ') + (extra ? `\n\n${extra}` : '');
@@ -80,12 +81,12 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
   if (share.goals) lines.push(`Daily goals: ${data.goals.steps} steps, ${data.goals.kcal} kcal, ${data.goals.minutes} active min.`);
   // migraine only once the owner has logged one, so the table stays as short as it was for everyone else
   const migraine = Object.keys(data.migraine ?? {}).length > 0;
-  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked${migraine ? ' | migraine 0 none, 1 light, 2 moderate, 3 severe, - not recorded' : ''}):`);
+  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | steps | strain 0-100 | habits ticked${migraine ? ' | migraine 0 none, 1 light, 2 moderate, 3 severe, - not recorded' : ''}):`);
   for (let i = days - 1; i >= 0; i--) {
     const key = addDays(today, -i);
     const v = (m: Parameters<typeof valueOf>[2]) => valueOf(data, key, m);
     const habits = data.tags[key] ? data.tags[key].tags.join(', ') || 'none' : '-';
-    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}${migraine ? ` | ${data.migraine?.[key] ?? '-'}` : ''}`);
+    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('steps'))} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}${migraine ? ` | ${data.migraine?.[key] ?? '-'}` : ''}`);
   }
   if (share.estimates) {
     const need = sleepNeed(data, today);

@@ -48,11 +48,12 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 
 ## Why
 
-- **Own your data.** Heart rate, HRV, blood oxygen, skin temperature, steps, sleep stages and workouts are read straight off the
+- **Own your data.** Heart rate, HRV, blood oxygen, steps, sleep stages and workouts are read straight off the
   band and stored on your device. Nothing is uploaded anywhere.
 - **Account-free.** MOOP never talks to a vendor server. It bypasses no login, paywall or DRM: the band asks for none.
-- **See what the vendor hides.** The Vital measures skin temperature every night; the vendor's app does not show it. MOOP does,
-  and its *Survey of functions* asks your band 84 read-only questions to find out what else it knows.
+- **Honest about the band.** MOOP says which of the band's numbers are not what their names promise: its HRV comes from a
+  few heartbeats and its temperature is not skin temperature, so MOOP shows both with a warning and builds nothing on them. Its
+  *Survey of functions* asks your band 84 read-only questions to find out what else it knows.
 - **Transparent math.** The sleep score, recovery and heart rate zones are simple, documented
   estimates ([docs/ANALYTICS.md](docs/ANALYTICS.md)).
 
@@ -60,8 +61,8 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 
 | Screen | What it does |
 |---|---|
-| **Today** | Rings of recovery, sleep and activity; below them the cards you keep, in your order (*Edit Today*): cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, skin temperature and workouts. Browse back day by day. A first-run guide while no band is connected. |
-| **Trends** | Sleep, sleep score, resting heart rate, HRV, steps and skin temperature over 7, 30 and 90 days against the period before, and short remarks on Today (HRV or resting heart rate off your usual, a warm night, a shorter week of sleep). Computed on the device. |
+| **Today** | Rings of recovery, sleep and activity; below them the cards you keep, in your order (*Edit Today*): cards for steps, sleep, heart rate, HRV, blood oxygen, stress, body energy, the band's temperature and workouts. Browse back day by day. A first-run guide while no band is connected. |
+| **Trends** | Sleep, sleep score, resting heart rate and steps over 7, 30 and 90 days against the period before, and short remarks on Today (resting heart rate off your usual, a shorter week of sleep). Computed on the device. |
 | **A value in detail** | The day's chart, lowest/average/highest, a week, heart rate zones, a measurement on request, the all-day measuring interval. |
 | **Sleep** | Hypnogram, stages, score, efficiency, naps, heart rate/HRV/SpO2 in sleep, chronotype, the band's own score. |
 | **Activity** | Steps, energy, active minutes against your goals, per half-hour. |

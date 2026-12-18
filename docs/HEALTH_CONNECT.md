@@ -9,9 +9,9 @@ on in *Me → Health Connect*; Android then asks for each data type. MOOP only w
 | distance of the day | `Distance` | `WRITE_DISTANCE` |
 | energy per half-hour | `ActiveCaloriesBurned` | `WRITE_ACTIVE_CALORIES_BURNED` |
 | heart rate every 5 minutes | `HeartRate` (one record a day) | `WRITE_HEART_RATE` |
-| HRV | not written: Health Connect's HRV record is RMSSD, and the band does not say which measure its value is | – |
+| HRV | not written: Health Connect's HRV record is RMSSD, and the band's value is not one | – |
 | blood oxygen | `OxygenSaturation` | `WRITE_OXYGEN_SATURATION` |
-| night skin temperature | `SkinTemperature`: changes against the average of up to 7 earlier days (needs 3) | `WRITE_SKIN_TEMPERATURE` |
+| the band's temperature | not written: it is not skin temperature (since 0.5.44; earlier versions wrote it as `SkinTemperature`) | – |
 | sleep with stages | `SleepSession` | `WRITE_SLEEP` |
 | workouts, also detected ones | `ExerciseSession` | `WRITE_EXERCISE` |
 

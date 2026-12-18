@@ -10,7 +10,7 @@ DZIŚ
 SEN
 • Fazy snu, wynik, wydajność i drzemki
 • Tętno, HRV i natlenienie krwi podczas snu, Twój chronotyp
-• Temperatura skóry każdej nocy, w porównaniu z Twoją zwykłą wartością
+• Uczciwe liczby: MOOP mówi, które wartości z opaski są tylko szacunkiem (HRV, temperatura opaski), i niczego na nich nie buduje
 
 SERCE I CIAŁO
 • Tętno, HRV, natlenienie krwi i stres w ciągu dnia, ze strefami
@@ -19,7 +19,7 @@ SERCE I CIAŁO
 
 NAWYKI I TRENDY
 • Dziennik nawyków: zaznacz kawę, alkohol, późny posiłek albo stresujący dzień i zobacz, jak każdy z nich wiąże się z Twoim snem i regeneracją
-• Trendy snu, tętna spoczynkowego, HRV, kroków i temperatury, z krótkimi notatkami, gdy coś się zmienia
+• Trendy snu, tętna spoczynkowego i kroków, z krótkimi notatkami, gdy coś się zmienia
 
 ASYSTENT AI (OPCJONALNY)
 • Czat o Twoich danych z podpowiadanymi pytaniami, raporty dzienne i tygodniowe
@@ -28,7 +28,7 @@ ASYSTENT AI (OPCJONALNY)
 W TWOIM TELEFONIE
 • Dwa widżety na ekran główny, poranne podsumowanie, tygodniowe podsumowanie i przypomnienie o porze snu
 • Odczytuje opaskę w tle co kilka godzin
-• Wysyła kroki, tętno, HRV, natlenienie krwi, sen i treningi do Health Connect, dla aplikacji, które z niego korzystają
+• Wysyła kroki, tętno, natlenienie krwi, sen i treningi do Health Connect, dla aplikacji, które z niego korzystają
 • Plik kopii zapasowej, eksport do Excela (CSV), usunięcie wszystkiego jednym dotknięciem
 • Jasny, ciemny, Neon lub kolory z Twojej tapety; polski, angielski, czeski, niemiecki, hiszpański i hindi
 

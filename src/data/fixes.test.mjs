@@ -90,15 +90,15 @@ test('nights: a short late night is a night; a night split by an hour awake is o
   assert.equal(sleepScore(null, []), null);
 });
 
-/** Ten days of nights with HRV and heart rate, today's as given. */
-function days({ hrv = 60, resting = 55, todayHrv = true } = {}) {
+/** A month of nights with HRV and heart rate, today's and yesterday's resting heart rate as given. */
+function days({ hrv = 60, resting = 55, yesterday = 55, todayHrv = true } = {}) {
   const today = '2026-12-16';
   const data = emptyData();
   for (let i = 30; i >= 0; i--) {
     const k = addDays(today, -i);
     const d = emptyDay(k);
     for (let s = 0; s < 72; s++) {
-      d.hr[s] = (i === 0 ? resting : 55) + (s % 3);
+      d.hr[s] = (i === 0 ? resting : i === 1 ? yesterday : 55) + (s % 3);
       if (s % 6 === 0 && (i > 0 || todayHrv)) d.hrv[s] = i === 0 ? hrv : 60;
       d.temp[s] = 34 + (i <= 1 ? 0.8 : 0);
     }
@@ -108,14 +108,13 @@ function days({ hrv = 60, resting = 55, todayHrv = true } = {}) {
   return { data, today };
 }
 
-test('the question of the day sees unrounded changes', () => {
-  const { data, today } = days({ hrv: 45.24 });
-  // 45.24 / 60 − 1 = −24.6 %: shown as −25, but not "a quarter below"
-  assert.deepEqual(questionsFor(data, today).filter((q) => q.kind === 'causes'), []);
+test('the question of the day waits for 5 bpm above the usual, and HRV does not raise it', () => {
+  assert.deepEqual(questionsFor(days({ resting: 59 }).data, '2026-12-16').filter((q) => q.kind === 'causes'), []);
+  assert.deepEqual(questionsFor(days({ hrv: 30 }).data, '2026-12-16'), []);
 });
 
 test('the illness question works without HRV', () => {
-  const { data, today } = days({ resting: 62, todayHrv: false });
+  const { data, today } = days({ resting: 62, yesterday: 60, todayHrv: false });
   assert.equal(questionsFor(data, today)[0]?.kind, 'sick');
 });
 
@@ -135,8 +134,7 @@ test('habit analysis leaves out days filled in only after a bad morning', () => 
 });
 
 test('Trends: one day is not "for 3 days"', () => {
-  const { data, today } = days();
-  for (const k of [today, addDays(today, -1), addDays(today, -2)]) data.days[k].hrv.fill(0);
-  data.days[today].hrv[0] = 30;
-  assert.ok(!insights(data, today).some((n) => n.id === 'hrv-low'));
+  const { data, today } = days({ resting: 70 });
+  for (const k of [addDays(today, -1), addDays(today, -2)]) data.days[k].hr.fill(0);
+  assert.ok(!insights(data, today).some((n) => n.id === 'resting-high'));
 });

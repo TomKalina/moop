@@ -243,7 +243,7 @@ function ShareCard({ share, setShare, size }: { share: AiShare; setShare: (s: Ai
       <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('Daily goals')}</Text><Toggle label={t('Daily goals')} value={share.goals} onChange={(goals) => set({ goals })} /></View>
       <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('MOOP\'s estimates (sleep need, habit journal, remarks)')}</Text><Toggle label={t('MOOP\'s estimates (sleep need, habit journal, remarks)')} value={share.estimates} onChange={(estimates) => set({ estimates })} /></View>
       <View style={[S.between, { paddingVertical: 4 }]}><Text style={[S.text, { flex: 1, paddingRight: 10 }]}>{t('Workouts')}</Text><Toggle label={t('Workouts')} value={share.workouts} onChange={(workouts) => set({ workouts })} /></View>
-      <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('Daily overview (sleep, resting heart rate, HRV, steps, temperature, strain)')}</Text>
+      <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('Daily overview (sleep, resting heart rate, steps, strain)')}</Text>
       <Seg label={t('Daily overview')} value={share.days} onChange={(days) => set({ days })}
         options={[14, 30, 90, 0].map((n) => ({ value: n, label: n ? t('{n} days', { n }) : t('All days') }))} />
       <Text style={[S.dim, { marginTop: 10, marginBottom: 4 }]}>{t('The band\'s own readings (heart rate every 5 minutes, steps, sleep)')}</Text>

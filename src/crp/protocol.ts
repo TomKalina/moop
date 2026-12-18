@@ -179,7 +179,7 @@ export function decodeSteps(b: Uint8Array): CrpEvent[] {
 
 const SPOT: Record<number, { kind: 'hr' | 'hrv' | 'spo2' | 'stress'; min: number; max: number }> = {
   [CRP.MEASURE_HR]: { kind: 'hr', min: 40, max: 200 },
-  [CRP.MEASURE_HRV]: { kind: 'hrv', min: 1, max: 254 },
+  [CRP.MEASURE_HRV]: { kind: 'hrv', min: 30, max: 254 },
   [CRP.MEASURE_SPO2]: { kind: 'spo2', min: 70, max: 100 },
   [CRP.MEASURE_STRESS]: { kind: 'stress', min: 1, max: 100 },
 };
@@ -188,7 +188,7 @@ const SPOT: Record<number, { kind: 'hr' | 'hrv' | 'spo2' | 'stress'; min: number
 const HISTORY: Record<number, { kind: HistoryKind; wide: boolean; min: number; max: number }> = {
   [CRP.HISTORY_HR]: { kind: 'hr', wide: false, min: 40, max: 200 },
   [CRP.HISTORY_SPO2]: { kind: 'spo2', wide: false, min: 1, max: 100 },
-  [CRP.HISTORY_HRV]: { kind: 'hrv', wide: true, min: 1, max: 300 },
+  [CRP.HISTORY_HRV]: { kind: 'hrv', wide: true, min: 30, max: 300 },
   [CRP.HISTORY_STRESS]: { kind: 'stress', wide: false, min: 1, max: 100 },
 };
 const SLOT_MS = 5 * 60_000;
@@ -221,6 +221,8 @@ const STAGE: SleepStage[] = ['awake', 'light', 'deep', 'rem'];
 const SLEEP_ROLLOVER_HOUR = 20;
 /** An awake run this long splits a night from a nap. */
 const BOUT_GAP_MIN = 60;
+/** The most stage records the band keeps of one night; a longer night's list is cut there. */
+const MAX_STAGE_RECORDS = 64;
 
 /** True within 5 minutes of 20:00, when a sleep reply could be filed a day off: the sync then leaves sleep for the next time. */
 export const nearSleepRollover = (now: Date) => Math.abs(now.getHours() * 60 + now.getMinutes() - SLEEP_ROLLOVER_HOUR * 60) < 5;
@@ -297,13 +299,22 @@ function boutsOf(marks: readonly Mark[], anchor: number): CrpEvent[] {
  * The stages of one sleep session (7/6) dated from its start (7/5): the first record is put on the date of the start, moved a
  * day back or ahead when it lies more than 12 hours from it.
  */
-export function sessionSleep(records: readonly (readonly [number, number, number])[], startMs: number): CrpEvent[] {
+export function sessionSleep(records: readonly (readonly [number, number, number])[], startMs: number, endMs?: number): CrpEvent[] {
   const { marks, first } = marksOf(records);
-  if (marks.length < 2) return [];
+  if (marks.length === 0) return [];
   const start = new Date(startMs);
   let anchor = new Date(start.getFullYear(), start.getMonth(), start.getDate(), Math.floor(first / 60), first % 60).getTime();
   if (anchor > startMs + 12 * 3_600_000) anchor -= 86_400_000;
   if (anchor < startMs - 12 * 3_600_000) anchor += 86_400_000;
+  // the band writes no record when the night ends: the last stage runs until the session's end (7/5). A list cut at the band's
+  // limit has lost the changes after its last record, so the rest of the night counts as light sleep and keeps its length.
+  const last = marks[marks.length - 1];
+  const end = endMs === undefined ? null : Math.round((endMs - anchor) / 60_000);
+  if (end !== null && end > last.elapsed && end - last.elapsed <= 16 * 60) {
+    if (records.length >= MAX_STAGE_RECORDS) marks[marks.length - 1] = { ...last, state: 1 };
+    marks.push({ elapsed: end, state: 0 });
+  }
+  if (marks.length < 2) return [];
   return boutsOf(marks, anchor);
 }
 

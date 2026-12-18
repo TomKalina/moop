@@ -13,7 +13,7 @@ const NAME: Record<TodayCard, string> = {
   trends: 'Trends', workouts: 'Workouts', journal: 'Journal', ai: 'AI assistant', relax: 'Calm down',
 };
 const TILE: Record<(typeof TODAY_TILES)[number], string> = {
-  hr: 'Heart rate', hrv: 'HRV', spo2: 'Blood oxygen', stress: 'Stress', strength: 'Body energy', temp: 'Skin temperature',
+  hr: 'Heart rate', hrv: 'HRV', spo2: 'Blood oxygen', stress: 'Stress', strength: 'Body energy', temp: 'Band temperature',
 };
 
 /** A small arrow button to move a card. */

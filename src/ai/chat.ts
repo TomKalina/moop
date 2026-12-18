@@ -54,11 +54,9 @@ export function suggestions(data: Data, today: string, max = 5): Suggestion[] {
   if (rec || (strain && strain.score >= 60)) out.push({ id: 'train', label: 'Should I train hard today?', prompt: 'Should I train hard today, or keep it light? Base it on my recovery and recent strain.' });
   const notes = insights(data, today).map((n) => n.id);
   if (notes.includes('resting-high')) out.push({ id: 'resting-high', label: 'Why is my resting heart rate rising?', prompt: 'My resting heart rate has been higher than usual. What could cause it and what can I do?' });
-  if (notes.includes('hrv-low')) out.push({ id: 'hrv-low', label: 'Why is my HRV down?', prompt: 'My HRV has been below my usual for a few days. What could cause it and what helps?' });
-  if (notes.includes('temp-high')) out.push({ id: 'temp-high', label: 'What does the warmer night mean?', prompt: 'My skin temperature last night was above my usual. What can it mean?' });
   if (habitEffects(data, today).length) out.push({ id: 'habits', label: 'What affects my sleep most?', prompt: 'From my habit journal, which habits go with better or worse sleep and recovery? What should I change first?' });
   if (scoreOfDay(data, today) || night) out.push({ id: 'sleep-better', label: 'How can I sleep better?', prompt: 'Looking at my last two weeks, what one or two things would most improve my sleep?' });
-  out.push({ id: 'hrv', label: 'How do I raise my HRV?', prompt: 'What raises HRV over weeks, and what does my own HRV trend say?' });
+  out.push({ id: 'resting', label: 'How do I lower my resting heart rate?', prompt: 'What lowers resting heart rate over weeks, and what does my own resting heart rate trend say?' });
   out.push({ id: 'strain', label: 'Explain strain and sleep need', prompt: 'Explain my strain and tonight\'s sleep need in plain words, with my numbers.' });
   return out.slice(0, max);
 }

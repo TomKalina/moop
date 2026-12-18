@@ -12,15 +12,13 @@ import { Btn, Card, Kicker, Screen, Seg } from '@/src/ui/kit';
 import { useToday } from '@/src/ui/clock';
 import { useTheme } from '@/src/ui/theme';
 
-// amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate, HRV, temperature) as a line
-// `better`: which way is good ('up', 'down'), or none where the direction says nothing by itself (skin temperature)
-const META: Record<TrendMetric, { title: string; unit: string; color: 'deep' | 'violet' | 'hr' | 'hrv' | 'steps' | 'temp'; decimals: number; lowerIsBetter?: boolean; line?: boolean; better?: 'up' | 'down' }> = {
+// amounts (sleep, steps) as bars from zero; levels that move in a narrow band (heart rate) as a line
+// `better`: which way is good ('up', 'down')
+const META: Record<TrendMetric, { title: string; unit: string; color: 'deep' | 'violet' | 'hr' | 'steps'; decimals: number; lowerIsBetter?: boolean; line?: boolean; better?: 'up' | 'down' }> = {
   sleep: { title: 'Sleep', unit: 'h', color: 'deep', decimals: 1, better: 'up' },
   sleepScore: { title: 'Sleep score', unit: '', color: 'violet', decimals: 0, better: 'up' },
   resting: { title: 'Resting heart rate', unit: 'bpm', color: 'hr', decimals: 0, lowerIsBetter: true, line: true, better: 'down' },
-  hrv: { title: 'HRV', unit: 'ms', color: 'hrv', decimals: 0, line: true, better: 'up' },
   steps: { title: 'Steps', unit: '', color: 'steps', decimals: 0, better: 'up' },
-  temp: { title: 'Skin temperature', unit: '°C', color: 'temp', decimals: 1, line: true },
 };
 const PERIODS = [7, 30, 90] as const;
 

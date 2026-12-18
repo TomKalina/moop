@@ -38,10 +38,8 @@ test('one day becomes Health Connect records with fixed ids', () => {
   assert.equal(of('HeartRate')[0].samples.length, 172);
   assert.equal(of('OxygenSaturation').length, 1, 'a 255 "no reading" is not a value');
   assert.equal(of('Distance')[0].distance.value, 1050);
-  // usual temperature = average of the 3 days before (34.0, 34.2, 34.4)
-  const temp = of('SkinTemperature')[0];
-  assert.equal(temp.baseline.value, 34.2);
-  assert.equal(temp.deltas[0].delta.value, 0.4);
+  // the band's temperature is not skin temperature: never written
+  assert.equal(of('SkinTemperature').length, 0);
   assert.equal(of('ExerciseSession')[0].exerciseType, 56);
   assert.equal(of('ExerciseSession')[0].metadata.recordingMethod, 1);
 });
@@ -52,12 +50,6 @@ test('sleep stages become runs; types without permission are left out', () => {
   assert.deepEqual(r[0].stages.map((s) => s.stage), [4, 5, 6]);
   assert.equal(r[0].stages[0].startTime, '2026-12-09T22:00:00.000Z');
   assert.equal(r[0].stages[2].endTime, '2026-12-09T22:05:00.000Z');
-});
-
-test('without 3 earlier days there is no usual temperature and no temperature record', () => {
-  const d = data();
-  delete d.days['2026-12-07'];
-  assert.equal(healthRecords(d, NOW, ['SkinTemperature'], 0.5).length, 0);
 });
 
 test('after a send only the days read since go again', () => {

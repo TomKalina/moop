@@ -14,7 +14,7 @@ test('the summary holds 14 days and nothing that identifies the band', () => {
   d.days['2026-12-12'] = { date: '2026-12-12', syncedAt: 1, restingHr: 52, hr: [], hrv: [40, 50], spo2: [], stress: [], strength: [], temp: [], steps: [1000], kcal: [], active: [] };
   const s = dataSummary(d, '2026-12-12', NOW);
   assert.equal(s.split('\n').filter((l) => /^2026-\d\d-\d\d \|/.test(l)).length, 14);
-  assert.match(s, /2026-12-12 \| - \| - \| 52 \| 45 \| 1000 \| -/);
+  assert.match(s, /2026-12-12 \| - \| - \| 52 \| 1000 \| 2 \| -/);
   assert.doesNotMatch(s, /EC:4B|Vital|MOY-/);
   assert.match(s, /app defaults/);
 });

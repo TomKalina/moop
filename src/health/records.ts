@@ -7,11 +7,11 @@ import { type Data, type Day, dayEnd, slotAt } from '../data/model.ts';
 
 /**
  * The record types MOOP writes, in the order the permission screen lists them. No HRV: Health Connect's only HRV record is RMSSD,
- * and the band does not say which measure its value is (it stays within 25–60 ms and may be a model's output), so it is not
- * passed on as one until a night against a chest strap shows what it is.
+ * and the band's value is not one: it comes from a few heartbeats, stays within 25–60 ms and fills gaps with 25–29. No skin
+ * temperature: the band has no skin thermometer (its value stays within 35.6–38.8 °C and jumps between readings).
  */
 export const HEALTH_TYPES = [
-  'Steps', 'Distance', 'ActiveCaloriesBurned', 'HeartRate', 'OxygenSaturation', 'SkinTemperature',
+  'Steps', 'Distance', 'ActiveCaloriesBurned', 'HeartRate', 'OxygenSaturation',
   'SleepSession', 'ExerciseSession',
 ] as const satisfies readonly RecordType[];
 export type HealthType = (typeof HEALTH_TYPES)[number];
@@ -44,7 +44,7 @@ export function recentDays(data: Pick<Data, 'days'>, now: number, days = 7): Day
   return Object.values(data.days).filter((d) => d.syncedAt && midnight(d.date) + 24 * 3_600_000 > from).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-function dayRecords(d: Day, c: Context, usualTemp: number | null, now: number): HealthConnectRecord[] {
+function dayRecords(d: Day, c: Context, now: number): HealthConnectRecord[] {
   const t0 = midnight(d.date);
   const out: HealthConnectRecord[] = [];
   const upTo = Math.min(dayEnd(d.date), now);
@@ -66,23 +66,7 @@ function dayRecords(d: Day, c: Context, usualTemp: number | null, now: number): 
   d.spo2.forEach((v, i) => {
     if (v >= 70 && v <= 100) out.push({ recordType: 'OxygenSaturation', percentage: v, time: iso(slotAt(d.date, i)), metadata: meta(c, `spo2-${d.date}-${i}`) });
   });
-  // skin temperature goes in as changes against the owner's usual value, the way Health Connect keeps it
-  const temp = d.temp.flatMap((v, i) => (v > 0 ? [{ at: slotAt(d.date, i), v }] : []));
-  if (temp.length && usualTemp !== null) {
-    out.push({
-      recordType: 'SkinTemperature', baseline: { value: usualTemp, unit: 'celsius' }, measurementLocation: 3,
-      deltas: temp.map(({ at, v }) => ({ time: iso(at), delta: { value: Math.round((v - usualTemp) * 100) / 100, unit: 'celsius' } })),
-      startTime: iso(temp[0].at), endTime: iso(temp[temp.length - 1].at + 1000), metadata: meta(c, `temp-${d.date}`),
-    });
-  }
   return out;
-}
-
-/** The average night skin temperature of the days before `date` (at least 3), or null. */
-function usualTemp(days: Day[], date: string): number | null {
-  const avgs = days.filter((d) => d.date < date).map((d) => d.temp.filter((v) => v > 0)).filter((v) => v.length).map((v) => v.reduce((a, b) => a + b, 0) / v.length);
-  const last = avgs.slice(-7);
-  return last.length >= 3 ? Math.round((last.reduce((a, b) => a + b, 0) / last.length) * 100) / 100 : null;
 }
 
 /**
@@ -92,8 +76,7 @@ function usualTemp(days: Day[], date: string): number | null {
  */
 export function healthRecords(data: Data, now: number, allowed: readonly HealthType[], days = 7, changedAfter?: number): HealthConnectRecord[] {
   const c: Context = { version: Math.floor(now / 1000), device: { manufacturer: 'MoYoung', model: data.band.name ?? 'band', type: FITNESS_BAND } };
-  const all = Object.values(data.days).sort((a, b) => a.date.localeCompare(b.date));
-  const out = recentDays(data, now, days).filter((d) => !changedAfter || (d.syncedAt ?? 0) > changedAfter).flatMap((d) => dayRecords(d, c, usualTemp(all, d.date), now));
+  const out = recentDays(data, now, days).filter((d) => !changedAfter || (d.syncedAt ?? 0) > changedAfter).flatMap((d) => dayRecords(d, c, now));
   const from = Math.max(now - days * 24 * 3_600_000, changedAfter ? changedAfter - 24 * 3_600_000 : 0);
   for (const s of data.sleep) {
     if (s.end < from || s.end <= s.start) continue;

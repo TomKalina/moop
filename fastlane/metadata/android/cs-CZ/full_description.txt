@@ -10,7 +10,7 @@ DNES
 SPÁNEK
 • Fáze spánku, skóre, účinnost a zdřímnutí
 • Tep, HRV a kyslík v krvi ve spánku, váš chronotyp
-• Teplota kůže každou noc, proti vaší obvyklé hodnotě
+• Poctivá čísla: MOOP řekne, které hodnoty z náramku jsou jen odhad (HRV, teplota náramku), a nic na nich nestaví
 
 SRDCE A TĚLO
 • Tep, HRV, kyslík v krvi a stres během dne, se zónami
@@ -19,7 +19,7 @@ SRDCE A TĚLO
 
 NÁVYKY A TRENDY
 • Deník návyků: zaškrtněte kávu, alkohol, pozdní jídlo nebo stresující den a uvidíte, jak souvisí se spánkem a zotavením
-• Trendy spánku, klidového tepu, HRV, kroků a teploty, s krátkými poznámkami, když se něco mění
+• Trendy spánku, klidového tepu a kroků, s krátkými poznámkami, když se něco mění
 
 AI ASISTENT (VOLITELNÝ)
 • Chat o vašich datech s navrženými otázkami, denní a týdenní zprávy
@@ -28,7 +28,7 @@ AI ASISTENT (VOLITELNÝ)
 V TELEFONU
 • Dva widgety na plochu, ranní souhrn, týdenní souhrn a připomenutí večerky
 • Načítání náramku na pozadí každých pár hodin
-• Posílá kroky, tep, HRV, kyslík, spánek a cvičení do Health Connect pro aplikace, které z něj čtou
+• Posílá kroky, tep, kyslík, spánek a cvičení do Health Connect pro aplikace, které z něj čtou
 • Záloha, export pro Excel (CSV), smazání všeho jedním klepnutím
 • Světlý, tmavý, Neon nebo barvy podle tapety; čeština, angličtina, němčina, polština, španělština a hindština
 

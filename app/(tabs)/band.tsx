@@ -96,7 +96,7 @@ export default function Band() {
         <Item title={t('Restart and power off')} sub={t('Restart, power off, factory reset')} onPress={() => router.push('/power')} />
         <Item title={t('Communication log')} sub={t('For finding problems')} onPress={() => router.push('/log')} />
       </View>
-      {b.gomoreKey === false ? <View style={[S.banner, { borderColor: C.warn }]}><Text style={S.text}>{t('The band has no licence key for its sleep algorithm. Only the vendor\'s app can fetch it: connect the band to it once.')}</Text></View> : null}
+      {b.gomoreKey === false ? <View style={[S.banner, { borderColor: C.warn }]}><Text style={S.text}>{t('The band\'s licence for its steps and sleep algorithm is not valid, so the band counts no steps, calories or sleep. Only the band\'s official app can renew it: open Da Halo with the band once, then force-stop it so MOOP can reach the band again.')}</Text></View> : null}
     </Screen>
   );
 }
