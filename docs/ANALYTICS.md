@@ -1,6 +1,8 @@
 # How the numbers are computed
 
 Everything is computed on the device from what the band stores. The code is `src/data/scores.ts`, with tests.
+Each of MOOP's own numbers in detail, with the code that computes it, why it is built that way and what the studies say:
+[ALGORITHMS.md](ALGORITHMS.md).
 
 | Number | Where it comes from |
 |---|---|

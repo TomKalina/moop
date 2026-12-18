@@ -120,6 +120,7 @@ MOOP is free: no ads, no subscription, no account. The iPhone version is written
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): the Bluetooth protocol
 - [docs/DEVICES.md](docs/DEVICES.md): the 143 devices of the family and which are tested (also at [moop.kaln.cz/devices](https://moop.kaln.cz/devices/))
 - [docs/ANALYTICS.md](docs/ANALYTICS.md): how each number is computed
+- [docs/ALGORITHMS.md](docs/ALGORITHMS.md): each algorithm in detail: where it is in the code, why it is built this way, and the studies behind it
 - [docs/PRIVACY_SECURITY.md](docs/PRIVACY_SECURITY.md): what stays where, and what you should know about the band
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is next
 - [ATTRIBUTION.md](ATTRIBUTION.md), [DISCLAIMER.md](DISCLAIMER.md), [CONTRIBUTING.md](CONTRIBUTING.md)
