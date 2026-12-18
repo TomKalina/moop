@@ -1,7 +1,7 @@
 Novedades de esta versión:
-• Diario de migraña con su intensidad; Tendencias muestran qué la precedió
-• El diario tiene pantalla propia con 30 días de historial y una tarjeta más clara
-• Nuevo icono y degradados suaves en los anillos
-• Números más precisos: noches partidas se unen, las siestas no suben la nota de la noche, el entreno tras medianoche cuenta una vez, cambio de hora corregido
-• La pregunta de enfermedad funciona sin HRV
-• La HRV ya no se envía a Health Connect
+• Actualización de firmware: busca un firmware oficial más nuevo e instálalo desde MOOP (Pulsera → Actualización de firmware)
+• Números honestos: la HRV y la temperatura de la pulsera llevan un aviso y ya no influyen en la recuperación ni en las tendencias
+• La recuperación sale ahora del pulso en reposo y del sueño
+• Un aviso cuando la licencia de pasos y sueño de la pulsera no es válida
+• El final de la noche ya no se corta
+• Notificaciones sin servicios de Google

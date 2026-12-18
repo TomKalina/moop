@@ -4,7 +4,11 @@
 
 - **Stays on the device.** Days, sleep, workouts, measurements, profile and goals are kept in the app's local storage
   (AsyncStorage: app-private storage on the phone, the browser's storage for the page on the web).
-- **No network, unless you add an AI key.** MOOP has no server, no account, no telemetry and no update check. The one exception
+- **No network, except two things you tap.** MOOP has no server, no account, no telemetry and no automatic update check.
+  *Band firmware* (Band → Firmware update): only when you tap *Look for an update*, MOOP asks the band maker's server
+  (api.moyoung.com) whether a newer firmware exists, with the band's model and firmware version and a placeholder instead of
+  the band's address; *Update* then downloads the file from the maker's own download server (*.moyoung.com), checks its MD5
+  and sends it to the band over Bluetooth. Nothing else is sent. The other exception
   is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
   any OpenAI-style API), and only when you tap a button, it sends a text summary, by default of your last 14 days (profile without name,
   daily sleep, resting heart rate, steps, strain, workouts, the habit journal and, once you log one, migraine days and their level; no band name or address) to that provider. *What is

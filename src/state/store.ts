@@ -1,6 +1,7 @@
 // The state of the app and everything it does with the band. One band at a time; the data lives on the device only (AsyncStorage).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState, Platform } from 'react-native';
 
 import * as ble from '../ble/ble';
@@ -9,7 +10,9 @@ import { Band, type LogLine } from '../crp/band.ts';
 import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
 import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/probe.ts';
 import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
+import { runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
+import { downloadUpdate, findUpdate, type Offer } from '../crp/vendorUpdate.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
@@ -48,11 +51,22 @@ export type State = {
   notice: string | null;
   /** The survey of the band's functions: its results so far and whether it runs. */
   probe: { running: boolean; results: ProbeResult[] };
+  /** A firmware update: looked for, offered, under way or ended. */
+  fwUpdate: FirmwareUpdate | null;
+};
+
+export type FirmwareUpdate = {
+  phase: 'looking' | 'latest' | 'ready' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
+  offer?: Offer;
+  sent?: number;
+  total?: number;
+  /** Why it stopped (English, for the log and the small print). */
+  error?: string;
 };
 
 let state: State = {
   ready: false, data: emptyData(), conn: 'off', demo: false, sync: null, error: null, log: [], measure: null, finding: false, liveHr: null,
-  training: null, shutter: 0, notice: null, probe: { running: false, results: [] },
+  training: null, shutter: 0, notice: null, probe: { running: false, results: [] }, fwUpdate: null,
 };
 const listeners = new Set<() => void>();
 /** What the screens see: `state`, except that during a sync new data reaches them only now and then (see `set`). */
@@ -448,6 +462,68 @@ const need = () => { if (!band) throw new Error('The band is not connected.'); r
 async function act(run: (b: Band) => Promise<void>) {
   try { await run(need()); } catch (e) { set({ error: e instanceof Error ? e.message : String(e) }); }
 }
+
+// ── Firmware update ──
+
+/** The least battery an update may start with: the band must not switch off while it rewrites its start record. */
+export const UPDATE_BATTERY = 50;
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Asks the vendor's server whether a newer firmware exists for the band (only on a tap; see crp/vendorUpdate.ts). */
+export async function lookForUpdate() {
+  set({ fwUpdate: { phase: 'looking' } });
+  try {
+    const offer = await findUpdate(state.data.band.firmware ?? '');
+    set({ fwUpdate: offer ? { phase: 'ready', offer } : { phase: 'latest' } });
+  } catch (e) {
+    set({ fwUpdate: { phase: 'failed', error: message(e) } });
+  }
+}
+
+/**
+ * Downloads the offered firmware, sends the image for the bank the band does not run and confirms it only when the band's CRC
+ * matches; then waits until the band, restarted, reports the new version. The phone stays awake meanwhile.
+ */
+export async function installUpdate() {
+  const offer = state.fwUpdate?.offer;
+  if (!offer || !band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+  await band.readDirect().catch(() => {});
+  const battery = state.data.band.battery;
+  if (battery === undefined || battery < UPDATE_BATTERY) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
+  try {
+    await activateKeepAwakeAsync('firmware').catch(() => {});
+    set({ fwUpdate: { phase: 'downloading', offer } });
+    const files = await downloadUpdate(offer);
+    note(`firmware update to ${offer.version}`);
+    set({ fwUpdate: { phase: 'sending', offer, sent: 0, total: 1 } });
+    let shown = 0;
+    const r = await band.update((io, packet) => runOta(io, files, packet, (sent, total) => {
+      if (sent - shown < 8_192 && sent < total) return;
+      shown = sent;
+      set({ fwUpdate: { phase: 'sending', offer, sent, total } });
+    }));
+    if (!r.ok) {
+      note(`firmware update stopped: ${r.error}`);
+      return set({ fwUpdate: { phase: 'failed', offer, error: r.error } });
+    }
+    note(`firmware sent to bank ${r.bank}; the band restarts`);
+    set({ fwUpdate: { phase: 'restarting', offer } });
+    // the band restarts into the new firmware; the usual reconnect reads its version
+    for (const until = Date.now() + 180_000; Date.now() < until;) {
+      await wait(3_000);
+      if (state.data.band.firmware === offer.version) return set({ fwUpdate: { phase: 'done', offer } });
+      if (state.conn === 'off') void autoConnect();
+    }
+    set({ fwUpdate: { phase: 'failed', offer, error: 'The band has not come back with the new version yet.' } });
+  } catch (e) {
+    note(`firmware update stopped: ${message(e)}`);
+    set({ fwUpdate: { phase: 'failed', offer, error: message(e) } });
+  } finally {
+    void deactivateKeepAwake('firmware').catch(() => {});
+  }
+}
+export const closeUpdate = () => set({ fwUpdate: null });
 
 // ── Measuring ──
 

@@ -1,7 +1,7 @@
 Novinky v této verzi:
-• Deník migrény se sílou; Trendy ukážou, co migréně předcházelo
-• Deník má vlastní obrazovku s historií 30 dní a přehlednější kartu
-• Nová ikona a jemné přechody v kruzích
-• Přesnější čísla: rozdělené noci se spojí, šlofíky nezvedají skóre noci, trénink přes půlnoc se nepočítá dvakrát, opravené dny se změnou času
-• Otázka na nemoc funguje i bez HRV
-• HRV se už neposílá do Health Connect, dokud nevíme, co náramek měří
+• Aktualizace firmwaru: najdi novější oficiální firmware a nainstaluj ho přímo z MOOPu (Náramek → Aktualizace firmwaru)
+• Poctivá čísla: HRV a teplota z náramku mají varování a už neovlivňují zotavení, trendy ani otázku na nemoc
+• Zotavení teď vychází z klidového tepu a spánku
+• Upozornění, když náramku neplatí licence pro kroky a spánek
+• Konec noci se už neuřízne
+• Oznámení bez služeb Googlu

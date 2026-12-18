@@ -4,6 +4,7 @@
 // Da Halo fires its commands without waiting for the answers. The Vital then drops some (log of 8. 12. 2026: 25 commands in 3 s,
 // stress and sleep never answered), so this queue asks one question at a time and waits for its reply or a timeout.
 import { type BandEvent, decodeAll, decodeRealtimeHr } from './extra.ts';
+import { type OtaEvent, type OtaIo, packetFor } from './ota.ts';
 import { decodeSteps, FrameAssembler, toHex } from './protocol.ts';
 
 export type TransportHandlers = {
@@ -27,6 +28,10 @@ export interface Transport {
   readSteps(): Promise<Uint8Array | null>;
   /** The standard Device Information service (180a), characteristic → bytes; empty where the browser or band gives none. */
   readDeviceInfo?(): Promise<Record<string, Uint8Array>>;
+  /** One firmware packet to fdd5, as a single write without response; missing where the band or the browser cannot take one. */
+  writeData?(bytes: Uint8Array): Promise<void>;
+  /** The negotiated ATT MTU, when known. */
+  readonly mtu?: number;
   disconnect(): void;
 }
 
@@ -125,6 +130,50 @@ export class Band {
       this.log({ at: Date.now(), dir: 'out', text: `${frame[4]}/${frame[5]} ${toHex(frame)}` });
       await this.transport!.write(frame);
       if (this.gapMs) await sleep(this.gapMs * 2);
+    });
+  }
+
+  /** Whether this connection can take a firmware update. */
+  get canUpdate() { return this.connected && !!this.transport?.writeData; }
+
+  /**
+   * The Bluetooth side of a firmware update (crp/ota.ts → runOta). It holds the queue while it runs, so no question of a sync
+   * gets between its frames; the band's group 4 answers come to `next` in order.
+   */
+  update<T>(job: (io: OtaIo, packet: number) => Promise<T>): Promise<T> {
+    return this.run(async () => {
+      const t = this.transport;
+      if (!this.connected || !t?.writeData) throw new Error('This connection cannot update the band.');
+      const queue: OtaEvent[] = [];
+      let wake: (() => void) | null = null;
+      const off = this.subscribe((events) => {
+        for (const e of events) if (e.type === 'otaState' || e.type === 'otaRequest' || e.type === 'otaEnd') queue.push(e);
+        wake?.();
+      });
+      const io: OtaIo = {
+        send: async (fr) => {
+          if (!this.connected) throw new Error('The band disconnected.');
+          this.log({ at: Date.now(), dir: 'out', text: `${fr[4]}/${fr[5]} ${toHex(fr)}` });
+          await t.write(fr);
+        },
+        writeData: async (bytes) => {
+          if (!this.connected) throw new Error('The band disconnected.');
+          await t.writeData!(bytes);
+        },
+        // a disconnect ends the wait at once instead of after the timeout
+        next: (timeoutMs) => new Promise<OtaEvent | null>((resolve) => {
+          const end = (e: OtaEvent | null) => { clearTimeout(timer); clearInterval(watch); wake = null; resolve(e); };
+          const timer = setTimeout(() => end(null), timeoutMs);
+          const watch = setInterval(() => { if (!this.connected) end(null); }, 500);
+          if (queue.length) end(queue.shift()!);
+          else wake = () => { if (queue.length) end(queue.shift()!); };
+        }),
+      };
+      try {
+        return await job(io, packetFor(t.mtu ?? 23));
+      } finally {
+        off();
+      }
     });
   }
 

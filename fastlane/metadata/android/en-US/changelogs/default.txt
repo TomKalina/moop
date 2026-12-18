@@ -1,7 +1,7 @@
 New in this version:
-• Migraine diary with its level; Trends show what came before
-• The journal gets its own screen with 30 days of history, and a tidier card
-• A new icon and soft gradients in the rings
-• More accurate numbers: split nights are joined, naps no longer raise the night's score, workouts over midnight count once, clock-change days fixed
-• The illness question works without HRV
-• HRV is no longer sent to Health Connect until we know what the band measures
+• Firmware update: look for a newer official firmware and install it right from MOOP (Band → Firmware update)
+• Honest numbers: the band's HRV and temperature come with a warning and no longer feed recovery, Trends or the illness question
+• Recovery now comes from resting heart rate and sleep
+• A warning when the band's steps and sleep licence is not valid
+• The end of the night is no longer cut off
+• Notifications without Google services

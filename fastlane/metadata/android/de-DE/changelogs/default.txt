@@ -1,7 +1,7 @@
 Neu in dieser Version:
-• Migränetagebuch mit Stärke; Trends zeigen, was vorausging
-• Das Tagebuch hat einen eigenen Bildschirm mit 30 Tagen Verlauf und eine übersichtlichere Karte
-• Neues Symbol und sanfte Verläufe in den Ringen
-• Genauere Werte: geteilte Nächte werden verbunden, Nickerchen heben den Nachtwert nicht, Training über Mitternacht zählt einmal, Zeitumstellung korrigiert
-• Die Krankheitsfrage geht auch ohne HRV
-• HRV geht nicht mehr an Health Connect
+• Firmware-Update: neuere offizielle Firmware suchen und direkt in MOOP installieren (Armband → Firmware-Update)
+• Ehrliche Zahlen: HRV und Temperatur des Armbands mit Warnung, ohne Einfluss auf Erholung, Trends und die Krankheitsfrage
+• Die Erholung beruht jetzt auf Ruhepuls und Schlaf
+• Ein Hinweis, wenn die Schritt- und Schlaflizenz des Armbands ungültig ist
+• Das Ende der Nacht wird nicht mehr abgeschnitten
+• Benachrichtigungen ohne Google-Dienste

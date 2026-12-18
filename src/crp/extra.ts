@@ -1,6 +1,7 @@
 // The rest of the CRP ring protocol as Da Halo 2.0.2 uses it (docs/PROTOCOL.md): the commands and replies beyond the history
 // that protocol.ts already reads. Derived from how the vendor's app talks to the band; what the WOWME Vital really answers is only known for the
 // frames in vital.test.mjs, so every decoder is tolerant and every question may stay unanswered.
+import { decodeOta, type OtaEvent } from './ota.ts';
 import { type CrpEvent, decodeFrame, frame, fromDeviceSeconds, isFrameStart } from './protocol.ts';
 
 const HEADER = 6;
@@ -44,6 +45,7 @@ export type Training = {
 export type DetectedActivity = { id: number; type: number; start: number; end: number; steps: number; kcal: number; hr: number | null };
 
 export type ExtraEvent =
+  | OtaEvent
   | { type: 'battery'; percent: number; mv: number | null }
   | { type: 'timing'; kind: TimingKind; n: number }
   | { type: 'tempState'; state: number; mode: number }
@@ -267,6 +269,7 @@ export function decodeExtra(fr: Uint8Array, now: Date = new Date()): ExtraEvent[
   const p = fr.subarray(HEADER);
   const one = (e: ExtraEvent): ExtraEvent[] => [e];
 
+  if (g === 4) { const e = decodeOta(fr); return e ? [e] : []; }
   if (g === 1) {
     if (c === 12 && p.length) return one({ type: 'trainingState', state: p[0], trainingType: null });
     if (c === 32 && p.length >= 2) { const v = le16(p, 0) / 10; return v >= 28 && v <= 50 ? one({ type: 'spot2', kind: 'temp', value: v }) : []; }

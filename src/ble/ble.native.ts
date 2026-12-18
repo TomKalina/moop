@@ -96,7 +96,8 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
     // write with a response unless the characteristic takes only writes without one (the Vital)
     const props = Object.values(chars.find((c) => same(c.characteristic, UUID.write))?.properties ?? {}).map(String);
     const noResponse = props.includes('WriteWithoutResponse') && !props.includes('Write');
-    if (Platform.OS === 'android') await BleManager.requestMTU(id, 247).catch(() => {});
+    // iOS settles the MTU by itself (185 on current phones)
+    const mtu = Platform.OS === 'android' ? await BleManager.requestMTU(id, 247).catch(() => 23) : 185;
     await BleManager.startNotification(id, UUID.service, UUID.reply);
     if (has(UUID.battery)) await BleManager.startNotification(id, UUID.batteryService, UUID.battery).catch(() => {});
     if (has(UUID.steps)) await BleManager.startNotification(id, UUID.service, UUID.steps).catch(() => {});
@@ -119,6 +120,13 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
         return Uint8Array.from(await BleManager.read(id, UUID.service, UUID.steps));
       },
       async readDeviceInfo() { return {}; },
+      mtu,
+      ...(has(UUID.ota) ? {
+        async writeData(bytes: Uint8Array) {
+          if (gone) throw new Error('The band is not connected.');
+          await withTimeout(BleManager.writeWithoutResponse(id, UUID.service, UUID.ota, Array.from(bytes), bytes.length), 5_000, 'write');
+        },
+      } : {}),
       disconnect() { void BleManager.disconnect(id).catch(() => {}).finally(close); },
     };
   } catch (e) {

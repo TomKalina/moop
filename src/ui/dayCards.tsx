@@ -269,8 +269,10 @@ export function FirmwareCard({ data }: { data: Data }) {
     <Card style={{ borderColor: C.teal }}>
       <Kicker>{t('Firmware update for the band')}</Kicker>
       <Text style={[S.text, { marginTop: 4 }]}>{t('Version {v} is out; your band has {cur}.', { v: newer, cur: parseFirmware(data.band.firmware)?.version ?? '?' })}</Text>
-      <Text style={[S.dim, { marginTop: 6 }]}>{t('MOOP cannot update a band\'s firmware. Install the band\'s official app (Da Halo for the WOWME Vital), update the band there, then force-stop that app so MOOP can reach the band again.')}</Text>
-      <Btn small style={{ marginTop: 10 }} label={t('Hide until the next version')} onPress={hide} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        <Btn small primary label={t('Update the band')} onPress={() => router.push('/firmware')} />
+        <Btn small label={t('Hide until the next version')} onPress={hide} />
+      </View>
     </Card>
   );
 }

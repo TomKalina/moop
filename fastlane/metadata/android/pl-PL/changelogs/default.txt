@@ -1,7 +1,7 @@
 Nowości w tej wersji:
-• Dziennik migreny z nasileniem; Trendy pokazują, co ją poprzedziło
-• Dziennik ma własny ekran z 30 dniami historii i czytelniejszą kartę
-• Nowa ikona i delikatne przejścia w pierścieniach
-• Dokładniejsze liczby: podzielone noce się łączą, drzemki nie podnoszą wyniku nocy, trening po północy liczy się raz, poprawione dni zmiany czasu
-• Pytanie o chorobę działa bez HRV
-• HRV nie jest już wysyłane do Health Connect
+• Aktualizacja oprogramowania: znajdź nowsze oficjalne oprogramowanie i zainstaluj je prosto z MOOP (Opaska → Aktualizacja oprogramowania)
+• Uczciwe liczby: HRV i temperatura opaski mają ostrzeżenie i nie wpływają już na regenerację, trendy ani pytanie o chorobę
+• Regeneracja opiera się teraz na tętnie spoczynkowym i śnie
+• Ostrzeżenie, gdy licencja opaski na kroki i sen jest nieważna
+• Koniec nocy nie jest już ucinany
+• Powiadomienia bez usług Google

@@ -1,6 +1,6 @@
 {
   "name": "moop",
-  "version": "0.5.43",
+  "version": "0.5.44",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -37,6 +37,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-task-manager": "~58.0.15",
     "expo-widgets": "~58.0.33",
+    "fflate": "0.8.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

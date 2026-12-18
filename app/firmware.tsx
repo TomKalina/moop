@@ -1,0 +1,82 @@
+// The band's firmware, opened from the Band page and the update card on Today: look for a newer version on the vendor's server
+// and install it over Bluetooth (src/crp/ota.ts), with the checks and the progress on one screen.
+import { Platform, Text, View } from 'react-native';
+
+import { parseFirmware } from '@/src/data/firmware';
+import { closeUpdate, installUpdate, lookForUpdate, UPDATE_BATTERY, useApp } from '@/src/state/store';
+import { useData } from '@/src/state/useData';
+import { t } from '@/src/ui/i18n';
+import { Btn, Card, Kicker, Screen } from '@/src/ui/kit';
+import { useTheme } from '@/src/ui/theme';
+
+/** The band reports its own restart timeout separately: then it did switch, it is only slow to come back. */
+const SLOW_RESTART = 'The band has not come back with the new version yet.';
+
+export default function Firmware() {
+  const { C, S } = useTheme();
+  const data = useData();
+  const u = useApp((s) => s.fwUpdate);
+  const conn = useApp((s) => s.conn);
+  const current = parseFirmware(data.band.firmware)?.version ?? data.band.firmware ?? '?';
+  const next = u?.offer ? parseFirmware(u.offer.version)?.version ?? u.offer.version : null;
+  const percent = u?.phase === 'sending' && u.total ? Math.floor(((u.sent ?? 0) / u.total) * 100) : null;
+  const connected = conn === 'on';
+
+  return (
+    <Screen title={t('Band firmware')} back>
+      <Card>
+        <Kicker>{t('Installed')}</Kicker>
+        <Text style={[S.big, { marginTop: 4 }]}>{current}</Text>
+        <Text style={[S.dim, { marginTop: 6 }]}>{t('Source: the official firmware of the band\'s maker (MoYoung), from its own server.')}</Text>
+      </Card>
+
+      {Platform.OS === 'web' ? (
+        <Card><Text style={S.text}>{t('Updating works in the Android app.')}</Text></Card>
+      ) : !u || u.phase === 'latest' || (u.phase === 'failed' && !u.offer) ? (
+        <Card>
+          {u?.phase === 'latest' ? <Text style={[S.text, { marginBottom: 8 }]}>{t('Your band has the newest firmware.')}</Text> : null}
+          {u?.phase === 'failed' ? <Text style={[S.text, { color: C.warn, marginBottom: 8 }]}>{t('MOOP could not reach the vendor\'s server.')} <Text style={S.dim}>{u.error}</Text></Text> : null}
+          <Btn primary label={t('Look for an update')} onPress={() => void lookForUpdate()} disabled={!data.band.firmware} />
+          <Text style={[S.dim, { marginTop: 8 }]}>{t('MOOP asks the vendor\'s server with your band\'s model and firmware version only, not its address.')}</Text>
+        </Card>
+      ) : (
+        <Card style={u.phase === 'failed' ? { borderColor: C.warn } : undefined}>
+          {u.phase === 'looking' ? <Text style={S.text}>{t('Looking for an update…')}</Text> : null}
+          {u.phase === 'ready' ? (
+            <>
+              <Kicker>{t('Version {v} is out', { v: next ?? '' })}</Kicker>
+              <Text style={[S.text, { marginTop: 6 }]}>{t('Before you start: the band charged to at least {p} %, the phone next to it, and MOOP open until the end (a few minutes). At the end the band restarts.', { p: UPDATE_BATTERY })}</Text>
+              {u.error === 'battery' ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Charge the band to at least {p} % first (now {n} %).', { p: UPDATE_BATTERY, n: data.band.battery ?? '?' })}</Text> : null}
+              <Btn primary style={{ marginTop: 12 }} label={t('Update to {v}', { v: next ?? '' })} onPress={() => void installUpdate()} disabled={!connected} />
+              {!connected ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Connect the band first.')}</Text> : null}
+            </>
+          ) : null}
+          {u.phase === 'downloading' ? <Text style={S.text}>{t('Downloading the firmware…')}</Text> : null}
+          {u.phase === 'sending' ? (
+            <>
+              <Text style={S.text}>{t('Sending the firmware to the band: {p} %', { p: percent ?? 0 })}</Text>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: C.line, marginTop: 10, overflow: 'hidden' }}>
+                <View style={{ height: 8, width: `${percent ?? 0}%`, backgroundColor: C.teal }} />
+              </View>
+              <Text style={[S.dim, { marginTop: 8 }]}>{t('Keep MOOP open and the phone next to the band.')}</Text>
+            </>
+          ) : null}
+          {u.phase === 'restarting' ? <Text style={S.text}>{t('The band checks the new firmware and restarts…')}</Text> : null}
+          {u.phase === 'done' ? (
+            <>
+              <Text style={S.text}>{t('Done: the band runs {v}.', { v: next ?? '' })}</Text>
+              <Btn style={{ marginTop: 12 }} label={t('Close')} onPress={closeUpdate} />
+            </>
+          ) : null}
+          {u.phase === 'failed' ? (
+            <>
+              <Text style={[S.text, { color: C.warn }]}>{t(u.error === SLOW_RESTART ? 'The band has not come back with the new version yet. Leave it on the charger for a few minutes, then connect again.' : 'The update did not go through. The band keeps its previous firmware.')}</Text>
+              {u.error && u.error !== SLOW_RESTART ? <Text style={[S.dim, { marginTop: 6 }]}>{u.error}</Text> : null}
+              <Btn style={{ marginTop: 12 }} label={t('Try again')} onPress={() => void lookForUpdate()} />
+            </>
+          ) : null}
+        </Card>
+      )}
+    </Screen>
+  );
+}
