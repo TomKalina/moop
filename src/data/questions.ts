@@ -3,7 +3,7 @@
 // An answer goes where it helps: the habits of the day before into the journal (Trends learn from them), feeling ill into
 // that day's journal (Today then advises rest). Pure, so questions.test.mjs runs it under node.
 import { addDays, type Data } from './model.ts';
-import { recoveryOf, tempDeviation } from './scores.ts';
+import { recoveryOf, restingBaseline, summarize, tempDeviation } from './scores.ts';
 
 export type QuestionKind = 'causes' | 'sick';
 export type Question =
@@ -28,18 +28,23 @@ export function questionsFor(data: QData, today: string, state: QuestionState = 
   const rec = recoveryOf(data, today);
   const yesterday = addDays(today, -1);
   if (rec && !data.tags[yesterday]) {
-    const hrvPct = rec.baseHrv ? Math.round((rec.hrv / rec.baseHrv - 1) * 100) : null;
-    const restingUp = rec.restingHr - rec.baseResting;
+    // the thresholds see unrounded changes: −24.6 % is not "a quarter below"
+    const hrvLow = rec.change.hrv <= -0.25;
+    const restingHigh = rec.change.resting >= 5;
     // clearly off, not the everyday ups and downs: HRV a quarter below the usual, or resting heart rate 5 above it
-    if ((hrvPct !== null && hrvPct <= -25) || restingUp >= 5) {
-      out.push({ id: `causes:${yesterday}`, kind: 'causes', day: yesterday, hrvPct: hrvPct !== null && hrvPct <= -25 ? hrvPct : null, restingUp: restingUp >= 5 ? restingUp : null });
+    if (hrvLow || restingHigh) {
+      out.push({ id: `causes:${yesterday}`, kind: 'causes', day: yesterday, hrvPct: hrvLow ? Math.round(rec.change.hrv * 100) : null, restingUp: restingHigh ? Math.round(rec.change.resting) : null });
     }
   }
+  // feeling ill: its own resting heart rate baseline, so a night without HRV can still raise the question
   const t0 = tempDeviation(data, today);
   const t1 = tempDeviation(data, yesterday);
-  const r0 = rec ? rec.restingHr - rec.baseResting : null;
-  if (t0 && t1 && t0.deviation >= 0.5 && t1.deviation >= 0.5 && r0 !== null && r0 >= 3 && !data.tags[today]?.tags.includes('sick')) {
-    out.unshift({ id: `sick:${today}`, kind: 'sick', day: today, temp: Math.round(t0.deviation * 10) / 10, restingUp: r0 });
+  const d0 = data.days[today];
+  const resting = d0 ? summarize(data, d0, today).restingHr : null;
+  const base = restingBaseline(data, today);
+  const r0 = resting && base ? resting - base : null;
+  if (t0 && t1 && t0.raw >= 0.5 && t1.raw >= 0.5 && r0 !== null && r0 >= 3 && !data.tags[today]?.tags.includes('sick')) {
+    out.unshift({ id: `sick:${today}`, kind: 'sick', day: today, temp: Math.round(t0.raw * 10) / 10, restingUp: Math.round(r0) });
   }
   return out.filter((q) => !state.done.includes(q.id) && !state.off.includes(q.kind));
 }

@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addDays, emptyData } from './model.ts';
+import { addDays, dayEnd, emptyData } from './model.ts';
 import { compare, insights, series } from './trends.ts';
 
 const END = '2026-12-12';
@@ -16,7 +16,8 @@ function data(f) {
     const key = addDays(END, -ago);
     const v = f(ago);
     d.days[key] = {
-      date: key, syncedAt: 1, restingHr: v.rest,
+      // read after the day was over, so every day counts as complete
+      date: key, syncedAt: dayEnd(key) + 7_200_000, restingHr: v.rest,
       hr: slots(288, () => 70), hrv: slots(288, (i) => (i % 6 ? 0 : v.hrv)), spo2: [], stress: [], strength: [],
       temp: slots(288, (i) => (i < 72 ? v.temp : 0)), steps: slots(48, (i) => (i === 20 ? v.steps : 0)), kcal: [], active: [],
     };

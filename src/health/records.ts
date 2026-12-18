@@ -3,17 +3,19 @@
 // sync can send the last days again without making duplicates.
 import type { HealthConnectRecord, RecordType } from 'react-native-health-connect';
 
-import type { Data, Day } from '../data/model.ts';
+import { type Data, type Day, dayEnd, slotAt } from '../data/model.ts';
 
-/** The record types MOOP writes, in the order the permission screen lists them. */
+/**
+ * The record types MOOP writes, in the order the permission screen lists them. No HRV: Health Connect's only HRV record is RMSSD,
+ * and the band does not say which measure its value is (it stays within 25–60 ms and may be a model's output), so it is not
+ * passed on as one until a night against a chest strap shows what it is.
+ */
 export const HEALTH_TYPES = [
-  'Steps', 'Distance', 'ActiveCaloriesBurned', 'HeartRate', 'HeartRateVariabilityRmssd', 'OxygenSaturation', 'SkinTemperature',
+  'Steps', 'Distance', 'ActiveCaloriesBurned', 'HeartRate', 'OxygenSaturation', 'SkinTemperature',
   'SleepSession', 'ExerciseSession',
 ] as const satisfies readonly RecordType[];
 export type HealthType = (typeof HEALTH_TYPES)[number];
 
-const FIVE_MIN = 5 * 60_000;
-const HALF_HOUR = 30 * 60_000;
 const MINUTE = 60_000;
 
 // Health Connect's enum values (DeviceType.TYPE_FITNESS_BAND, RecordingMethod.RECORDING_METHOD_AUTOMATICALLY_RECORDED,
@@ -45,31 +47,27 @@ export function recentDays(data: Pick<Data, 'days'>, now: number, days = 7): Day
 function dayRecords(d: Day, c: Context, usualTemp: number | null, now: number): HealthConnectRecord[] {
   const t0 = midnight(d.date);
   const out: HealthConnectRecord[] = [];
-  const upTo = Math.min(t0 + 24 * 3_600_000, now);
+  const upTo = Math.min(dayEnd(d.date), now);
   d.steps.forEach((n, i) => {
-    const start = t0 + i * HALF_HOUR;
-    if (n > 0 && start < upTo) out.push({ recordType: 'Steps', count: Math.round(n), startTime: iso(start), endTime: iso(start + HALF_HOUR), metadata: meta(c, `steps-${d.date}-${i}`) });
+    const start = slotAt(d.date, i, 30);
+    if (n > 0 && start < upTo) out.push({ recordType: 'Steps', count: Math.round(n), startTime: iso(start), endTime: iso(slotAt(d.date, i + 1, 30)), metadata: meta(c, `steps-${d.date}-${i}`) });
   });
   d.kcal.forEach((k, i) => {
-    const start = t0 + i * HALF_HOUR;
-    if (k > 0 && start < upTo) out.push({ recordType: 'ActiveCaloriesBurned', energy: { value: k, unit: 'kilocalories' }, startTime: iso(start), endTime: iso(start + HALF_HOUR), metadata: meta(c, `kcal-${d.date}-${i}`) });
+    const start = slotAt(d.date, i, 30);
+    if (k > 0 && start < upTo) out.push({ recordType: 'ActiveCaloriesBurned', energy: { value: k, unit: 'kilocalories' }, startTime: iso(start), endTime: iso(slotAt(d.date, i + 1, 30)), metadata: meta(c, `kcal-${d.date}-${i}`) });
   });
   if (d.totals && d.totals.distance > 0 && upTo > t0) {
     out.push({ recordType: 'Distance', distance: { value: d.totals.distance, unit: 'meters' }, startTime: iso(t0), endTime: iso(upTo), metadata: meta(c, `distance-${d.date}`) });
   }
-  const hr = d.hr.flatMap((v, i) => (v > 0 && v <= 300 ? [{ time: iso(t0 + i * FIVE_MIN), beatsPerMinute: v, at: t0 + i * FIVE_MIN }] : []));
+  const hr = d.hr.flatMap((v, i) => (v > 0 && v <= 300 ? [{ time: iso(slotAt(d.date, i)), beatsPerMinute: v, at: slotAt(d.date, i) }] : []));
   if (hr.length) {
     out.push({ recordType: 'HeartRate', samples: hr.map(({ time, beatsPerMinute }) => ({ time, beatsPerMinute })), startTime: iso(hr[0].at), endTime: iso(hr[hr.length - 1].at + 1000), metadata: meta(c, `hr-${d.date}`) });
   }
-  d.hrv.forEach((v, i) => {
-    // Health Connect accepts 1–200 ms
-    if (v >= 1 && v <= 200) out.push({ recordType: 'HeartRateVariabilityRmssd', heartRateVariabilityMillis: v, time: iso(t0 + i * FIVE_MIN), metadata: meta(c, `hrv-${d.date}-${i}`) });
-  });
   d.spo2.forEach((v, i) => {
-    if (v >= 70 && v <= 100) out.push({ recordType: 'OxygenSaturation', percentage: v, time: iso(t0 + i * FIVE_MIN), metadata: meta(c, `spo2-${d.date}-${i}`) });
+    if (v >= 70 && v <= 100) out.push({ recordType: 'OxygenSaturation', percentage: v, time: iso(slotAt(d.date, i)), metadata: meta(c, `spo2-${d.date}-${i}`) });
   });
   // skin temperature goes in as changes against the owner's usual value, the way Health Connect keeps it
-  const temp = d.temp.flatMap((v, i) => (v > 0 ? [{ at: t0 + i * FIVE_MIN, v }] : []));
+  const temp = d.temp.flatMap((v, i) => (v > 0 ? [{ at: slotAt(d.date, i), v }] : []));
   if (temp.length && usualTemp !== null) {
     out.push({
       recordType: 'SkinTemperature', baseline: { value: usualTemp, unit: 'celsius' }, measurementLocation: 3,

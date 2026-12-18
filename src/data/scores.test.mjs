@@ -20,9 +20,9 @@ test('MOOP\'s sleep score: length, efficiency, deep and REM share, continuity (n
   // 5 h 50 min (29.2), efficiency 95 % (15), deep + REM 26 % (0), 20 min awake (6.3): 50.4 of 80 → 63
   const bad = night('2026-12-10T01:30:00+01:00', [['l', 60], ['a', 5], ['d', 40], ['a', 5], ['l', 100], ['a', 5], ['r', 50], ['a', 5], ['l', 100]]);
   assert.deepEqual(sleepScore(bad, []), { score: 63, label: 'medium', efficiency: 95, latency: 0, wakes: 4 });
-  // a nap of 45 minutes counts as 22.5 minutes of length
+  // a nap is not part of the night's score: an afternoon nap does not raise the morning's number
   const nap = night('2026-12-10T13:00:00+01:00', [['l', 45]]);
-  assert.equal(sleepScore(bad, [nap]).score, 65);
+  assert.equal(sleepScore(bad, [nap]).score, 63);
   // a goal of 7 hours makes the same night longer against it
   assert.equal(sleepScore(bad, [], 7).score, 68);
   // light sleep only, 4 h 10 min: no deep or REM
@@ -83,7 +83,9 @@ test('data of schema 1 lose the unscaled day totals and are read again', () => {
 test('night temperature against the usual value of the days before', () => {
   const day = (key, v) => { const d = emptyDay(key); d.temp[10] = v; d.temp[11] = v; return d; };
   const days = { '2026-12-07': day('2026-12-07', 36.0), '2026-12-08': day('2026-12-08', 36.2), '2026-12-09': day('2026-12-09', 36.1), '2026-12-10': day('2026-12-10', 36.9) };
-  assert.deepEqual(tempDeviation({ days }, '2026-12-10'), { value: 36.9, deviation: 0.8, baseDays: 3 });
+  const t = tempDeviation({ days }, '2026-12-10');
+  assert.deepEqual({ value: t.value, deviation: t.deviation, baseDays: t.baseDays }, { value: 36.9, deviation: 0.8, baseDays: 3 });
+  assert.ok(Math.abs(t.raw - 0.8) < 1e-9, 'unrounded for thresholds');
   assert.equal(tempDeviation({ days }, '2026-12-09'), null, 'two earlier days are not enough');
   assert.equal(tempDeviation({ days }, '2026-12-11'), null);
 });

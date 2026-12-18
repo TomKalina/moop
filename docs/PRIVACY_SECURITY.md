@@ -23,7 +23,7 @@
   id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
   cannot see the address at all (the browser hides it).
 - **Health Connect (Android, off by default).** With *Me → Health Connect* on, MOOP writes the last 7 days (steps, distance,
-  energy, heart rate, HRV, blood oxygen, skin temperature, sleep, workouts) to Health Connect after each read of the band.
+  energy, heart rate, blood oxygen, skin temperature, sleep, workouts) to Health Connect after each read of the band.
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
   writes, it asks for no read permission. Every record has a fixed id, so sending the same day again replaces it.
 - **Background reading (Android, on by default).** Every few hours Android lets MOOP connect to your band and read it while the
@@ -45,8 +45,8 @@
 
 ## What MOOP writes to the band
 
-A sync sets the band's clock (once a day) and, in the morning, may close a sleep session the band still holds open, as the
-vendor's app does. Your profile and goals are written only after you save them in MOOP. Everything else is written only when
+A sync sets the band's clock (once a day) and, in the morning with the app open, may close a sleep session the band still holds
+open, as the vendor's app does; a background read never does. Your profile and goals are written only after you save them in MOOP. Everything else is written only when
 you change a setting, start a measurement or a workout, or press a button.
 
 ## What you should know about the band itself

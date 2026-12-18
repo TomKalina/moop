@@ -17,7 +17,7 @@ function week({ hrv = 60, resting = 55, temps = {} } = {}) {
     for (let s = 0; s < 72; s++) { day.hr[s] = r + (s % 3); if (s % 6 === 0) day.hrv[s] = h; day.temp[s] = 34 + (temps[k] ?? 0); }
     data.days[k] = day;
     const start = Date.parse(`${addDays(k, -1)}T23:00:00`);
-    data.sleep.push({ start, end: start + 8 * 3_600_000, nap: false, stages: [{ at: start, stage: 'light' }] });
+    data.sleep.push({ start, end: start + 8 * 3_600_000, nap: false, stages: 'l'.repeat(480) });
   }
   return data;
 }

@@ -39,7 +39,8 @@ export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean;
 
 export type Profile = { heightCm: number; weightKg: number; birthYear: number; male: boolean; strideCm: number };
 
-export type DailyTag = { mood: number; tags: string[]; note: string };
+/** `asked`: filled in from the question of the day, i.e. only because the morning after looked bad; left out of the habit analysis. */
+export type DailyTag = { mood: number; tags: string[]; note: string; asked?: boolean };
 
 export type BandInfo = {
   id?: string;
@@ -155,6 +156,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 export const dayStart = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 export const addDays = (key: string, n: number) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n, 12).getTime()); };
+/** The start of the next day: on the two days a year the clocks change, a day has 23 or 25 hours, not 86 400 000 ms. */
+export const dayEnd = (key: string) => dayStart(addDays(key, 1));
+/**
+ * The instant of the day's slot `i` of `minutes` (5 for heart rate and HRV, 30 for steps). The band files readings by wall
+ * clock, so slot 36 is 03:00 also on the morning the clocks go forward; counting milliseconds from midnight put it an hour off.
+ */
+export const slotAt = (key: string, i: number, minutes = 5) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d, 0, i * minutes).getTime(); };
+/** The slot of `minutes` an instant falls into on its own day, by wall clock (the inverse of `slotAt`). */
+export const slotOfTime = (t: number, minutes = 5) => { const d = new Date(t); return Math.floor((d.getHours() * 60 + d.getMinutes()) / minutes); };
 /** The key of the day `daysAgo` before `now` (the band's day index). */
 export const dayAgo = (now: Date, daysAgo: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, 12).getTime());
 const minuteOfDay = (ms: number) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
@@ -313,7 +323,7 @@ export function markSynced(data: Data, keys: readonly string[], at: number): Dat
 }
 
 /** A past day that was read after it ended needs no second reading. */
-export const dayComplete = (d: Day | undefined) => !!d?.syncedAt && d.syncedAt >= dayStart(d.date) + 86_400_000 + 3_600_000;
+export const dayComplete = (d: Day | undefined) => !!d?.syncedAt && d.syncedAt >= dayEnd(d.date) + 3_600_000;
 
 /** Drops the days older than KEEP_DAYS and what belongs to them. */
 export function prune(data: Data, now: number): Data {

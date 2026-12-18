@@ -8,9 +8,10 @@ Every number MOOP shows comes from one of two places:
 - **MOOP's own estimates.** Everything below is computed on the phone from the band's values. All of it lives in `src/data/`
   as pure functions with tests next to them (`*.test.mjs`), so the formulas can be read and checked without a band.
 
-Two faults affect several numbers at once: data are stored by local hour but read back by elapsed milliseconds, so on the
-two days a year the clocks change, readings shift by an hour; and the band's HRV is sent to Health Connect as RMSSD although
-the band does not say which measure it is (`src/health/records.ts`).
+Two rules hold for all of them. Readings are filed by wall clock in 5-minute (heart rate, HRV) or 30-minute (steps) slots, and
+read back the same way (`src/data/model.ts` → `slotAt`, `slotOfTime`, `dayEnd`), so the two days a year the clocks change (23
+or 25 hours) shift nothing. And the band's HRV is not sent to Health Connect: its only HRV record is RMSSD, and the band does
+not say which measure its value is (`src/health/records.ts`).
 
 None of this is a medical device or a diagnosis. Each section says where the code is, which screens use it, why it is built
 this way, and what the medical and sports-science literature says about it (checked in December 2026). Several constants have
@@ -65,12 +66,10 @@ MOOP compares a person mainly with their own earlier values.
   - Pulse-derived HRV differed systematically from ECG HRV in patients with chronic illness
     ([Kantrowitz 2025](https://doi.org/10.3389/fphys.2025.1630032)); for 13 healthy adults over many nights the better rings
     and bands came within 6–8 % ([Dial 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/)).
-  - A night of less than 3 hours asleep counts as a nap (`isNap`), so such a night gives a neutral sleep part and no debt,
-    while 3 hours gives a large penalty; HRV that the band files only after the day ends can leave a late sleeper without a
-    recovery.
+  - HRV that the band files only after the day ends can leave a late sleeper's morning with only the evening's readings.
 - **Planned changes:** ln HRV against one's own 7-day mean and spread from 14–28 nights, with a floor on the spread so a
   nearly constant value cannot divide by almost zero; night data only in the baseline; a check that the readings cover the
-  whole night; short main nights kept apart from naps; the sleep part against the age goal instead of a fixed 480 minutes.
+  whole night; the sleep part against the age goal instead of a fixed 480 minutes.
 
 ## Resting heart rate
 
@@ -118,13 +117,13 @@ MOOP compares a person mainly with their own earlier values.
     MOOP's zone 1 is mostly "very light"; with a low one (41 of 186 bpm) the same zone is already 36–49 % of the reserve.
   - The wrist reads about 7 bpm low in strength training ([Zhang 2020](https://pubmed.ncbi.nlm.nih.gov/32552580/)), so
     CrossFit and boxing come out too low.
-  - Known faults: a workout over midnight adds its whole length to both days; overlapping workouts add up; a workout whose
-    readings are all empty hides the day's own readings for its time; and when the band measures less often than every 5
-    minutes (a 10- or 30-minute setting), each reading still counts as 5 minutes, so strain drops to a half or a sixth.
+  - Fixed in December 2026: a workout over midnight counted its whole length on both days, overlapping workouts added up, a
+    workout without readings hid the day's own readings, and with a sparser heart rate setting each reading still counted as 5
+    minutes. Now each workout counts only inside the day, overlaps once, only workouts with readings stand in for the day, and
+    a day reading counts for the band's interval (`readingMinutes`), never past the next reading.
   - `SCALE = 220`, the step weight and the 0–100 curve are **heuristic**. Ratios of acute to chronic load are not supported
     ([Impellizzeri 2020](https://pubmed.ncbi.nlm.nih.gov/32502973/)).
-- **Planned changes:** first the faults above (cut each workout to the day, count time by the real interval between
-  readings); then the maximum from an entered value or repeatedly confirmed peaks; zones by heart-rate reserve with the
+- **Planned changes:** the maximum from an entered value or repeatedly confirmed peaks; zones by heart-rate reserve with the
   night's resting heart rate; steps only as a rough extra where heart rate is missing (MOOP keeps steps per half-hour, too
   coarse for cadence); `SCALE` recalibrated afterwards.
 
@@ -152,14 +151,18 @@ MOOP compares a person mainly with their own earlier values.
 - **Used on:** Today (the middle ring and the sleep card), the Sleep page, Trends, the share card, the morning notification,
   CSV, the habit journal, migraine links and the AI summary.
 - **What it does:** 0–100 from five parts:
-  - length 40 points: asleep (naps at half) against the age goal;
+  - length 40 points: the night's sleep against the age goal (naps are not part of the night's score; they count in the
+    sleep debt);
   - efficiency 15: full at 95 %, none at 80 %;
   - deep + REM 15: full at 55 % of the time asleep, none at 30 %;
   - continuity 10: full at 5 minutes awake inside the night, none at 45;
-  - regularity 20: full when falling asleep within 30 minutes of the median of up to 7 earlier nights (searched over 14
-    days), none at 2 hours off. Without 3 earlier nights the first four parts are scaled to 100.
-  - The night is the longest session with at least 3 hours asleep; a session ending at 20:00 or later belongs to the next
-    day; shorter ones are naps. A wake of an hour or more splits a night in two, and the second part then counts as a nap.
+  - regularity 20: full when falling asleep (start plus the awake minutes before the first sleep, `fellAsleep`) is within 30
+    minutes of the median of up to 7 earlier nights measured the same way (searched over 14 days), none at 2 hours off.
+    Without 3 earlier nights the first four parts are scaled to 100.
+  - The night (`sleepOf`): sessions that begin between 18:00 and 10:00, or are 3 hours or longer, joined across wakes under 3
+    hours (the band starts a new session after an hour awake; the wake stays as awake minutes); the group with the most sleep
+    is the night, the rest are naps. A session ending at 20:00 or later belongs to the next day. So a short late night is
+    still a night.
   - 85 and more excellent, 70 good, 55 average, below poor. The band's own score is shown separately.
 - **Why this way:** the parts are the ones sleep medicine and the vendors use (length, efficiency, stages, awakenings,
   regularity). Regularity has 20 points because in about 61,000 UK Biobank participants it predicted mortality better than
@@ -264,9 +267,9 @@ MOOP compares a person mainly with their own earlier values.
 - **Code:** `src/data/questions.ts` → `questionsFor` (kind `sick`), `questionOfDay`; the card in `src/ui/dayCards.tsx` →
   `QuestionCard`; the rest advice in `app/(tabs)/index.tsx`.
 - **What it does:** asks "are you feeling ill?" when skin temperature is 0.5 °C or more above usual on two days running and
-  the resting heart rate is 3 bpm or more above the recovery baseline (the median of 3–7 usable days within 21). It needs
-  today's recovery, so without HRV it never asks; and it compares rounded values. A yes ticks "feeling ill" in the journal, and Today then
-  advises rest.
+  the resting heart rate is 3 bpm or more above its own baseline (`restingBaseline`: the median of days 3 to 30 before, at
+  least 7, the last two left out so a coming illness does not lift it). It does not need HRV, and it compares unrounded values.
+  A yes ticks "feeling ill" in the journal, and Today then advises rest.
 - **Why this way:** two signals together give fewer false alarms than one, and a question instead of an alert, because even
   the best published system raised about one non-COVID alert per person
   ([Alavi 2022](https://doi.org/10.1038/s41591-021-01593-2)).
@@ -276,8 +279,7 @@ MOOP compares a person mainly with their own earlier values.
   changes that alcohol and the menstrual cycle cause ([Shilaih 2017](https://doi.org/10.1038/s41598-017-01433-9)). No study
   gives a threshold for this combination: every number here is **heuristic**. One owner's band temperature varied only about
   0.1 °C, so +0.5 °C would be several of his SDs.
-- **Planned changes (experimental):** resting heart rate against a 28-day median without the last 2 days and independent of
-  HRV, temperature by one's own spread, thresholds compared before rounding.
+- **Planned change (experimental):** temperature by one's own spread instead of a fixed +0.5 °C.
 
 ## The question of the day and its pace
 
@@ -288,12 +290,12 @@ MOOP compares a person mainly with their own earlier values.
   next question, down to a day; an unanswered one doubles it, up to a week.
 - **Why this way:** the owner's wish: ask as often as the questions get answered. The thresholds aimed at "clearly off, not
   the everyday ups and downs".
-- **What the evidence says:** the thresholds are **heuristic**, and they are compared after rounding (−24.6 % counts as
-  −25 %). A drink raises the night's resting heart rate by roughly 1–1.5 bpm in population data
+- **What the evidence says:** the thresholds are **heuristic** (compared unrounded since December 2026: −24.6 % is not "a
+  quarter below"). A drink raises the night's resting heart rate by roughly 1–1.5 bpm in population data
   ([Grosicki 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12970902/)), so ordinary evenings are rarely caught. Asking only
-  after bad mornings, and offering seven of the ten habits, biases the journal: the habits look worse than they are.
-- **Planned changes:** thresholds from one's own spread, compared before rounding, yesterday's strain taken into account, and
-  the journal analysis based on regularly filled days rather than days asked about after a bad morning.
+  after bad mornings would bias the journal, so days filled in from this question are marked (`asked`) and left out of the
+  habit analysis and the migraine links.
+- **Planned changes:** thresholds from one's own spread, and yesterday's strain taken into account.
 
 ## Stress and the calm-down reminder
 
@@ -313,7 +315,7 @@ MOOP compares a person mainly with their own earlier values.
 
 ## SpO2
 
-- **Code:** `src/data/scores.ts` → `stats` (the night's lowest), `src/data/csv.ts` (`spo2_min`).
+- **Code:** `src/data/scores.ts` → `stats` (the day's lowest), `src/data/csv.ts` (`spo2_min`).
 - **Used on:** the blood oxygen tile and page, CSV.
 - **What it does:** the band's stored readings with the day's average and lowest (`spo2_min` in CSV is the lowest of the
   whole day). Spot measurements are kept apart (`data.spots`).
@@ -337,8 +339,8 @@ MOOP compares a person mainly with their own earlier values.
   ([Gardiner 2023](https://www.pubmed.gov/36870101/)); evening exercise matters only when hard and close to sleep
   ([Leota 2025](https://ideas.repec.org/a/nat/natcom/v16y2025i1d10.1038_s41467-025-58271-x.html)); screens, late meals and naps
   have weak or mixed evidence. With 3 days on a side and ten habits compared at once, the largest difference is usually noise
-  (with ten null comparisons and 80 % intervals, at least one false "finding" appears 89 % of the time). Days filled in only
-  after a bad morning (the question of the day) bias the result.
+  (with ten null comparisons and 80 % intervals, at least one false "finding" appears 89 % of the time). Days filled in from
+  the question of the day are left out (`asked`), because they were asked only after bad mornings.
 - **Planned changes:** a few chosen habits instead of ten at once, intervals that allow for runs of similar days, a minimum
   that depends on the real number of usable days, weekends and ill days handled apart, and "yes / no / not recorded" per
   habit.
@@ -348,10 +350,10 @@ MOOP compares a person mainly with their own earlier values.
 - **Code:** `src/data/migraine.ts` → `setMigraineLevel`, `migraineLinks`; the row in the journal card
   (`src/ui/dayCards.tsx` → `JournalCard`).
 - **Used on:** Trends (the Migraine card), the AI summary, CSV.
-- **What it does:** migraine level per day (1 mild, 2 moderate, 3 severe), kept apart from the habits; choosing "No" deletes
-  the entry, so a day without migraine and a day not recorded look the same. Over 90 days including today: the number of
+- **What it does:** migraine level per day (0 no migraine, 1 mild, 2 moderate, 3 severe), kept apart from the habits; "No"
+  is kept as an explicit answer, tapping the chosen level again clears the day. Over 90 days including today: the number of
   migraine days and their average level; with at least 3 on each side the sleep score and recovery before them against other
-  days with band data, and habits ticked the day before at least twice and 20 percentage points more often (rounded).
+  observed days (marked "No" or with the journal filled in, and with band data), and habits ticked the day before at least twice and 20 percentage points more often (rounded).
 - **Why this way:** the sleep and the evening before are the most commonly suspected triggers, and the diary stays one tap a
   day.
 - **What the evidence says:** self-reported triggers often fail when tested: light and exercise brought on an attack in only
@@ -361,8 +363,7 @@ MOOP compares a person mainly with their own earlier values.
   efficiency went with a migraine the day after next, while actigraphy results were mixed
   ([Bertisch](https://pubmed.ncbi.nlm.nih.gov/31843807/)). With ten habits and few attacks, the 20-point rule often flags a
   chance link.
-- **Planned changes:** count attack starts instead of days, keep explicit "no migraine" days, chosen questions instead of all
-  habits, correction for many comparisons; record medication days (medication-overuse headache needs ≥10–15 days a month for
+- **Planned changes:** count attack starts instead of days, chosen questions instead of all habits, correction for many comparisons; record medication days (medication-overuse headache needs ≥10–15 days a month for
   more than three months, [ICHD-3](https://ichd-3.org/8-headache-attributed-to-a-substance-or-its-withdrawal/8-2-medication-overuse-headache-moh/))
   and menstruation ([Verhagen 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9535967)).
 
@@ -387,5 +388,5 @@ MOOP compares a person mainly with their own earlier values.
 - **What it does:** a full read when the last one is older than 4 hours or yesterday is incomplete (read less than 25 hours
   after its midnight); a full read skips past days already complete unless their HRV is missing. Otherwise only today. Not a
   health algorithm, but it decides which days the numbers above can use.
-- **Known fault:** a full read in the morning (5–12 h) can close a sleep session the band still holds open, as the vendor's
-  app does, also in a background read.
+- A full read in the morning (5–12 h) closes a sleep session the band still holds open, as the vendor's app does, but only
+  with the app in front (`endSleep`); a background read never does.

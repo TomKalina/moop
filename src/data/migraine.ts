@@ -8,10 +8,10 @@ import { recoveryOf, scoreOfDay } from './scores.ts';
 export const MIGRAINE_LEVELS = [1, 2, 3] as const;
 export type MigraineLevel = (typeof MIGRAINE_LEVELS)[number];
 
-/** The data with the day's migraine set (0 removes it). */
+/** The data with the day's migraine set: 0 is an explicit "no migraine" (kept, unlike a day not filled in); below 0 removes it. */
 export function setMigraineLevel(data: Data, key: string, level: number): Data {
   const all = { ...(data.migraine ?? {}) };
-  if (level > 0) all[key] = Math.min(3, Math.round(level)); else delete all[key];
+  if (level >= 0) all[key] = Math.min(3, Math.round(level)); else delete all[key];
   return { ...data, migraine: all };
 }
 
@@ -25,19 +25,22 @@ export type MigraineLinks = {
 const MIN = 3;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-/** Migraines of the last `span` days and what went before them; days with band data count as "other days". */
+/**
+ * Migraines of the last `span` days and what went before them. "Other days" are days with band data that were observed: marked
+ * "no migraine", or with the journal filled in; a day nobody filled in says nothing about migraine.
+ */
 export function migraineLinks(data: Pick<Data, 'migraine' | 'tags' | 'days' | 'sleep' | 'live' | 'profile'>, today: string, span = 90): MigraineLinks {
   const from = addDays(today, -span);
   const m = data.migraine ?? {};
   const migraineDays = Object.keys(m).filter((k) => k > from && k <= today && m[k] > 0).sort();
-  const otherDays = Object.keys(data.days).filter((k) => k > from && k <= today && !m[k]);
+  const otherDays = Object.keys(data.days).filter((k) => k > from && k <= today && !m[k] && (m[k] === 0 || !!data.tags[k]));
   const diff = (f: (k: string) => number | null) => {
     const a = migraineDays.map(f).filter((v): v is number => v !== null);
     const b = otherDays.map(f).filter((v): v is number => v !== null);
     return a.length >= MIN && b.length >= MIN ? Math.round(mean(a)! - mean(b)!) : null;
   };
   // habits only from days the journal was filled in the day before
-  const loggedBefore = (keys: string[]) => keys.map((k) => data.tags[addDays(k, -1)]).filter(Boolean);
+  const loggedBefore = (keys: string[]) => keys.map((k) => data.tags[addDays(k, -1)]).filter((x) => x && !x.asked);
   const before = loggedBefore(migraineDays);
   const beforeOther = loggedBefore(otherDays);
   const habits = before.length >= MIN && beforeOther.length >= MIN

@@ -13,7 +13,9 @@ test('setting, changing and removing a day\'s migraine', () => {
   d = setMigraineLevel(d, '2026-12-16', 5);
   assert.equal(d.migraine['2026-12-16'], 3, 'at most severe');
   d = setMigraineLevel(d, '2026-12-16', 0);
-  assert.deepEqual(d.migraine, {});
+  assert.deepEqual(d.migraine, { '2026-12-16': 0 }, 'an explicit "no migraine" stays');
+  d = setMigraineLevel(d, '2026-12-16', -1);
+  assert.deepEqual(d.migraine, {}, 'below 0 removes the entry');
   assert.equal(d.tags['2026-12-16'], undefined, 'the habit journal stays untouched');
 });
 

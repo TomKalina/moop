@@ -1,8 +1,8 @@
 // The few numbers of the morning notification, the bedtime reminder and the home screen widget. Pure, so the tests run it under
 // node.
-import { addDays, type Data, dayKey } from './model.ts';
+import { addDays, type Data, dayKey, slotAt } from './model.ts';
 import { compare } from './trends.ts';
-import { recoveryOf, scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
+import { fellAsleep, recoveryOf, scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
 import { strainTarget } from './day.ts';
 import { strainOf } from './strain.ts';
 
@@ -40,13 +40,16 @@ export function usualBedtime(data: Pick<Data, 'sleep' | 'band'>, now: number): n
   for (let i = 0; i < 7; i++) {
     const night = sleepOf(data, addDays(today, -i)).night;
     if (!night) continue;
-    const t = new Date(night.start);
+    // when sleep began, as the sleep score's regularity counts it
+    const t = new Date(fellAsleep(night));
     const m = t.getHours() * 60 + t.getMinutes();
     starts.push(m < 12 * 60 ? m + 24 * 60 : m);
   }
   if (starts.length >= 3) {
     starts.sort((a, b) => a - b);
-    return Math.round(starts[Math.floor(starts.length / 2)]) % (24 * 60);
+    const mid = starts.length >> 1;
+    const median = starts.length % 2 ? starts[mid] : (starts[mid - 1] + starts[mid]) / 2;
+    return Math.round(median) % (24 * 60);
   }
   const hour = data.band.chronotype?.bedtime;
   return hour && hour >= 18 && hour <= 27 ? (hour * 60) % (24 * 60) : null;
@@ -94,8 +97,7 @@ export function recentStress(data: Pick<Data, 'days' | 'spots'>, now: number): {
   let best: { value: number; at: number } | null = null;
   const d = data.days[dayKey(now)];
   if (d) {
-    const start = new Date(`${dayKey(now)}T00:00:00`).getTime();
-    d.stress.forEach((v, i) => { const at = start + i * 300_000; if (v > 0 && at >= from && at <= now && (!best || at > best.at)) best = { value: v, at }; });
+    d.stress.forEach((v, i) => { const at = slotAt(dayKey(now), i); if (v > 0 && at >= from && at <= now && (!best || at > best.at)) best = { value: v, at }; });
   }
   for (const s of data.spots) if (s.kind === 'stress' && s.at >= from && s.at <= now && (!best || s.at > best.at)) best = { value: s.value, at: s.at };
   return best;

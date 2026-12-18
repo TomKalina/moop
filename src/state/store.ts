@@ -386,6 +386,7 @@ export async function sync(mode: SyncMode = 'full') {
       progress: (n, total, label) => { busy(`reading the band: ${label}`); set({ sync: { done: n, total, label } }); },
       stopped: () => stopSync,
       optionalMs: state.demo ? 300 : undefined,
+      endSleep: AppState.currentState === 'active',
     }, mode);
     // the made-up data of the demo never goes to Health Connect, notifications or the widget
     if (!state.demo) {
@@ -547,13 +548,18 @@ export function questionShown(q: Question, today: string) {
 export function answerQuestion(q: Question, today: string, habits: { day: string; ids: string[] } | null, off = false) {
   update((d) => {
     let out = d;
-    if (habits) out = habits.ids.length ? habits.ids.reduce((x, id) => toggleHabit(x, habits.day, id, true), out) : markLogged(out, habits.day);
+    if (habits) {
+      out = habits.ids.length ? habits.ids.reduce((x, id) => toggleHabit(x, habits.day, id, true), out) : markLogged(out, habits.day);
+      // asked only after a bad morning: such days would make every habit look worse, so the analysis leaves them out
+      const entry = out.tags[habits.day];
+      if (entry && q.kind === 'causes') out = { ...out, tags: { ...out.tags, [habits.day]: { ...entry, asked: true } } };
+    }
     return { ...out, questions: answeredQ(out.questions ?? FRESH, q, today, off) };
   });
 }
 export const putOffQuestion = (q: Question, today: string) => update((d) => ({ ...d, questions: laterQ(d.questions ?? FRESH, q, today) }));
 
-/** The day's migraine: 1 light, 2 moderate, 3 severe, 0 none (data/migraine.ts). */
+/** The day's migraine: 1 light, 2 moderate, 3 severe, 0 none, below 0 not filled in (data/migraine.ts). */
 export const setMigraine = (key: string, level: number) => update((d) => setMigraineLevel(d, key, level));
 
 export const setHabit = (key: string, habit: string, on: boolean) => update((d) => toggleHabit(d, key, habit, on));

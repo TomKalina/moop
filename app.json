@@ -2,7 +2,7 @@
   "expo": {
     "name": "MOOP",
     "slug": "moop",
-    "version": "0.5.41",
+    "version": "0.5.42",
     "orientation": "portrait",
     "scheme": "moop",
     "userInterfaceStyle": "automatic",
@@ -25,7 +25,6 @@
         "android.permission.health.WRITE_DISTANCE",
         "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
         "android.permission.health.WRITE_HEART_RATE",
-        "android.permission.health.WRITE_HEART_RATE_VARIABILITY",
         "android.permission.health.WRITE_OXYGEN_SATURATION",
         "android.permission.health.WRITE_SKIN_TEMPERATURE",
         "android.permission.health.WRITE_SLEEP",

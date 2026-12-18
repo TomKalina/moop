@@ -25,7 +25,7 @@ export default function Journal() {
   const days = Array.from({ length: SPAN }, (_, i) => addDays(today, -i));
   const counts = HABITS.map(([id]) => [id, days.filter((k) => data.tags[k]?.tags.includes(id)).length] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const migraineDays = days.filter((k) => (data.migraine?.[k] ?? 0) > 0).length;
-  const filled = days.filter((k) => data.tags[k] || data.migraine?.[k]).length;
+  const filled = days.filter((k) => data.tags[k] || data.migraine?.[k] !== undefined).length;
   return (
     <Screen title={t('Journal')} back>
       <Card>
@@ -43,6 +43,7 @@ export default function Journal() {
       {days.map((k) => {
         const entry = data.tags[k];
         const level = data.migraine?.[k] ?? 0;
+        const migraineFilled = data.migraine?.[k] !== undefined;
         const name = new Date(`${k}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric' });
         if (open === k) return <View key={k}><Pressable accessibilityRole="button" onPress={() => setOpen(null)} style={{ paddingTop: 8, paddingHorizontal: 4 }}><Text style={[S.title]}>{k === today ? t('Today') : name} ▴</Text></Pressable><JournalCard data={data} day={k} /></View>;
         return (
@@ -53,7 +54,7 @@ export default function Journal() {
               {level ? <Text style={{ fontSize: 12, fontWeight: '700', color: C.danger, backgroundColor: C.dangerBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>{t('Migraine')}: {t(LEVEL[level])}</Text> : null}
               {entry?.tags.map((id) => <Text key={id} style={{ fontSize: 12, color: C.pillText, backgroundColor: C.pill, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>{t(LABEL[id] ?? id)}</Text>)}
               {entry && !entry.tags.length && !level ? <Text style={S.dim}>{t('none of them')}</Text> : null}
-              {!entry && !level ? <Text style={[S.dim, { color: C.faint }]}>{t('not filled in')}</Text> : null}
+              {!entry && !migraineFilled ? <Text style={[S.dim, { color: C.faint }]}>{t('not filled in')}</Text> : null}
             </View>
             <Icon name="next" size={16} color={C.faint} />
           </Pressable>

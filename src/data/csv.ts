@@ -29,7 +29,7 @@ export function daysCsv(data: Data, f: CsvFormat): string {
       num(s.hr?.avg), num(s.hr?.min), num(s.hr?.max), num(s.hrv?.avg), num(s.spo2?.avg), num(s.spo2?.min), num(s.stress?.avg),
       num(s.temp?.avg, 1), night ? time(night.start) : '', night ? time(night.end) : '', num(m?.asleep), num(m?.deep), num(m?.light),
       num(m?.rem), num(m?.awake), num(scoreOfDay(data, key)?.score),
-      num(data.migraine?.[key] || null),
+      num(data.migraine?.[key]),
     ].join(f.sep);
   });
   return `﻿${[COLUMNS.join(f.sep), ...rows].join('\r\n')}\r\n`;

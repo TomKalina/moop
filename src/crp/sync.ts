@@ -16,6 +16,8 @@ export type SyncContext = {
   now?: () => Date;
   /** How long a question the band may not know waits for its reply (2.5 s). */
   optionalMs?: number;
+  /** Whether the morning read may close a sleep session the band still holds open: only while the owner has the app in front. */
+  endSleep?: boolean;
 };
 
 export type SyncMode = 'full' | 'light';
@@ -163,7 +165,8 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       // Da Halo closes a session the band still holds open whenever the app opens. The band's log shows it as a forced end
       // ("algo sleep force"), so it is done only on a full sync in the morning: at night it could cut a night in two.
       const hour = now.getHours();
-      if (state?.asleep && mode === 'full' && hour >= SLEEP_END_HOURS[0] && hour < SLEEP_END_HOURS[1]) await optional(cmd.sleepEnd());
+      // never in a background read: nobody may be awake yet, and the band would cut the night short
+      if (ctx.endSleep && state?.asleep && mode === 'full' && hour >= SLEEP_END_HOURS[0] && hour < SLEEP_END_HOURS[1]) await optional(cmd.sleepEnd());
       if (mode === 'full') await optional(cmd.chronotype());
       const list = find(await optional(querySleepSessions()), 'sleepSessions');
       if (!list) return false;

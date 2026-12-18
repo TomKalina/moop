@@ -104,6 +104,8 @@ test('settings frames', () => {
 
 test('the clock is set once a day, not at every connect; an open night is closed only in the morning', async () => {
   const c = await connect({ asleep: true });
+  // the app in front: a morning read may close the night (a background read never does, tested below)
+  c.ctx.endSleep = true;
   await syncBand(c.band, c.ctx, 'full');
   const sent = () => c.sim.sent.map((f) => `${f[4]}/${f[5]}`);
   assert.equal(sent().filter((x) => x === '1/1').length, 1);
@@ -135,4 +137,22 @@ test('no HRV for today yet (the band files it after the day) neither stops the p
   const before = c.sim.sent.length;
   await syncBand(c.band, c.ctx, 'full');
   assert.ok(c.sim.sent.slice(before).some((f) => f[4] === 2 && f[5] === 16 && f[6] === 0));
+});
+
+test('a morning read closes a sleep the band holds open only in front, never in a background read', async () => {
+  const MORNING = new Date('2026-12-10T07:30:00+01:00');
+  const run = async (endSleep) => {
+    const band = new Band();
+    band.gapMs = 0;
+    band.now = () => MORNING;
+    const sim = new SimBand(band.handlers, { now: () => MORNING, delayMs: 0, asleep: true });
+    band.transport = sim;
+    let data = emptyData();
+    band.subscribe((events) => { data = fold(data, events, MORNING.getTime()); });
+    await syncBand(band, { data: () => data, put: (fn) => { data = fn(data); }, progress: () => {}, stopped: () => false, now: () => MORNING, optionalMs: 150, endSleep }, 'full');
+    return sim.sent.some((f) => f[4] === 7 && f[5] === 11);
+  };
+  assert.equal(await run(true), true, 'the app in front closes it, as the vendor app does');
+  assert.equal(await run(false), false, 'a background read leaves the night alone');
+  assert.equal(await run(undefined), false);
 });

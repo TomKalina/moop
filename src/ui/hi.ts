@@ -358,7 +358,7 @@ export const hi: Record<string, string> = {
   "Next day": "अगला दिन",
   "MOOP version {v}": "MOOP वर्ज़न {v}",
   "Send to Health Connect": "Health Connect को भेजें",
-  "Writes steps, heart rate, HRV, blood oxygen, skin temperature, sleep and workouts to Health Connect on this phone after each read of the band. From there you choose which apps may read them. Nothing goes to the internet.": "हर बार बैंड पढ़ने के बाद कदम, हृदय गति, HRV, रक्त ऑक्सीजन, त्वचा का तापमान, नींद और वर्कआउट इस फ़ोन के Health Connect में लिखता है। वहाँ आप चुनते हैं कि कौन-से ऐप इन्हें पढ़ सकते हैं। कुछ भी इंटरनेट पर नहीं जाता।",
+  "Writes steps, heart rate, blood oxygen, skin temperature, sleep and workouts to Health Connect on this phone after each read of the band. From there you choose which apps may read them. Nothing goes to the internet.": "हर बार बैंड पढ़ने के बाद कदम, हृदय गति, रक्त ऑक्सीजन, त्वचा का तापमान, नींद और वर्कआउट इस फ़ोन के Health Connect में लिखता है। वहाँ आप चुनते हैं कि कौन-से ऐप इन्हें पढ़ सकते हैं। कुछ भी इंटरनेट पर नहीं जाता।",
   "Last sent {when}: {n} records": "पिछली बार भेजा गया {when}: {n} रिकॉर्ड",
   "Sending…": "भेजा जा रहा है…",
   "Send now": "अभी भेजें",

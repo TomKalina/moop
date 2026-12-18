@@ -113,7 +113,8 @@ export function JournalCard({ data, day, history = false }: { data: Data; day: s
   const entry = data.tags[day];
   const on = new Set(entry?.tags ?? []);
   const none = !!entry && on.size === 0;
-  const level = data.migraine?.[day] ?? 0;
+  // undefined: not filled in; 0: no migraine
+  const level = data.migraine?.[day];
   const [all, setAll] = useState(false);
   // the first six and whatever is ticked; the rest behind "+ more", folded again with "Less"
   const shown = all ? HABITS : HABITS.filter(([id], i) => i < JOURNAL_FIRST || on.has(id));
@@ -140,7 +141,7 @@ export function JournalCard({ data, day, history = false }: { data: Data; day: s
             const active = level === value;
             const ill = active && value > 0;
             return (
-              <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tick(); setMigraine(day, value); }}
+              <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tick(); setMigraine(day, active ? -1 : value); }}
                 style={[chip(active), { flex: 1, alignItems: 'center', paddingHorizontal: 2 }, ill ? { backgroundColor: C.dangerBg, borderColor: C.danger } : null]}>
                 <Text style={[chipText(active), ill ? { color: C.danger } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{t(label)}</Text>
               </Pressable>
@@ -168,7 +169,7 @@ export function JournalCard({ data, day, history = false }: { data: Data; day: s
           </Pressable>
         ) : null}
       </View>
-      {!entry && !level ? <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('After a few weeks Trends show how each habit goes with your sleep and recovery.')}</Text> : null}
+      {!entry && level === undefined ? <Text style={[S.dim, { marginTop: 8, fontSize: 12 }]}>{t('After a few weeks Trends show how each habit goes with your sleep and recovery.')}</Text> : null}
     </Card>
   );
 }

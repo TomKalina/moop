@@ -1,6 +1,6 @@
 // Trends over weeks and months, and short remarks on what changed. Everything is computed here on the device from what the band
 // stored; no model, no server. Pure, so the tests run it under node.
-import { addDays, type Data, dayKey } from './model.ts';
+import { addDays, type Data, dayComplete, dayKey } from './model.ts';
 import { scoreOfDay, sleepOf, stageMinutes, summarize } from './scores.ts';
 
 export type TrendMetric = 'sleep' | 'sleepScore' | 'resting' | 'hrv' | 'steps' | 'temp';
@@ -14,7 +14,7 @@ type TrendData = Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>;
  * the profile are the same objects (the data is never changed in place), so it is never stale; the live counters count only today.
  */
 let cacheOf: { sleep: unknown; profile: unknown } | null = null;
-const cache = new Map<string, { day: unknown; values: Partial<Record<TrendMetric, number | null>> }>();
+const cache = new Map<string, { day: unknown; before: unknown; values: Partial<Record<TrendMetric, number | null>> }>();
 
 /** One metric's value for one day, or null when the band has nothing for it. Sleep in hours, temperature in °C. */
 export function valueOf(data: TrendData, key: string, metric: TrendMetric): number | null {
@@ -24,7 +24,9 @@ export function valueOf(data: TrendData, key: string, metric: TrendMetric): numb
     cacheOf = { sleep: data.sleep, profile: data.profile };
   }
   let entry = cache.get(key);
-  if (!entry || entry.day !== data.days[key]) { entry = { day: data.days[key], values: {} }; cache.set(key, entry); }
+  // the night's resting heart rate and HRV also read the evening of the day before, so a change there must count too
+  const before = data.days[addDays(key, -1)];
+  if (!entry || entry.day !== data.days[key] || entry.before !== before) { entry = { day: data.days[key], before, values: {} }; cache.set(key, entry); }
   if (!(metric in entry.values)) entry.values[metric] = compute(data, key, metric);
   return entry.values[metric] ?? null;
 }
@@ -70,7 +72,8 @@ export type Insight = { id: string; tone: 'good' | 'warn' | 'info'; text: string
  */
 export function insights(data: TrendData, key: string): Insight[] {
   const out: Insight[] = [];
-  const recent = (m: TrendMetric) => mean(series(data, m, key, 3).map((x) => x.value));
+  // "for 3 days" needs at least 2 of them
+  const recent = (m: TrendMetric) => { const xs = series(data, m, key, 3).map((x) => x.value); return xs.filter((x) => x !== null).length >= 2 ? mean(xs) : null; };
   const usual = (m: TrendMetric) => {
     const xs = series(data, m, addDays(key, -3), 25).map((x) => x.value);
     return xs.filter((x) => x !== null).length >= 7 ? mean(xs) : null;
@@ -78,34 +81,39 @@ export function insights(data: TrendData, key: string): Insight[] {
   const hrvNow = recent('hrv');
   const hrvUsual = usual('hrv');
   if (hrvNow !== null && hrvUsual) {
-    const p = Math.round((hrvNow / hrvUsual - 1) * 100);
-    if (p <= -15) out.push({ id: 'hrv-low', tone: 'warn', text: 'HRV has been {p} % below your usual for 3 days. Rest and sleep help it back.', vars: { p: -p } });
-    else if (p >= 10) out.push({ id: 'hrv-high', tone: 'good', text: 'HRV is {p} % above your usual for 3 days: your body recovers well.', vars: { p } });
+    const raw = (hrvNow / hrvUsual - 1) * 100;
+    const p = Math.round(raw);
+    if (raw <= -15) out.push({ id: 'hrv-low', tone: 'warn', text: 'HRV has been {p} % below your usual for 3 days. Rest and sleep help it back.', vars: { p: -p } });
+    else if (raw >= 10) out.push({ id: 'hrv-high', tone: 'good', text: 'HRV is {p} % above your usual for 3 days: your body recovers well.', vars: { p } });
   }
   const restNow = recent('resting');
   const restUsual = usual('resting');
   if (restNow !== null && restUsual) {
-    const d = Math.round(restNow - restUsual);
-    if (d >= 4) out.push({ id: 'resting-high', tone: 'warn', text: 'Resting heart rate is {d} bpm above your usual for 3 days. Stress, alcohol, a late meal or a coming illness can do that.', vars: { d } });
-    else if (d <= -3) out.push({ id: 'resting-low', tone: 'good', text: 'Resting heart rate is {d} bpm below your usual.', vars: { d: -d } });
+    const raw = restNow - restUsual;
+    const d = Math.round(raw);
+    if (raw >= 4) out.push({ id: 'resting-high', tone: 'warn', text: 'Resting heart rate is {d} bpm above your usual for 3 days. Stress, alcohol, a late meal or a coming illness can do that.', vars: { d } });
+    else if (raw <= -3) out.push({ id: 'resting-low', tone: 'good', text: 'Resting heart rate is {d} bpm below your usual.', vars: { d: -d } });
   }
   const temp = valueOf(data, key, 'temp');
   const tempUsual = usual('temp');
   if (temp !== null && tempUsual !== null) {
     const d = Math.round((temp - tempUsual) * 10) / 10;
-    if (d >= 0.5) out.push({ id: 'temp-high', tone: 'warn', text: 'Skin temperature last night was {d} °C above your usual. Watch how you feel.', vars: { d } });
+    if (temp - tempUsual >= 0.5) out.push({ id: 'temp-high', tone: 'warn', text: 'Skin temperature last night was {d} °C above your usual. Watch how you feel.', vars: { d } });
   }
   const sleep = compare(data, 'sleep', key, 7);
   if (sleep.now !== null && sleep.before !== null) {
-    const m = Math.round((sleep.now - sleep.before) * 60);
-    if (m <= -30) out.push({ id: 'sleep-less', tone: 'info', text: 'This week you sleep {m} min a night less than the week before.', vars: { m: -m } });
-    else if (m >= 30) out.push({ id: 'sleep-more', tone: 'good', text: 'This week you sleep {m} min a night more than the week before.', vars: { m } });
+    const raw = (sleep.now - sleep.before) * 60;
+    const m = Math.round(raw);
+    if (raw <= -30) out.push({ id: 'sleep-less', tone: 'info', text: 'This week you sleep {m} min a night less than the week before.', vars: { m: -m } });
+    else if (raw >= 30) out.push({ id: 'sleep-more', tone: 'good', text: 'This week you sleep {m} min a night more than the week before.', vars: { m } });
   }
-  const steps = compare(data, 'steps', key, 7);
+  // a day still being walked is not compared with whole ones: until it is read complete, the week ends the day before
+  const steps = compare(data, 'steps', dayComplete(data.days[key]) ? key : addDays(key, -1), 7);
   if (steps.now !== null && steps.before) {
-    const p = Math.round((steps.now / steps.before - 1) * 100);
-    if (p >= 20) out.push({ id: 'steps-more', tone: 'good', text: 'You walk {p} % more than the week before.', vars: { p } });
-    else if (p <= -20) out.push({ id: 'steps-less', tone: 'info', text: 'You walk {p} % less than the week before.', vars: { p: -p } });
+    const raw = (steps.now / steps.before - 1) * 100;
+    const p = Math.round(raw);
+    if (raw >= 20) out.push({ id: 'steps-more', tone: 'good', text: 'You walk {p} % more than the week before.', vars: { p } });
+    else if (raw <= -20) out.push({ id: 'steps-less', tone: 'info', text: 'You walk {p} % less than the week before.', vars: { p: -p } });
   }
   return out.slice(0, 4);
 }

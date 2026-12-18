@@ -1,6 +1,6 @@
 // The numbers the screens show, computed on the device from what the band stored: the
 // sleep score, the efficiency, the heart-rate zones and the stress levels. Pure, so scores.test.mjs runs it under node.
-import { addDays, type Data, type Day, dayKey, dayStart, type Sleep, sleepDay } from './model.ts';
+import { addDays, type Data, type Day, dayKey, dayStart, type Sleep, sleepDay, slotOfTime } from './model.ts';
 
 export type StageMinutes = { awake: number; light: number; deep: number; rem: number; asleep: number };
 
@@ -27,16 +27,41 @@ export function stageRuns(stages: string): [string, number][] {
   return out;
 }
 
-/** A session the band calls a nap, or a session under 3 hours (too short for a night). */
-export const isNap = (s: Sleep) => s.nap || stageMinutes(s).asleep < 180;
+/** Falling asleep between 18:00 and 10:00 makes a session part of a night, however short (a late, short night is still one). */
+const nightStart = (s: Pick<Sleep, 'start'>) => { const h = new Date(s.start).getHours(); return h >= 18 || h < 10; };
+/** A session the band calls a nap, or one under 3 hours that begins by day. */
+export const isNap = (s: Sleep) => s.nap || (stageMinutes(s).asleep < 180 && !nightStart(s));
+/** Pieces of one night: the band starts a new session after an hour awake, and a wake shorter than this joins them again. */
+const JOIN_GAP = 3 * 3_600_000;
 
-/** The sleep filed under `key`: the longest session as the night, the rest as naps. */
+/**
+ * The sleep filed under `key`: the night, and the rest as naps. The night is the group of night sessions (joined across wakes
+ * under 3 hours, the wake kept as awake minutes) with the most sleep; a band session of an hour awake no longer cuts it in two.
+ */
 export function sleepOf(data: Pick<Data, 'sleep'>, key: string): { night: Sleep | null; naps: Sleep[] } {
   const all = data.sleep.filter((s) => sleepDay(s) === key);
-  const nights = all.filter((s) => !isNap(s)).sort((a, b) => stageMinutes(b).asleep - stageMinutes(a).asleep);
-  const night = nights[0] ?? null;
-  return { night, naps: all.filter((s) => s !== night) };
+  const pieces = all.filter((s) => !isNap(s)).sort((a, b) => a.start - b.start);
+  const groups: Sleep[][] = [];
+  for (const p of pieces) {
+    const last = groups[groups.length - 1];
+    if (last && p.start - last[last.length - 1].end <= JOIN_GAP) last.push(p);
+    else groups.push([p]);
+  }
+  const asleep = (g: Sleep[]) => g.reduce((n, x) => n + stageMinutes(x).asleep, 0);
+  const best = groups.sort((a, b) => asleep(b) - asleep(a))[0];
+  if (!best) return { night: null, naps: all };
+  const night: Sleep = best.length === 1 ? best[0] : {
+    ...best.reduce((a, b) => (stageMinutes(b).asleep > stageMinutes(a).asleep ? b : a)),
+    start: best[0].start,
+    end: best[best.length - 1].end,
+    nap: false,
+    stages: best.map((x, i) => (i ? 'a'.repeat(Math.max(0, Math.round((x.start - best[i - 1].end) / 60_000))) : '') + x.stages).join(''),
+  };
+  return { night, naps: all.filter((s) => !best.includes(s)) };
 }
+
+/** When the night's sleep began: the session's start plus the awake minutes before the first sleep. */
+export const fellAsleep = (s: Sleep) => { const runs = stageRuns(s.stages); return s.start + (runs[0]?.[0] === 'a' ? runs[0][1] : 0) * 60_000; };
 
 export type SleepScore = { score: number; label: 'excellent' | 'good' | 'medium' | 'poor'; efficiency: number; latency: number; wakes: number };
 
@@ -44,7 +69,7 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
  * MOOP's own sleep score, 0–100, from five parts:
- * - length, 40 points: minutes asleep against the goal (a nap counts at half its length);
+ * - length, 40 points: minutes asleep in the night against the goal (naps are not part of the night's score);
  * - regularity, 20 points: falling asleep near the usual time (the median of the last week's nights): all within 30 minutes,
  *   nothing from 2 hours off;
  * - efficiency, 15 points: the share of the session spent asleep, from 80 % (nothing) to 95 % (all);
@@ -54,7 +79,8 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * Our estimate, not the band's score and not a medical assessment.
  */
 export function sleepScore(night: Sleep | null, naps: readonly Sleep[], goalHours = 8, usualStart: number | null = null): SleepScore | null {
-  const napMin = naps.reduce((n, s) => n + stageMinutes(s).asleep, 0);
+  // naps are not part of the night's score: an afternoon nap must not raise the morning's number (they count in the sleep debt)
+  void naps;
   const goal = goalHours * 60;
   const label = (score: number): SleepScore['label'] => (score >= 85 ? 'excellent' : score >= 70 ? 'good' : score >= 55 ? 'medium' : 'poor');
   if (!night) return null;
@@ -65,13 +91,13 @@ export function sleepScore(night: Sleep | null, naps: readonly Sleep[], goalHour
   const wakes = inner.filter(([s]) => s === 'a').length;
   const awakeMin = inner.filter(([s]) => s === 'a').reduce((n, [, min]) => n + min, 0);
   const efficiency = m.asleep + m.awake ? Math.round((m.asleep / (m.asleep + m.awake)) * 100) : 0;
-  const length = clamp((m.asleep + napMin / 2) / goal);
+  const length = clamp(m.asleep / goal);
   const restful = m.asleep ? clamp(((m.deep + m.rem) / m.asleep - 0.3) / 0.25) : 0;
   const points = 40 * length + 15 * clamp((efficiency - 80) / 15) + 15 * restful + 10 * clamp(1 - (awakeMin - 5) / 40);
   let score: number;
   if (usualStart === null) score = Math.round((points * 100) / 80);
   else {
-    const off = Math.abs(eveningMinutes(night.start + latency * 60_000) - usualStart);
+    const off = Math.abs(eveningMinutes(fellAsleep(night)) - usualStart);
     score = Math.round(points + 20 * clamp(1 - (off - 30) / 90));
   }
   return { score, label: label(score), efficiency, latency, wakes };
@@ -85,7 +111,7 @@ export function usualSleepStart(data: Pick<Data, 'sleep'>, key: string): number 
   const starts: number[] = [];
   for (let i = 1; i <= 14 && starts.length < 7; i++) {
     const n = sleepOf(data, addDays(key, -i)).night;
-    if (n) starts.push(eveningMinutes(n.start));
+    if (n) starts.push(eveningMinutes(fellAsleep(n)));
   }
   if (starts.length < 3) return null;
   const s2 = [...starts].sort((a, b) => a - b);
@@ -109,7 +135,7 @@ export const stats = (xs: readonly number[]) => {
   return r.length ? { avg: whole ? Math.round(avg(r)) : Math.round(avg(r) * 10) / 10, min: Math.min(...r), max: Math.max(...r), last: r[r.length - 1], count: r.length } : null;
 };
 
-/** Minutes in the five zones of 220 − age: under 60 % is no zone, then 60, 70, 80, 90 %. One reading stands for 5 minutes. */
+/** Minutes in the five zones of 220 − age: under 50 % is no zone, then 50, 60, 70, 80, 90 %. One reading stands for `minutesPerReading`. */
 export function hrZones(hr: readonly number[], age: number, minutesPerReading = 5): number[] {
   const max = 220 - age;
   const zones = [0, 0, 0, 0, 0];
@@ -190,8 +216,7 @@ export function halfHours(xs: readonly number[]): number[] {
 export function sleepReadings(data: Pick<Data, 'days'>, s: Sleep, kind: 'hr' | 'hrv' | 'spo2'): number[] {
   const values: number[] = [];
   for (let t = Math.ceil(s.start / 300_000) * 300_000; t < s.end; t += 300_000) {
-    const d = data.days[dayKey(t)];
-    const v = d?.[kind][Math.floor((t - dayStart(d.date)) / 300_000)];
+    const v = data.days[dayKey(t)]?.[kind][slotOfTime(t)];
     if (v) values.push(v);
   }
   return values;
@@ -213,7 +238,7 @@ const lowestSix = (xs: readonly number[]) => {
  * The night's skin temperature against the owner's own usual value: the mean of the day's readings minus
  * the mean of the up to 30 days before. Null until there are at least 3 earlier days, because a single wrist temperature says little.
  */
-export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: number; deviation: number; baseDays: number } | null {
+export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: number; deviation: number; raw: number; baseDays: number } | null {
   const mean = (k: string) => { const r = readings(data.days[k]?.temp ?? []); return r.length ? avg(r) : null; };
   const today = mean(key);
   if (today === null) return null;
@@ -221,7 +246,8 @@ export function tempDeviation(data: Pick<Data, 'days'>, key: string): { value: n
   for (let i = 1; i <= 30; i++) { const m = mean(addDays(key, -i)); if (m !== null) base.push(m); }
   if (base.length < 3) return null;
   const round = (v: number) => Math.round(v * 10) / 10;
-  return { value: round(today), deviation: round(today - avg(base)), baseDays: base.length };
+  // `raw` unrounded for thresholds: +0.45 °C must not pass a +0.5 °C test as the shown 0.5
+  return { value: round(today), deviation: round(today - avg(base)), raw: today - avg(base), baseDays: base.length };
 }
 
 /** `parts`: how many points each input moved the score from a usual day's 66 (HRV, resting heart rate, sleep length). */
@@ -230,11 +256,12 @@ const MIN_HRV = 4;
 const PART_CAP = 30;
 const median = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number; sleepPct: number; parts: { hrv: number; resting: number; sleep: number } };
+/** `change`: the unrounded HRV change (a fraction) and resting heart rate change (bpm), for thresholds that must not see rounding. */
+export type Recovery = { score: number; hrv: number; restingHr: number; baseHrv: number; baseResting: number; baseDays: number; sleepPct: number; parts: { hrv: number; resting: number; sleep: number }; change: { hrv: number; resting: number } };
 
 /**
  * Recovery 1–99 % as MOOP estimates it: HRV above the usual raises it, a resting heart rate
- * above the usual lowers it, a short night lowers it a little; 66 % is a usual day. The usual values are the average of up to 7
+ * above the usual lowers it, a short night lowers it a little; 66 % is a usual day. The usual values are the median of up to 7
  * earlier days; null until 3 such days exist. Our estimate, not the band's and not a medical assessment.
  */
 export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): Recovery | null {
@@ -266,7 +293,23 @@ export function recoveryOf(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile
   return {
     score: Math.max(1, Math.min(99, Math.round(raw))), hrv: Math.round(today.hrv), restingHr: today.resting, baseHrv: Math.round(baseHrv), baseResting: Math.round(baseResting),
     baseDays: base.length, sleepPct: Math.round(sleepPct), parts: { hrv: Math.round(parts.hrv), resting: Math.round(parts.resting), sleep: Math.round(parts.sleep) },
+    change: { hrv: today.hrv / baseHrv - 1, resting: today.resting - baseResting },
   };
+}
+
+/**
+ * The usual resting heart rate before the day `key`, independent of HRV: the median of the days 3 to 30 before (the last two
+ * left out, so a coming illness does not lift its own baseline), from at least 7 of them; null otherwise.
+ */
+export function restingBaseline(data: Pick<Data, 'days' | 'sleep' | 'live' | 'profile'>, key: string): number | null {
+  const values: number[] = [];
+  for (let i = 3; i <= 30; i++) {
+    const k = addDays(key, -i);
+    const d = data.days[k];
+    const r = d ? summarize(data, d, key).restingHr : null;
+    if (r) values.push(r);
+  }
+  return values.length >= 7 ? median(values) : null;
 }
 
 /**

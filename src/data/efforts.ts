@@ -1,8 +1,9 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
-import { addDays, type Data, dayKey, dayStart, type Workout } from './model.ts';
+import { addDays, type Data, dayEnd, dayKey, dayStart, slotAt, slotOfTime, type Workout } from './model.ts';
 import { hrZones } from './scores.ts';
+import { readingMinutes } from './strain.ts';
 
 const SLOT = 300_000;
 /**
@@ -44,13 +45,15 @@ export function effortLimit(data: Pick<Data, 'days' | 'profile' | 'effortRules'>
  * to a reading at the limit, at least 30 minutes long. An effort still going on (its last reading within 15 minutes of `now`) is
  * left for later, and so is one the owner answered with "no" or whose workout they deleted.
  */
-export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'>, key: string, now: number): Effort[] {
+export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'> & Partial<Pick<Data, 'band'>>, key: string, now: number): Effort[] {
   const d = data.days[key];
   if (!d) return [];
-  const from = dayStart(key);
+  const to = dayEnd(key);
   const limit = effortLimit(data, key);
+  // a half hour needs two thirds of the readings the band takes in it: 4 of 6 every 5 minutes, 2 of 3 every 10, 1 every 30
+  const need = Math.max(1, Math.ceil(((WINDOW * 5) / readingMinutes(data.band)) * (2 / 3)));
   const busy = d.hr.map((_, i) => {
-    const t = from + i * SLOT;
+    const t = slotAt(key, i);
     return data.workouts.some((w) => overlaps(w, t, t + SLOT)) || data.sleep.some((s) => overlaps(s, t, t + SLOT));
   });
   const marked = d.hr.map(() => false);
@@ -58,7 +61,7 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
     const slots = Array.from({ length: WINDOW }, (_, k) => i + k);
     if (slots.some((j) => busy[j])) continue;
     const values = slots.map((j) => d.hr[j]).filter((v) => v > 0);
-    if (values.length < WINDOW - 2) continue;
+    if (values.length < need) continue;
     const mean = values.reduce((n, v) => n + v, 0) / values.length;
     if (mean >= limit && values.filter((v) => v >= limit).length * 2 >= values.length) for (const j of slots) marked[j] = true;
   }
@@ -78,15 +81,15 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
   const out: Effort[] = [];
   // a walk or run the band recognised, at a heart rate well above the effort limit: most likely a training it took for walking
   for (const w of data.workouts) {
-    if (!w.detected || !DETECTED.has(w.type) || w.start < from || w.start >= from + 86_400_000 || w.end > now - 15 * 60_000) continue;
+    if (!w.detected || !DETECTED.has(w.type) || w.start < dayStart(key) || w.start >= to || w.end > now - 15 * 60_000) continue;
     const hr = w.avgHr ?? (w.hr.some(Boolean) ? Math.round(w.hr.filter(Boolean).reduce((n, v) => n + v, 0) / w.hr.filter(Boolean).length) : null);
     if (hr === null || hr < limit + WALK_MARGIN) continue;
     if (data.dismissed?.some((x) => overlaps(x, w.start, w.end))) continue;
     out.push({ start: w.start, end: w.end, avgHr: hr, maxHr: Math.max(hr, ...w.hr), steps: w.steps, kcal: w.kcal, guess: guessSport(data.workouts, w.start), workoutStart: w.start });
   }
   for (const [a, b] of runs) {
-    const start = from + a * SLOT;
-    const end = from + (b + 1) * SLOT;
+    const start = slotAt(key, a);
+    const end = slotAt(key, b + 1);
     if (end - start < (data.effortRules ?? DEFAULT_RULES).minutes * 60_000 || end > now - 15 * 60_000) continue;
     if (data.removed?.includes(start) || data.dismissed?.some((x) => overlaps(x, start, end))) continue;
     const values = d.hr.slice(a, b + 1).filter((v) => v > 0);
@@ -94,8 +97,8 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
       start, end,
       avgHr: Math.round(values.reduce((n, v) => n + v, 0) / values.length),
       maxHr: Math.max(...values),
-      steps: Math.round(halfHourShare(d.steps, from, start, end)),
-      kcal: Math.round(halfHourShare(d.kcal, from, start, end)),
+      steps: Math.round(halfHourShare(d.steps, key, start, end)),
+      kcal: Math.round(halfHourShare(d.kcal, key, start, end)),
       guess: guessSport(data.workouts, start),
     });
   }
@@ -103,12 +106,13 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
 }
 
 /** A half-hourly value (steps, energy) of the half-hours an effort overlaps, each in the share of the half-hour it covers. */
-function halfHourShare(values: readonly number[], from: number, start: number, end: number): number {
+function halfHourShare(values: readonly number[], key: string, start: number, end: number): number {
   let n = 0;
   values.forEach((s, i) => {
-    const a = from + i * 1_800_000;
-    const cover = Math.min(end, a + 1_800_000) - Math.max(start, a);
-    if (s && cover > 0) n += (s * cover) / 1_800_000;
+    const a = slotAt(key, i, 30);
+    const b = slotAt(key, i + 1, 30);
+    const cover = Math.min(end, b) - Math.max(start, a);
+    if (s && cover > 0) n += (s * cover) / (b - a);
   });
   return n;
 }
@@ -153,7 +157,7 @@ export function effortWorkout(data: Pick<Data, 'days' | 'profile'>, e: Effort, t
  * (0 where there was none), zones, average, and the steps and energy of the half-hours it covers. For one the owner adds or
  * moves by hand, and for a named effort.
  */
-export function slotWorkout(data: Pick<Data, 'days' | 'profile'>, type: number, start: number, end: number): Workout {
+export function slotWorkout(data: Pick<Data, 'days' | 'profile'> & Partial<Pick<Data, 'band'>>, type: number, start: number, end: number): Workout {
   const hr: number[] = [];
   let steps = 0;
   let kcal = 0;
@@ -161,10 +165,10 @@ export function slotWorkout(data: Pick<Data, 'days' | 'profile'>, type: number, 
     const d = data.days[key];
     const from = dayStart(key);
     const a = Math.max(start, from);
-    const b = Math.min(end, from + 86_400_000);
+    const b = Math.min(end, dayEnd(key));
     if (b <= a) continue;
-    for (let t = Math.floor((a - from) / SLOT); t * SLOT + from < b; t++) hr.push(d?.hr[t] ?? 0);
-    if (d) { steps += halfHourShare(d.steps, from, a, b); kcal += halfHourShare(d.kcal, from, a, b); }
+    for (let i = slotOfTime(a); slotAt(key, i) < b; i++) hr.push(d?.hr[i] ?? 0);
+    if (d) { steps += halfHourShare(d.steps, key, a, b); kcal += halfHourShare(d.kcal, key, a, b); }
   }
   const real = hr.filter((v) => v > 0);
   // the band's energy per half-hour where it gives one (the WOWME Vital does not), else from the heart rate
@@ -172,7 +176,7 @@ export function slotWorkout(data: Pick<Data, 'days' | 'profile'>, type: number, 
   return {
     start, end, seconds: Math.round((end - start) / 1000), type,
     steps: Math.round(steps), distanceM: 0, kcal: Math.round(kcal), goalType: 0xff, goalValue: 0,
-    hr, zones: hrZones(real, ageOn(data, dayKey(start))), avgHr: real.length ? Math.round(real.reduce((n, v) => n + v, 0) / real.length) : null,
+    hr, zones: hrZones(real, ageOn(data, dayKey(start)), readingMinutes(data.band)), avgHr: real.length ? Math.round(real.reduce((n, v) => n + v, 0) / real.length) : null,
   };
 }
 
@@ -202,8 +206,11 @@ export const timesEditable = (w: Workout) => !!(w.manual || w.fromHeartRate);
  */
 export function saveManualWorkout(data: Data, old: Workout | null, type: number, start: number, end: number): Data {
   if (old && !timesEditable(old)) return { ...data, workouts: data.workouts.map((w) => (w === old ? { ...w, type } : w)) };
-  const w: Workout = { ...slotWorkout(data, type, start, end), ...(old?.fromHeartRate ? { fromHeartRate: true } : { manual: true }) };
-  const rest = data.workouts.filter((x) => x !== old && x.start !== start);
+  const rest = data.workouts.filter((x) => x !== old);
+  // workouts are told apart by their start: a second one at the same minute (a band record) stays, the new one moves a second
+  let at = start;
+  while (rest.some((x) => x.start === at)) at += 1000;
+  const w: Workout = { ...slotWorkout(data, type, at, end), ...(old?.fromHeartRate ? { fromHeartRate: true } : { manual: true }) };
   return { ...data, workouts: [...rest, w].sort((a, b) => a.start - b.start) };
 }
 
@@ -235,7 +242,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const key = addDays(today, -i);
     const d = data.days[key];
     const from = dayStart(key);
-    const to = from + 86_400_000;
+    const to = dayEnd(key);
     lines.push('', `## ${key}`);
     if (!d) { lines.push('no data'); continue; }
     lines.push(`hr: ${packed(d.hr)}`, `hrv: ${packed(d.hrv)}`, `steps: ${packed(d.steps)}`);

@@ -80,12 +80,12 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
   if (share.goals) lines.push(`Daily goals: ${data.goals.steps} steps, ${data.goals.kcal} kcal, ${data.goals.minutes} active min.`);
   // migraine only once the owner has logged one, so the table stays as short as it was for everyone else
   const migraine = Object.keys(data.migraine ?? {}).length > 0;
-  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked${migraine ? ' | migraine 0 none, 1 light, 2 moderate, 3 severe' : ''}):`);
+  lines.push(`Last ${days} days (date | sleep h | sleep score | resting HR bpm | HRV ms | steps | night skin temp °C | strain 0-100 | habits ticked${migraine ? ' | migraine 0 none, 1 light, 2 moderate, 3 severe, - not recorded' : ''}):`);
   for (let i = days - 1; i >= 0; i--) {
     const key = addDays(today, -i);
     const v = (m: Parameters<typeof valueOf>[2]) => valueOf(data, key, m);
     const habits = data.tags[key] ? data.tags[key].tags.join(', ') || 'none' : '-';
-    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}${migraine ? ` | ${data.migraine?.[key] ?? 0}` : ''}`);
+    lines.push(`${key} | ${fmt(v('sleep'), 1)} | ${fmt(v('sleepScore'))} | ${fmt(v('resting'))} | ${fmt(v('hrv'))} | ${fmt(v('steps'))} | ${fmt(v('temp'), 1)} | ${fmt(strainOf(data, key)?.score ?? null)} | ${habits}${migraine ? ` | ${data.migraine?.[key] ?? '-'}` : ''}`);
   }
   if (share.estimates) {
     const need = sleepNeed(data, today);

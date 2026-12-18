@@ -52,7 +52,8 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
  * Days never logged are left out: an empty day says nothing about a habit.
  */
 export function habitEffects(data: Pick<Data, 'tags' | 'days' | 'sleep' | 'live' | 'profile'>, today: string, days = 60): HabitEffect[] {
-  const logged = Object.keys(data.tags).filter((k) => k < today && k >= addDays(today, -days)).sort();
+  // days filled in only because the question of the day asked after a bad morning are left out: they are not a fair sample
+  const logged = Object.keys(data.tags).filter((k) => k < today && k >= addDays(today, -days) && !data.tags[k].asked).sort();
   const out: HabitEffect[] = [];
   for (const [habit] of HABITS) {
     const withKeys = logged.filter((k) => data.tags[k].tags.includes(habit));

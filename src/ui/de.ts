@@ -358,7 +358,7 @@ export const de: Record<string, string> = {
   "Next day": "Nächster Tag",
   "MOOP version {v}": "MOOP Version {v}",
   "Send to Health Connect": "An Health Connect senden",
-  "Writes steps, heart rate, HRV, blood oxygen, skin temperature, sleep and workouts to Health Connect on this phone after each read of the band. From there you choose which apps may read them. Nothing goes to the internet.": "Schreibt nach jedem Auslesen des Armbands Schritte, Herzfrequenz, HRV, Blutsauerstoff, Hauttemperatur, Schlaf und Trainings in Health Connect auf diesem Handy. Dort wählst du, welche Apps sie lesen dürfen. Nichts geht ins Internet.",
+  "Writes steps, heart rate, blood oxygen, skin temperature, sleep and workouts to Health Connect on this phone after each read of the band. From there you choose which apps may read them. Nothing goes to the internet.": "Schreibt nach jedem Auslesen des Armbands Schritte, Herzfrequenz, Blutsauerstoff, Hauttemperatur, Schlaf und Trainings in Health Connect auf diesem Handy. Dort wählst du, welche Apps sie lesen dürfen. Nichts geht ins Internet.",
   "Last sent {when}: {n} records": "Zuletzt gesendet {when}: {n} Einträge",
   "Sending…": "Wird gesendet…",
   "Send now": "Jetzt senden",
