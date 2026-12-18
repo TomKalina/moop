@@ -1,8 +1,7 @@
 Nowości w tej wersji:
-• Nowy wygląd: trzy style, tryb jasny i ciemny
-• Pierścienie dnia: regeneracja, sen i obciążenie względem celu, z poradą
-• Pasek tygodnia i pytanie dnia, gdy dane wyglądają dziwnie
-• Wynik snu liczy też regularność
-• Pomiar tętna pokazuje wartość na żywo
-• Udostępnianie danych do ChatGPT lub Claude; AI podsuwa kolejne pytania
-• Szybszy start, odczyt na górze, poprawki po północy
+• Dziennik migreny z nasileniem; Trendy pokazują, co ją poprzedziło
+• Dziennik ma własny ekran z 30 dniami historii i czytelniejszą kartę
+• Nowa ikona i delikatne przejścia w pierścieniach
+• Dokładniejsze liczby: podzielone noce się łączą, drzemki nie podnoszą wyniku nocy, trening po północy liczy się raz, poprawione dni zmiany czasu
+• Pytanie o chorobę działa bez HRV
+• HRV nie jest już wysyłane do Health Connect

@@ -1,8 +1,7 @@
 New in this version:
-• New look: three styles, light and dark mode
-• Day rings: recovery, sleep and strain against a target, with advice
-• A week strip, and a question of the day when the data looks odd
-• Sleep score counts regularity too
-• Measuring heart rate shows the live value
-• Share your data to ChatGPT or Claude; the AI suggests follow-ups
-• Faster start, reading shown at the top, fixes after midnight
+• Migraine diary with its level; Trends show what came before
+• The journal gets its own screen with 30 days of history, and a tidier card
+• A new icon and soft gradients in the rings
+• More accurate numbers: split nights are joined, naps no longer raise the night's score, workouts over midnight count once, clock-change days fixed
+• The illness question works without HRV
+• HRV is no longer sent to Health Connect until we know what the band measures

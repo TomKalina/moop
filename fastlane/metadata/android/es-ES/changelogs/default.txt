@@ -1,8 +1,7 @@
 Novedades de esta versión:
-• Nuevo aspecto: tres estilos, modo claro y oscuro
-• Anillos del día: recuperación, sueño y esfuerzo frente a un objetivo, con consejo
-• Barra de la semana y pregunta del día cuando los datos parecen raros
-• La puntuación del sueño cuenta también la regularidad
-• La medición del pulso muestra el valor en directo
-• Comparte tus datos con ChatGPT o Claude; la IA sugiere más preguntas
-• Inicio más rápido, lectura arriba, arreglos tras la medianoche
+• Diario de migraña con su intensidad; Tendencias muestran qué la precedió
+• El diario tiene pantalla propia con 30 días de historial y una tarjeta más clara
+• Nuevo icono y degradados suaves en los anillos
+• Números más precisos: noches partidas se unen, las siestas no suben la nota de la noche, el entreno tras medianoche cuenta una vez, cambio de hora corregido
+• La pregunta de enfermedad funciona sin HRV
+• La HRV ya no se envía a Health Connect

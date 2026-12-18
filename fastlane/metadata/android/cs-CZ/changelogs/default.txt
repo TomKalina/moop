@@ -1,8 +1,7 @@
 Novinky v této verzi:
-• Nový vzhled: tři styly, světlý i tmavý režim
-• Kruhy dne: zotavení, spánek a zátěž proti cíli, s radou na den
-• Pruh s týdnem a otázka dne, když data vypadají divně
-• Skóre spánku počítá i pravidelnost
-• Měření tepu ukazuje živou hodnotu
-• Sdílení dat do ChatGPT nebo Claude; AI nabízí další otázky
-• Rychlejší start, načítání nahoře, opravy po půlnoci
+• Deník migrény se sílou; Trendy ukážou, co migréně předcházelo
+• Deník má vlastní obrazovku s historií 30 dní a přehlednější kartu
+• Nová ikona a jemné přechody v kruzích
+• Přesnější čísla: rozdělené noci se spojí, šlofíky nezvedají skóre noci, trénink přes půlnoc se nepočítá dvakrát, opravené dny se změnou času
+• Otázka na nemoc funguje i bez HRV
+• HRV se už neposílá do Health Connect, dokud nevíme, co náramek měří

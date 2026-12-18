@@ -1,8 +1,7 @@
 Neu in dieser Version:
-• Neues Aussehen: drei Stile, heller und dunkler Modus
-• Tagesringe: Erholung, Schlaf und Belastung gegen ein Ziel, mit Tipp
-• Wochenleiste und eine Frage des Tages bei auffälligen Daten
-• Der Schlafscore zählt auch Regelmäßigkeit
-• Pulsmessung zeigt den Live-Wert
-• Daten an ChatGPT oder Claude teilen; die KI schlägt Folgefragen vor
-• Schnellerer Start, Lesen oben angezeigt, Korrekturen nach Mitternacht
+• Migränetagebuch mit Stärke; Trends zeigen, was vorausging
+• Das Tagebuch hat einen eigenen Bildschirm mit 30 Tagen Verlauf und eine übersichtlichere Karte
+• Neues Symbol und sanfte Verläufe in den Ringen
+• Genauere Werte: geteilte Nächte werden verbunden, Nickerchen heben den Nachtwert nicht, Training über Mitternacht zählt einmal, Zeitumstellung korrigiert
+• Die Krankheitsfrage geht auch ohne HRV
+• HRV geht nicht mehr an Health Connect
