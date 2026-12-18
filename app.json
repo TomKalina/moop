@@ -29,6 +29,11 @@
         "android.permission.health.WRITE_SKIN_TEMPERATURE",
         "android.permission.health.WRITE_SLEEP",
         "android.permission.health.WRITE_EXERCISE"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "ios": {
