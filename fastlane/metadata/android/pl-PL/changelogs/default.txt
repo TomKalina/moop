@@ -1,8 +1,7 @@
 Nowości:
-• Aktualizacja oprogramowania prosto z MOOP (Opaska → Aktualizacja oprogramowania)
+• Aktualizacja oprogramowania z MOOP (Opaska → Aktualizacja oprogramowania) lub z pliku
 • Uczciwe liczby: HRV i temperatura opaski tylko z ostrzeżeniem; regeneracja z tętna spoczynkowego i snu
-• Tętno maksymalne według badań (208 − 0,7 × wiek) dla stref i obciążenia
+• Tętno maksymalne według badań (208 − 0,7 × wiek)
 • Oddech w spoczynku w opaskach, które go mierzą
 • Ostrzeżenie o nieważnej licencji opaski
-• Koniec nocy nie jest już ucinany
-• Powiadomienia bez usług Google
+• Naprawiony ekran treningu; koniec nocy nie jest już ucinany
