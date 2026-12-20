@@ -13,6 +13,7 @@ import { CRP, queryTimingState, setHonestHrv, setUserInfo, timing } from '../crp
 import { otaFrames, runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
 import { downloadUpdate, findOfficial, findUpdate, type Offer, zipImages } from '../crp/vendorUpdate.ts';
+import { feedGet, findMoop, holdsVersion } from '../crp/moopFeed.ts';
 import { isMoopFirmware } from '../data/firmware.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
@@ -27,6 +28,7 @@ import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
 import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
+import { getSecret, setSecret } from './secret';
 import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
 import { setMigraineLevel } from '../data/migraine.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
@@ -58,8 +60,10 @@ export type State = {
 
 export type FirmwareUpdate = {
   phase: 'looking' | 'latest' | 'ready' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
-  /** From the vendor's server, or (`fromFile`) a firmware zip the owner picked: MOOP firmware. */
-  offer?: Offer & { fromFile?: boolean };
+  /** From the vendor's server, from the owner's MOOP firmware server (`moop`), or (`fromFile`) a firmware zip the owner picked. */
+  offer?: Offer & { fromFile?: boolean; moop?: boolean };
+  /** Which server a look went to: the vendor's or the owner's MOOP firmware server. */
+  from?: 'vendor' | 'moop';
   sent?: number;
   total?: number;
   /** Why it stopped (English, for the log and the small print). */
@@ -481,13 +485,32 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Asks the vendor's server whether a newer firmware exists for the band (only on a tap; see crp/vendorUpdate.ts). On MOOP
  * firmware: the newest official one, to go back to. */
 export async function lookForUpdate() {
-  set({ fwUpdate: { phase: 'looking' } });
+  set({ fwUpdate: { phase: 'looking', from: 'vendor' } });
   try {
     const fw = state.data.band.firmware ?? '';
     const offer = await (isMoopFirmware(fw) ? findOfficial(fw) : findUpdate(fw));
-    set({ fwUpdate: offer ? { phase: 'ready', offer } : { phase: 'latest' } });
+    set({ fwUpdate: offer ? { phase: 'ready', offer, from: 'vendor' } : { phase: 'latest', from: 'vendor' } });
   } catch (e) {
-    set({ fwUpdate: { phase: 'failed', error: message(e) } });
+    set({ fwUpdate: { phase: 'failed', error: message(e), from: 'vendor' } });
+  }
+}
+
+/** The key of the owner's MOOP firmware server, in the keystore (state/secret); a link moop://firmware?key=… sets it. */
+const FEED_KEY = 'moop-fw-key';
+export const feedKey = async () => (await getSecret(FEED_KEY).catch(() => null)) ?? '';
+export const setFeedKey = (key: string) => setSecret(FEED_KEY, key.trim());
+
+/** Asks the owner's MOOP firmware server for its newest firmware for this band (only on a tap, only with the key). */
+export async function lookForMoop() {
+  set({ fwUpdate: { phase: 'looking', from: 'moop' } });
+  try {
+    const key = await feedKey();
+    if (!key) throw new Error('No key for the MOOP firmware server.');
+    const found = await findMoop(state.data.band.firmware ?? '', feedGet(key));
+    if (!found) throw new Error('The MOOP firmware server has none for this band.');
+    set({ fwUpdate: found.installed ? { phase: 'latest', from: 'moop' } : { phase: 'ready', offer: { ...found.offer, moop: true }, from: 'moop' } });
+  } catch (e) {
+    set({ fwUpdate: { phase: 'failed', error: message(e), from: 'moop' } });
   }
 }
 
@@ -504,7 +527,8 @@ export async function installUpdate() {
   try {
     await activateKeepAwakeAsync('firmware').catch(() => {});
     set({ fwUpdate: { phase: 'downloading', offer } });
-    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer);
+    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer, offer.moop ? feedGet(await feedKey()) : undefined);
+    if (offer.moop && !holdsVersion(files, offer.version)) throw new Error('The downloaded zip is not the firmware the server named.');
     note(`firmware update to ${offer.version}`);
     set({ fwUpdate: { phase: 'sending', offer, sent: 0, total: 1 } });
     let shown = 0;

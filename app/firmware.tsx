@@ -1,11 +1,13 @@
 // The band's firmware, opened from the Band page and the update card on Today: look for a newer version on the vendor's server
-// and install it over Bluetooth (src/crp/ota.ts), with the checks and the progress on one screen.
+// or (with the owner's key) on the owner's MOOP firmware server, and install either over Bluetooth (src/crp/ota.ts), with the
+// checks and the progress on one screen. A link moop://firmware?key=… opens it and saves the key.
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import { isMoopFirmware, parseFirmware } from '@/src/data/firmware';
 import { pickBinary } from '@/src/state/files';
-import { closeUpdate, installUpdate, lookForUpdate, otherBank, pickFirmwareFile, switchBank, UPDATE_BATTERY, useApp } from '@/src/state/store';
+import { closeUpdate, feedKey, installUpdate, lookForMoop, lookForUpdate, otherBank, pickFirmwareFile, setFeedKey, switchBank, UPDATE_BATTERY, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { t } from '@/src/ui/i18n';
 import { Btn, Card, Kicker, Screen, TextLink } from '@/src/ui/kit';
@@ -27,6 +29,16 @@ export default function Firmware() {
   // MOOP firmware tells what its other bank holds: the firmware a tap starts again
   const [other, setOther] = useState<{ valid: boolean; version: string } | null>(null);
   useEffect(() => { if (moop && connected) void otherBank().then(setOther); }, [moop, connected, data.band.firmware]);
+  // the key of the owner's MOOP firmware server: from a link that opened this screen, else as saved
+  const { key } = useLocalSearchParams<{ key?: string }>();
+  const [hasKey, setHasKey] = useState(false);
+  const [keySaved, setKeySaved] = useState(false);
+  useEffect(() => {
+    if (!key) { void feedKey().then((k) => setHasKey(!!k)); return; }
+    void setFeedKey(key).then(() => { setHasKey(true); setKeySaved(true); router.setParams({ key: undefined }); });
+  }, [key]);
+  const forgetKey = () => void setFeedKey('').then(() => { setHasKey(false); setKeySaved(false); });
+  const fromMoop = u?.from === 'moop';
 
   return (
     <Screen title={t('Band firmware')} back>
@@ -48,11 +60,14 @@ export default function Firmware() {
         <Card><Text style={S.text}>{t('Updating works in the Android app.')}</Text></Card>
       ) : !u || u.phase === 'latest' || (u.phase === 'failed' && !u.offer) ? (
         <Card>
-          {u?.phase === 'latest' ? <Text style={[S.text, { marginBottom: 8 }]}>{t('Your band has the newest firmware.')}</Text> : null}
-          {u?.phase === 'failed' ? <Text style={[S.text, { color: C.warn, marginBottom: 8 }]}>{t('MOOP could not reach the vendor\'s server.')} <Text style={S.dim}>{u.error}</Text></Text> : null}
+          {keySaved ? <Text style={[S.text, { marginBottom: 8 }]}>{t('The key of your MOOP firmware server is saved.')}</Text> : null}
+          {u?.phase === 'latest' ? <Text style={[S.text, { marginBottom: 8 }]}>{t(fromMoop ? 'The band runs the newest MOOP firmware.' : 'Your band has the newest firmware.')}</Text> : null}
+          {u?.phase === 'failed' ? <Text style={[S.text, { color: C.warn, marginBottom: 8 }]}>{t(fromMoop ? 'MOOP could not get the firmware from your server.' : 'MOOP could not reach the vendor\'s server.')} <Text style={S.dim}>{u.error}</Text></Text> : null}
           <Btn primary label={t(moop ? 'Look for the official firmware' : 'Look for an update')} onPress={() => void lookForUpdate()} disabled={!data.band.firmware} />
           <Text style={[S.dim, { marginTop: 8 }]}>{t('MOOP asks the vendor\'s server with your band\'s model and firmware version only, not its address.')}</Text>
+          {hasKey ? <Btn style={{ marginTop: 12 }} label={t('Look for MOOP firmware')} onPress={() => void lookForMoop()} disabled={!data.band.firmware} /> : null}
           <TextLink style={{ alignSelf: 'flex-start', marginTop: 4 }} label={t('Install firmware from a file…')} onPress={() => void pickFirmwareFile(pickBinary)} />
+          {hasKey ? <TextLink style={{ alignSelf: 'flex-start' }} label={t('Forget the key of the MOOP firmware server')} onPress={forgetKey} /> : null}
         </Card>
       ) : (
         <Card style={u.phase === 'failed' ? { borderColor: C.warn } : undefined}>
@@ -60,6 +75,7 @@ export default function Firmware() {
           {u.phase === 'ready' ? (
             <>
               <Kicker>{t('Version {v} is out', { v: next ?? '' })}</Kicker>
+              {u.offer?.moop ? <Text style={[S.dim, { marginTop: 4 }]}>{t('MOOP firmware, from your server.')}</Text> : null}
               <Text style={[S.text, { marginTop: 6 }]}>{t('Before you start: the band charged to at least {p} %, the phone next to it, and MOOP open until the end (a few minutes). At the end the band restarts.', { p: UPDATE_BATTERY })}</Text>
               {u.error === 'battery' ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Charge the band to at least {p} % first (now {n} %).', { p: UPDATE_BATTERY, n: data.band.battery ?? '?' })}</Text> : null}
               <Btn primary style={{ marginTop: 12 }} label={t('Update to {v}', { v: next ?? '' })} onPress={() => void installUpdate()} disabled={!connected} />
@@ -87,7 +103,7 @@ export default function Firmware() {
             <>
               <Text style={[S.text, { color: C.warn }]}>{t(u.error === SLOW_RESTART ? 'The band has not come back with the new version yet. Leave it on the charger for a few minutes, then connect again.' : 'The update did not go through. The band keeps its previous firmware.')}</Text>
               {u.error && u.error !== SLOW_RESTART ? <Text style={[S.dim, { marginTop: 6 }]}>{u.error}</Text> : null}
-              <Btn style={{ marginTop: 12 }} label={t('Try again')} onPress={() => void lookForUpdate()} />
+              <Btn style={{ marginTop: 12 }} label={t('Try again')} onPress={() => void (fromMoop ? lookForMoop() : lookForUpdate())} />
             </>
           ) : null}
         </Card>
