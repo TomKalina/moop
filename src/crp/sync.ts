@@ -6,6 +6,7 @@ import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, putW
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
+import { isMoopFirmware } from '../data/firmware.ts';
 
 export type SyncContext = {
   data(): Data;
@@ -112,9 +113,11 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     // The band's own log (10. 12. 2026): every clock set moves it by a few seconds, and a step back makes the GoMore algorithm drop
     // its samples ("algo update fail=-4, previousDataTime"). The band drifts only seconds a day, so the clock is set once a day or
     // when the time zone changed (summer time, travel), not at every connect as Da Halo does.
+    // MOOP firmware runs no GoMore, and after the battery ran out its clock starts at 0 and it records nothing until set: at
+    // every sync.
     const zone = -now.getTimezoneOffset();
     const b0 = ctx.data().band;
-    if (!b0.clockSetAt || at - b0.clockSetAt > CLOCK_EVERY_MS || b0.clockZone !== zone) {
+    if (isMoopFirmware(b0.firmware) || !b0.clockSetAt || at - b0.clockSetAt > CLOCK_EVERY_MS || b0.clockZone !== zone) {
       await band.tell(setTime(clock()));
       ctx.put((d) => ({ ...d, band: { ...d.band, clockSetAt: clock().getTime(), clockZone: zone } }));
     }

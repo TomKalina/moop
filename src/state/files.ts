@@ -23,6 +23,18 @@ export function pickFile(): Promise<string | null> {
   });
 }
 
+/** The bytes of a file the owner picks (a firmware zip), or null if they cancel. */
+export function pickBinary(): Promise<Uint8Array | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.zip,application/zip';
+    input.onchange = () => { const f = input.files?.[0]; if (f) void f.arrayBuffer().then((b) => resolve(new Uint8Array(b))); else resolve(null); };
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
 /** Text to the browser's share sheet where it has one (phones, some desktops), else to the clipboard. */
 export async function shareText(name: string, text: string): Promise<'shared' | 'copied'> {
   if (typeof navigator !== 'undefined' && navigator.share) {

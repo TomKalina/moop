@@ -3,7 +3,7 @@
 // address); the answer names a zip on the vendor's own download server and its MD5. The zip holds the image for each bank.
 import { unzipSync } from 'fflate';
 
-import { compareVersions, parseFirmware } from '../data/firmware.ts';
+import { compareVersions, firmwareCode, parseFirmware } from '../data/firmware.ts';
 import { md5 } from './ota.ts';
 
 const API = 'https://api.moyoung.com/v2/upgrade/factory';
@@ -33,6 +33,25 @@ export async function findUpdate(current: string, get: Get = fetch): Promise<Off
   if (!next || next.model !== cur.model || compareVersions(next.version, cur.version) <= 0) return null;
   if (!VENDOR.test(url) || !/^[0-9a-f]{32}$/.test(sum)) throw new Error('The vendor\'s server gave an answer MOOP does not trust.');
   return { version, url, md5: sum, size: Number(o.size) || 0 };
+}
+
+/** The newest official firmware for the band's model, whatever it runs now (MOOP's own firmware included): asked as if it
+ * ran the oldest version, the server names its newest. */
+export async function findOfficial(current: string, get: Get = fetch): Promise<Offer | null> {
+  const code = firmwareCode(current);
+  if (!code) throw new Error('The band has not told its firmware version yet.');
+  return findUpdate(`MOY-${code}-0.0.1`, get);
+}
+
+/** The images of a firmware zip, by bank, and the version its file names carry ("MOOP-I7W3-0.1.0_gr-A.bin"). */
+export function zipImages(zip: Uint8Array): { files: Record<string, Uint8Array>; version: string } {
+  const files = unzipSync(zip);
+  const names = Object.keys(files).filter((n) => /_gr-[AB]\.bin$/i.test(n));
+  const version = names[0]?.replace(/^.*\//, '').replace(/_gr-[AB]\.bin$/i, '') ?? '';
+  if (names.length !== 2 || !version || names.some((n) => !n.replace(/^.*\//, '').startsWith(`${version}_gr-`))) {
+    throw new Error('This file is not a firmware update for the band (it needs an image for bank A and one for bank B).');
+  }
+  return { files, version };
 }
 
 /** The offer's zip, checked against its MD5 and unpacked: file name → bytes. Nothing reaches the band from a damaged one. */

@@ -117,3 +117,10 @@ test('frames, packets and checksums', () => {
   assert.equal(md5(new Uint8Array()), 'd41d8cd98f00b204e9800998ecf8427e');
   assert.equal(md5(new TextEncoder().encode('abc')), '900150983cd24fb0d6963f7d28e17f72');
 });
+
+test('MOOP firmware: the other bank and the switch', () => {
+  assert.deepEqual(Array.from(otaFrames.switchBank()), [0xfd, 0xda, 0x10, 8, 4, 0x11, 0x53, 0x57]);
+  const other = Uint8Array.from([0xfd, 0xda, 0x10, 21, 4, 0x10, 1, ...new TextEncoder().encode('MOY-I7W3-1.3.2')]);
+  assert.deepEqual(decodeOta(other), { type: 'otaOther', valid: true, version: 'MOY-I7W3-1.3.2' });
+  assert.deepEqual(decodeOta(Uint8Array.from([0xfd, 0xda, 0x10, 7, 4, 0x11, 1])), { type: 'otaSwitch', result: 1 });
+});

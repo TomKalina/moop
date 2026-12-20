@@ -18,6 +18,13 @@ export async function pickFile(): Promise<string | null> {
   return picked.result.text();
 }
 
+/** The bytes of a file the owner picks (a firmware zip), or null if they cancel. */
+export async function pickBinary(): Promise<Uint8Array | null> {
+  const picked = await File.pickFileAsync({ mimeTypes: ['application/zip', 'application/octet-stream', '*/*'] });
+  if (picked.canceled || !picked.result) return null;
+  return picked.result.bytes();
+}
+
 // Android passes shared text through a buffer of about 1 MB; a longer text goes as a file, which ChatGPT, Claude and the
 // others take as an attachment
 const TEXT_MAX = 50_000;

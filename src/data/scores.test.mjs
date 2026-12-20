@@ -106,10 +106,10 @@ test('recovery against the usual resting heart rate of earlier days; HRV does no
   assert.equal(recoveryOf({ ...data, days: { ...days, '2026-12-10': { ...day('2026-12-10', 0, 49), hrv: emptyDay('x').hrv } } }, '2026-12-10').score, 70);
 });
 
-test('the band\'s HRV fillers (25–29) are no readings', () => {
+test('a stored HRV from 10 ms up is a reading (the vendor\'s 25–29 fillers never get stored, see protocol.test.mjs)', () => {
   const d = emptyDay('2026-12-10');
-  d.hrv[0] = 27; d.hrv[1] = 25; d.hrv[2] = 40; d.hrv[3] = 50;
-  assert.deepEqual(summarize({ ...emptyData(), days: { [d.date]: d } }, d, '2026-12-10').hrv, { avg: 45, min: 40, max: 50, last: 50, count: 2 });
+  d.hrv[0] = 5; d.hrv[1] = 22; d.hrv[2] = 40; d.hrv[3] = 50;
+  assert.deepEqual(summarize({ ...emptyData(), days: { [d.date]: d } }, d, '2026-12-10').hrv, { avg: 37, min: 22, max: 50, last: 50, count: 3 });
 });
 
 test('one bad night does not move what "usual" is, and no input moves the score by more than 30', () => {

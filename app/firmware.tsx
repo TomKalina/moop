@@ -1,12 +1,14 @@
 // The band's firmware, opened from the Band page and the update card on Today: look for a newer version on the vendor's server
 // and install it over Bluetooth (src/crp/ota.ts), with the checks and the progress on one screen.
+import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
-import { parseFirmware } from '@/src/data/firmware';
-import { closeUpdate, installUpdate, lookForUpdate, UPDATE_BATTERY, useApp } from '@/src/state/store';
+import { isMoopFirmware, parseFirmware } from '@/src/data/firmware';
+import { pickBinary } from '@/src/state/files';
+import { closeUpdate, installUpdate, lookForUpdate, otherBank, pickFirmwareFile, switchBank, UPDATE_BATTERY, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { t } from '@/src/ui/i18n';
-import { Btn, Card, Kicker, Screen } from '@/src/ui/kit';
+import { Btn, Card, Kicker, Screen, TextLink } from '@/src/ui/kit';
 import { useTheme } from '@/src/ui/theme';
 
 /** The band reports its own restart timeout separately: then it did switch, it is only slow to come back. */
@@ -21,14 +23,26 @@ export default function Firmware() {
   const next = u?.offer ? parseFirmware(u.offer.version)?.version ?? u.offer.version : null;
   const percent = u?.phase === 'sending' && u.total ? Math.floor(((u.sent ?? 0) / u.total) * 100) : null;
   const connected = conn === 'on';
+  const moop = isMoopFirmware(data.band.firmware);
+  // MOOP firmware tells what its other bank holds: the firmware a tap starts again
+  const [other, setOther] = useState<{ valid: boolean; version: string } | null>(null);
+  useEffect(() => { if (moop && connected) void otherBank().then(setOther); }, [moop, connected, data.band.firmware]);
 
   return (
     <Screen title={t('Band firmware')} back>
       <Card>
         <Kicker>{t('Installed')}</Kicker>
         <Text style={[S.big, { marginTop: 4 }]}>{current}</Text>
-        <Text style={[S.dim, { marginTop: 6 }]}>{t('Source: the official firmware of the band\'s maker (MoYoung), from its own server.')}</Text>
+        <Text style={[S.dim, { marginTop: 6 }]}>{t(moop ? 'MOOP firmware.' : 'Source: the official firmware of the band\'s maker (MoYoung), from its own server.')}</Text>
       </Card>
+
+      {moop && other?.valid && (!u || u.phase === 'latest') ? (
+        <Card>
+          <Kicker>{t('The other bank')}</Kicker>
+          <Text style={[S.text, { marginTop: 4 }]}>{t('It holds {v}. Switching takes a few seconds: the band checks that firmware and restarts into it.', { v: other.version || '?' })}</Text>
+          <Btn style={{ marginTop: 10 }} label={t('Start {v}', { v: other.version || '?' })} onPress={() => void switchBank(other.version)} disabled={!connected} />
+        </Card>
+      ) : null}
 
       {Platform.OS === 'web' ? (
         <Card><Text style={S.text}>{t('Updating works in the Android app.')}</Text></Card>
@@ -36,8 +50,9 @@ export default function Firmware() {
         <Card>
           {u?.phase === 'latest' ? <Text style={[S.text, { marginBottom: 8 }]}>{t('Your band has the newest firmware.')}</Text> : null}
           {u?.phase === 'failed' ? <Text style={[S.text, { color: C.warn, marginBottom: 8 }]}>{t('MOOP could not reach the vendor\'s server.')} <Text style={S.dim}>{u.error}</Text></Text> : null}
-          <Btn primary label={t('Look for an update')} onPress={() => void lookForUpdate()} disabled={!data.band.firmware} />
+          <Btn primary label={t(moop ? 'Look for the official firmware' : 'Look for an update')} onPress={() => void lookForUpdate()} disabled={!data.band.firmware} />
           <Text style={[S.dim, { marginTop: 8 }]}>{t('MOOP asks the vendor\'s server with your band\'s model and firmware version only, not its address.')}</Text>
+          <TextLink style={{ alignSelf: 'flex-start', marginTop: 4 }} label={t('Install firmware from a file…')} onPress={() => void pickFirmwareFile(pickBinary)} />
         </Card>
       ) : (
         <Card style={u.phase === 'failed' ? { borderColor: C.warn } : undefined}>

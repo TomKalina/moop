@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   CRP,
   decodeFrame,
+  setHonestHrv,
   decodeSteps,
   frame,
   frameLength,
@@ -119,6 +120,18 @@ test('a captured HRV history part: two little-endian bytes a slot, 72 slots a pa
   assert.ok(samples.some((s) => s.value === 32 && s.at === Date.parse('2026-07-24T00:50:00Z')));
   assert.deepEqual(decodeFrame(frame(2, CRP.HISTORY_HRV, [0, 3, ...new Array(144).fill(0)])).at(-1), { type: 'historyPart', kind: 'hrv', day: 0, part: 3, next: null });
   assert.deepEqual(decodeFrame(frame(2, CRP.HISTORY_HR, [0, 1, ...new Array(144).fill(0)])).at(-1).next, null);
+});
+
+test('HRV below 30 ms: the vendor\'s fillers dropped, MOOP firmware\'s real values kept', () => {
+  const part = [0, 0, ...[27, 0, 22, 0, 5, 0, 45, 0], ...new Array(136).fill(0)];
+  const values = () => decodeFrame(frame(2, CRP.HISTORY_HRV, part), at('2026-07-24T12:00:00Z')).filter((e) => e.type === 'sample').map((e) => e.value);
+  assert.deepEqual(values(), [45]);
+  setHonestHrv(true);
+  try {
+    assert.deepEqual(values(), [27, 22, 45]);
+    assert.deepEqual(decodeFrame(frame(1, CRP.MEASURE_HRV, [18])), [{ type: 'spot', kind: 'hrv', value: 18 }]);
+  } finally { setHonestHrv(false); }
+  assert.deepEqual(decodeFrame(frame(1, CRP.MEASURE_HRV, [18])), [{ type: 'rejected', group: 1, cmd: CRP.MEASURE_HRV }]);
 });
 
 test('an empty history part has no samples but still asks for the next part; a wild day is an ack', () => {

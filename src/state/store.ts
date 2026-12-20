@@ -9,10 +9,11 @@ import type { Found } from '../ble/types.ts';
 import { Band, type LogLine } from '../crp/band.ts';
 import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
 import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/probe.ts';
-import { CRP, queryTimingState, setUserInfo, timing } from '../crp/protocol.ts';
-import { runOta } from '../crp/ota.ts';
+import { CRP, queryTimingState, setHonestHrv, setUserInfo, timing } from '../crp/protocol.ts';
+import { otaFrames, runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
-import { downloadUpdate, findUpdate, type Offer } from '../crp/vendorUpdate.ts';
+import { downloadUpdate, findOfficial, findUpdate, type Offer, zipImages } from '../crp/vendorUpdate.ts';
+import { isMoopFirmware } from '../data/firmware.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
@@ -57,7 +58,8 @@ export type State = {
 
 export type FirmwareUpdate = {
   phase: 'looking' | 'latest' | 'ready' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
-  offer?: Offer;
+  /** From the vendor's server, or (`fromFile`) a firmware zip the owner picked: MOOP firmware. */
+  offer?: Offer & { fromFile?: boolean };
   sent?: number;
   total?: number;
   /** Why it stopped (English, for the log and the small print). */
@@ -155,6 +157,7 @@ export async function init() {
         else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons' || k === 'todayLayout' || k === 'questions' || k === 'migraine') (data as Record<string, unknown>)[k] = v ?? undefined;
       }
       data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
+      setHonestHrv(isMoopFirmware(data.band.firmware));
       if (all.size && !all.has('schema')) data.schema = 1;
       data = refreshEnergy(migrate(prune(data, Date.now())));
     } catch (e) {
@@ -209,6 +212,11 @@ function onEvents(events: BandEvent[]) {
     } else if (e.type === 'rejected' && state.measure && !state.measure.value) {
       set({ measure: { ...state.measure, failed: true } });
     } else if (e.type === 'findStopped') set({ finding: false });
+    // a MOOP firmware that cannot hear the phone goes back to the official one by itself; this is what it waits for
+    else if (e.type === 'firmware') {
+      setHonestHrv(isMoopFirmware(e.version));
+      if (isMoopFirmware(e.version)) void band?.ask(otaFrames.confirm(), { timeoutMs: 5_000, tries: 2 }).catch(() => {});
+    }
     else if (e.type === 'realtimeHr') {
       const t = state.training;
       const m = state.measure;
@@ -470,11 +478,13 @@ export const UPDATE_BATTERY = 50;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Asks the vendor's server whether a newer firmware exists for the band (only on a tap; see crp/vendorUpdate.ts). */
+/** Asks the vendor's server whether a newer firmware exists for the band (only on a tap; see crp/vendorUpdate.ts). On MOOP
+ * firmware: the newest official one, to go back to. */
 export async function lookForUpdate() {
   set({ fwUpdate: { phase: 'looking' } });
   try {
-    const offer = await findUpdate(state.data.band.firmware ?? '');
+    const fw = state.data.band.firmware ?? '';
+    const offer = await (isMoopFirmware(fw) ? findOfficial(fw) : findUpdate(fw));
     set({ fwUpdate: offer ? { phase: 'ready', offer } : { phase: 'latest' } });
   } catch (e) {
     set({ fwUpdate: { phase: 'failed', error: message(e) } });
@@ -494,7 +504,7 @@ export async function installUpdate() {
   try {
     await activateKeepAwakeAsync('firmware').catch(() => {});
     set({ fwUpdate: { phase: 'downloading', offer } });
-    const files = await downloadUpdate(offer);
+    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer);
     note(`firmware update to ${offer.version}`);
     set({ fwUpdate: { phase: 'sending', offer, sent: 0, total: 1 } });
     let shown = 0;
@@ -524,6 +534,48 @@ export async function installUpdate() {
   }
 }
 export const closeUpdate = () => set({ fwUpdate: null });
+
+/** The images of the firmware zip the owner picked, kept until it is installed. */
+let pickedFirmware: Record<string, Uint8Array> | null = null;
+
+/** A firmware zip from the phone (MOOP firmware, built for both banks): checked and offered like an update. */
+export async function pickFirmwareFile(pick: () => Promise<Uint8Array | null>) {
+  try {
+    const zip = await pick();
+    if (!zip) return;
+    const { files, version } = zipImages(zip);
+    pickedFirmware = files;
+    set({ fwUpdate: { phase: 'ready', offer: { version, url: '', md5: '', size: zip.length, fromFile: true } } });
+  } catch (e) {
+    set({ fwUpdate: { phase: 'failed', error: message(e) } });
+  }
+}
+
+/** MOOP firmware only: what the band's other bank holds (an intact image and its version), null when the band cannot say. */
+export async function otherBank(): Promise<{ valid: boolean; version: string } | null> {
+  if (!band?.connected || !isMoopFirmware(state.data.band.firmware)) return null;
+  const r = await band.ask(otaFrames.other(), { timeoutMs: 5_000, tries: 1 });
+  const e = r?.events.find((x) => x.type === 'otaOther');
+  return e && e.type === 'otaOther' ? { valid: e.valid, version: e.version } : null;
+}
+
+/** MOOP firmware only: start the other bank's firmware; the band checks it first and then restarts into it. */
+export async function switchBank(version: string) {
+  if (!band?.connected) return set({ fwUpdate: { phase: 'failed', error: 'Connect the band first.' } });
+  const offer = { version, url: '', md5: '', size: 0 };
+  const r = await band.ask(otaFrames.switchBank(), { timeoutMs: 8_000, tries: 1 });
+  const e = r?.events.find((x) => x.type === 'otaSwitch');
+  const result = e && e.type === 'otaSwitch' ? e.result : -1;
+  if (result !== 0) return set({ fwUpdate: { phase: 'failed', offer, error: result === 1 ? 'The other bank holds no intact firmware.' : 'The band could not switch.' } });
+  note(`switched to the other bank (${version})`);
+  set({ fwUpdate: { phase: 'restarting', offer } });
+  for (const until = Date.now() + 120_000; Date.now() < until;) {
+    await wait(3_000);
+    if (state.data.band.firmware === version) return set({ fwUpdate: { phase: 'done', offer } });
+    if (state.conn === 'off') void autoConnect();
+  }
+  set({ fwUpdate: { phase: 'failed', offer, error: 'The band has not come back with the new version yet.' } });
+}
 
 // ── Measuring ──
 

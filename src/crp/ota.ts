@@ -21,7 +21,13 @@ export type OtaEvent =
   /** 4/1: the band asks for packet `index`. */
   | { type: 'otaRequest'; index: number }
   /** 4/1 after the last packet: the CRC of everything the band received. */
-  | { type: 'otaEnd'; crc: number };
+  | { type: 'otaEnd'; crc: number }
+  /** 4/0x10, MOOP firmware only: whether the other bank holds an intact image, and its version text. */
+  | { type: 'otaOther'; valid: boolean; version: string }
+  /** 4/0x11, MOOP firmware only: 0 switched (the band restarts), 1 no intact image there, 2 the switch failed. */
+  | { type: 'otaSwitch'; result: number }
+  /** 4/0x12, MOOP firmware only: the firmware knows the phone talks to it, so it stays (1). */
+  | { type: 'otaConfirmed'; ok: boolean };
 
 const HEADER = 6;
 
@@ -30,6 +36,9 @@ export function decodeOta(fr: Uint8Array): OtaEvent | null {
   if (fr.length < HEADER || fr[4] !== 4) return null;
   const p = fr.subarray(HEADER);
   if (fr[5] === 0 && p.length >= 2) return { type: 'otaState', active: p[0], bank: p[1] };
+  if (fr[5] === 0x10 && p.length >= 1) return { type: 'otaOther', valid: p[0] === 1, version: String.fromCharCode(...p.subarray(1)) };
+  if (fr[5] === 0x11 && p.length >= 1) return { type: 'otaSwitch', result: p[0] };
+  if (fr[5] === 0x12 && p.length >= 1) return { type: 'otaConfirmed', ok: p[0] === 1 };
   if (fr[5] !== 1) return null;
   if (p.length >= 4 && p[0] === 0xff && p[1] === 0xff) return { type: 'otaEnd', crc: (p[2] << 8) | p[3] };
   if (p.length >= 2) return { type: 'otaRequest', index: (p[0] << 8) | p[1] };
@@ -44,6 +53,12 @@ export const otaFrames = {
   /** The CRC matched: the band checks the image, switches banks and restarts. */
   commit: () => frame(4, 1, [0, 0, 0, 0]),
   abort: () => frame(4, 1, [0xff, 0xff, 0xff, 0xff]),
+  /** MOOP firmware: what the other bank holds. */
+  other: () => frame(4, 0x10),
+  /** MOOP firmware: start the other bank; "SW" so that no stray frame does it. */
+  switchBank: () => frame(4, 0x11, [0x53, 0x57]),
+  /** MOOP firmware: "this phone talks to you": a new MOOP firmware stays only once it has heard this. */
+  confirm: () => frame(4, 0x12, [0x4f, 0x4b]),
 };
 
 /** CRC-16/CCITT (polynomial 0x1021) from the band's start value 0xFDDA, as the band computes it over what it received. */

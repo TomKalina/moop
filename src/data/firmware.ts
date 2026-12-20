@@ -11,6 +11,15 @@ export function parseFirmware(text: string | undefined): { model: string; versio
   return m ? { model: m[1], version: m[2] } : null;
 }
 
+/** MOOP's own firmware ("MOOP-I7W3-0.1.0") rather than the band maker's. */
+export const isMoopFirmware = (text: string | undefined) => !!text && /^MOOP-[A-Z0-9]{3}\d-/.test(text);
+
+/** The model and platform code of a firmware text, "I7W3" for "MOY-I7W3-1.3.1" and "MOOP-I7W3-0.1.0", or null. */
+export function firmwareCode(text: string | undefined): string | null {
+  const m = /^(?:MOY|MOOP)-([A-Z0-9]{3}\d)-/.exec(text ?? '');
+  return m ? m[1] : null;
+}
+
 /** -1, 0 or 1 as `a` is older than, the same as, or newer than `b` (1.10 is newer than 1.9). */
 export function compareVersions(a: string, b: string): number {
   const x = a.split('.').map(Number);

@@ -33,3 +33,15 @@ test('a download is checked against its MD5 before it is unpacked', async () => 
   assert.deepEqual(Array.from(files['MOY-I7W3-1.3.2_gr-B.bin']), [4, 5]);
   await assert.rejects(downloadUpdate({ version: 'x', url: 'u', md5: '0'.repeat(32), size: 0 }, get), /damaged/);
 });
+
+test('MOOP firmware: the official firmware is looked for as the oldest version of its model; a zip needs both banks', async () => {
+  const { findOfficial, zipImages } = await import('./vendorUpdate.ts');
+  let asked = '';
+  const o = await findOfficial('MOOP-I7W3-0.1.0', async (url) => { asked = url; return json(offer)(url); });
+  assert.equal(o.version, 'MOY-I7W3-1.3.2');
+  assert.match(asked, /version=MOY-I7W3-0\.0\.1/);
+  const good = zipSync({ 'MOOP-I7W3-0.1.0_gr-A.bin': new Uint8Array([1]), 'MOOP-I7W3-0.1.0_gr-B.bin': new Uint8Array([2]) });
+  assert.equal(zipImages(good).version, 'MOOP-I7W3-0.1.0');
+  assert.throws(() => zipImages(zipSync({ 'MOOP-I7W3-0.1.0_gr-A.bin': new Uint8Array([1]) })), /bank A and one for bank B/);
+  assert.throws(() => zipImages(zipSync({ 'x_gr-A.bin': new Uint8Array([1]), 'y_gr-B.bin': new Uint8Array([2]) })), /bank A and one for bank B/);
+});
