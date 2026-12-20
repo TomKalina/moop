@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 
 import { applyBackground, backgroundAvailable, backgroundWanted, setBackgroundWanted } from '@/src/state/background';
 
-import { firmwareUpdate, NEWEST_FIRMWARE, parseFirmware } from '@/src/data/firmware';
+import { firmwareUpdate, isMoopFirmware, NEWEST_FIRMWARE, parseFirmware } from '@/src/data/firmware';
 import { BLE_KIND, canRemember, connect, connectAny, connectDemo, disconnect, find, resync, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Rings } from '@/src/ui/charts';
@@ -51,7 +51,8 @@ export default function Band() {
               <Text style={[S.text, newer ? { color: C.teal } : null]}>{fw ? (newer ? t('{cur}, {v} is out', { cur: fw.version, v: newer }) : NEWEST_FIRMWARE[fw.model] ? t('{v}, the newest known', { v: fw.version }) : fw.version) : b.firmware}</Text>
             </View>
           ) : null}
-          {fw ? <TextLink style={{ alignSelf: 'flex-end' }} label={t('Firmware update')} onPress={() => router.push('/firmware')} /> : null}
+          {/* MOOP firmware too: its screen switches back to the vendor's firmware and installs another */}
+          {fw || isMoopFirmware(b.firmware) ? <TextLink style={{ alignSelf: 'flex-end' }} label={t('Firmware update')} onPress={() => router.push('/firmware')} /> : null}
           {b.worn === false ? <Text style={S.dim}>{t('the band is not on the wrist')}</Text> : null}
         </View>
         <View style={[S.row, { flexWrap: 'wrap' }]}>
