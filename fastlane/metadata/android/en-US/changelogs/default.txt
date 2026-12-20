@@ -3,6 +3,6 @@ New:
 • Honest numbers: the band's HRV and temperature only with a warning; recovery from resting heart rate and sleep
 • Maximum heart rate from studies (208 − 0.7 × age) for zones and strain
 • Breathing rate at rest from bands that measure it
+• Install a band firmware from a file (Band → Firmware); the workout screen fixed
 • A warning when the band's licence is not valid
 • The end of the night is no longer cut off
-• Notifications without Google services

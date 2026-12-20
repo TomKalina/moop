@@ -3,6 +3,6 @@ Neu:
 • Ehrliche Zahlen: HRV und Temperatur des Armbands nur mit Warnung; Erholung aus Ruhepuls und Schlaf
 • Maximalpuls nach Studien (208 − 0,7 × Alter) für Zonen und Belastung
 • Atemfrequenz in Ruhe bei Armbändern, die sie messen
+• Firmware aus einer Datei installieren (Armband → Firmware); Trainingsseite repariert
 • Hinweis bei ungültiger Lizenz des Armbands
 • Das Ende der Nacht wird nicht mehr abgeschnitten
-• Benachrichtigungen ohne Google-Dienste
