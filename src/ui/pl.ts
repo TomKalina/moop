@@ -906,6 +906,7 @@ export const pl: Record<string, string> = {
   "Look for MOOP firmware": "Szukaj oprogramowania MOOP",
   "Forget the key of the MOOP firmware server": "Zapomnij klucz do serwera z oprogramowaniem MOOP",
   "MOOP firmware, from your server.": "Oprogramowanie MOOP z twojego serwera.",
+  "This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.": "To zastąpi {v} w drugim banku i opaska nie będzie mogła sama wrócić do oficjalnego oprogramowania. Jeśli chcesz je zachować, najpierw uruchom {v} i zaktualizuj z niego.",
   "Look for an update": "Szukaj aktualizacji",
   "MOOP asks the vendor's server with your band's model and firmware version only, not its address.": "MOOP pyta serwer producenta tylko o model opaski i wersję oprogramowania, bez jej adresu.",
   "Looking for an update…": "Szukam aktualizacji…",

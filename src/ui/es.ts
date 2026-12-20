@@ -906,6 +906,7 @@ export const es: Record<string, string> = {
   "Look for MOOP firmware": "Buscar firmware MOOP",
   "Forget the key of the MOOP firmware server": "Olvidar la clave del servidor de firmware MOOP",
   "MOOP firmware, from your server.": "Firmware MOOP de tu servidor.",
+  "This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.": "Esto sustituye {v} en el otro banco, y la pulsera ya no podrá volver sola al firmware oficial. Si quieres conservarlo, inicia primero {v} y actualiza desde allí.",
   "Look for an update": "Buscar una actualización",
   "MOOP asks the vendor's server with your band's model and firmware version only, not its address.": "MOOP consulta al servidor del fabricante solo con el modelo y la versión de firmware de tu pulsera, no con su dirección.",
   "Looking for an update…": "Buscando una actualización…",

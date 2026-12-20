@@ -76,6 +76,8 @@ export default function Firmware() {
             <>
               <Kicker>{t('Version {v} is out', { v: next ?? '' })}</Kicker>
               {u.offer?.moop ? <Text style={[S.dim, { marginTop: 4 }]}>{t('MOOP firmware, from your server.')}</Text> : null}
+              {/* an update goes into the bank the band does not run: from MOOP firmware that is where the official one waits */}
+              {moop && other?.valid && other.version.startsWith('MOY-') ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.', { v: other.version })}</Text> : null}
               <Text style={[S.text, { marginTop: 6 }]}>{t('Before you start: the band charged to at least {p} %, the phone next to it, and MOOP open until the end (a few minutes). At the end the band restarts.', { p: UPDATE_BATTERY })}</Text>
               {u.error === 'battery' ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Charge the band to at least {p} % first (now {n} %).', { p: UPDATE_BATTERY, n: data.band.battery ?? '?' })}</Text> : null}
               <Btn primary style={{ marginTop: 12 }} label={t('Update to {v}', { v: next ?? '' })} onPress={() => void installUpdate()} disabled={!connected} />

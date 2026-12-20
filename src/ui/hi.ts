@@ -906,6 +906,7 @@ export const hi: Record<string, string> = {
   "Look for MOOP firmware": "MOOP फ़र्मवेयर खोजें",
   "Forget the key of the MOOP firmware server": "MOOP फ़र्मवेयर सर्वर की कुंजी भूल जाएँ",
   "MOOP firmware, from your server.": "आपके सर्वर से MOOP फ़र्मवेयर।",
+  "This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.": "इससे दूसरे बैंक में {v} बदल जाएगा, और फिर बैंड अपने आप आधिकारिक फ़र्मवेयर पर वापस नहीं जा सकेगा। उसे रखना हो तो पहले {v} चालू करें और वहीं से अपडेट करें।",
   "Look for an update": "अपडेट खोजें",
   "MOOP asks the vendor's server with your band's model and firmware version only, not its address.": "MOOP निर्माता के सर्वर से सिर्फ़ आपके बैंड के मॉडल और फ़र्मवेयर वर्शन के साथ पूछता है, उसके पते के साथ नहीं।",
   "Looking for an update…": "अपडेट खोजा जा रहा है…",

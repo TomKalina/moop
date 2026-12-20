@@ -906,6 +906,7 @@ export const cs: Record<string, string> = {
   "Look for MOOP firmware": "Najít firmware MOOP",
   "Forget the key of the MOOP firmware server": "Zapomenout klíč k serveru s firmwarem MOOP",
   "MOOP firmware, from your server.": "Firmware MOOP z tvého serveru.",
+  "This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.": "Tímto se přepíše {v} v druhé bance a náramek se pak sám nebude mít kam vrátit k oficiálnímu firmwaru. Pokud ho chceš zachovat, nejdřív spusť {v} a aktualizuj až z něj.",
   "Look for an update": "Hledat aktualizaci",
   "MOOP asks the vendor's server with your band's model and firmware version only, not its address.": "MOOP se serveru výrobce ptá jen s modelem náramku a verzí firmwaru, bez jeho adresy.",
   "Looking for an update…": "Hledám aktualizaci…",
