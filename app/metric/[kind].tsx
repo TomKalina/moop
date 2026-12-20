@@ -10,7 +10,7 @@ import { addDays, type Day } from '@/src/data/model';
 import { series } from '@/src/data/trends';
 import { Icon } from '@/src/ui/icons';
 import { TimingBox } from '@/src/ui/measuring';
-import { halfHours, hrvSlots, hrZones, stats, stressShares, summarize } from '@/src/data/scores';
+import { halfHours, hrMax, hrvSlots, hrZones, stats, stressShares, summarize } from '@/src/data/scores';
 import { Bars, Line, Shares, slotTime, WeekBars } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
 import { Btn, Card, dateTime, DayNav, Item, Screen, Seg, signed, Stat, useNow, stepDay } from '@/src/ui/kit';
@@ -222,7 +222,7 @@ export default function Metric() {
       {kind === 'hr' && st ? (
         <Card>
           <Text style={S.h2}>{t('Heart rate zones')}</Text>
-          <Text style={S.dim}>{t('By the maximum heart rate 220 − age = {max}. One reading counts as 5 minutes.', { max: 220 - age })}</Text>
+          <Text style={S.dim}>{t('By the maximum heart rate 208 − 0.7 × age = {max}. One reading counts as 5 minutes.', { max: hrMax(age) })}</Text>
           {!data.managed && !demo ? <Text style={[S.dim, { color: C.warn }]}>{t('The zones use the default age {age} until you fill in your profile (Me → Profile).', { age })}</Text> : null}
           <Shares parts={hrZones(values, age).map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} />
         </Card>

@@ -57,6 +57,8 @@ export type ExtraEvent =
   | { type: 'seriesDay'; kind: 'kcal' | 'active'; day: number }
   | { type: 'restingHrSupport'; supported: boolean }
   | { type: 'restingHr'; day: number; bpm: number }
+  /** 7/16 [1, day]: breaths a minute at rest in the night that ended on the day (GoMore's on bands that have it). */
+  | { type: 'breaths'; day: number; rate: number; confidence: number }
   | { type: 'spots'; kind: 'hr' | 'hrv' | 'spo2' | 'stress'; items: { at: number; value: number }[] }
   | { type: 'spot2'; kind: 'temp'; value: number }
   | { type: 'spot2'; kind: 'bp'; value: number; value2: number }
@@ -124,7 +126,7 @@ export const X = {
   SLEEP_STATE: [2, 48], RESTING_SUPPORT: [2, 51], RESTING: [2, 52],
   RESET: [3, 0], SHUTDOWN: [3, 1], HASH: [3, 4], BATTERY: [3, 6], GOAL_REACHED: [3, 9], SEDENTARY: [3, 10], RESTART: [3, 14],
   GOMORE: [7, 0], GOMORE_KEY: [7, 1], CHRONOTYPE: [7, 7], DETECTED_LIST: [7, 8], DETECTED: [7, 9], SLEEP_STATE_G: [7, 10],
-  SLEEP_END: [7, 11], STRENGTH: [7, 14], DETECTED_HR: [7, 20], DETECTED_ZONES: [7, 21],
+  SLEEP_END: [7, 11], STRENGTH: [7, 14], BREATHS: [7, 16], DETECTED_HR: [7, 20], DETECTED_ZONES: [7, 21],
   VIBRATION: [9, 0], ALARM: [9, 1], FIND: [9, 2],
 } as const;
 
@@ -150,6 +152,7 @@ export const cmd = {
   strength: (day: number, part = 0) => f(X.STRENGTH, [day, part]),
   restingSupport: () => f(X.RESTING_SUPPORT),
   resting: (day: number) => f(X.RESTING, [day]),
+  breaths: (day: number) => f(X.BREATHS, [1, day]),
   battery: () => f(X.BATTERY),
   hash: () => f(X.HASH),
   // workouts
@@ -363,6 +366,10 @@ export function decodeExtra(fr: Uint8Array, now: Date = new Date()): ExtraEvent[
     if (is(g, c, X.SLEEP_STATE_G) && p.length) return one({ type: 'sleepState', asleep: (p.length > 1 ? p[1] : p[0]) > 0 });
     if (is(g, c, X.SLEEP_END) && p.length) return one({ type: 'sleepEnd', ok: p[0] !== 0 });
     if (is(g, c, X.STRENGTH)) return wideSeries('strength', p, now, 0.1, 100);
+    if (is(g, c, X.BREATHS) && p.length && p[0] === 1 && p.length >= 10 && p[1] <= MAX_DAY) {
+      const rate = f32(p, 2), confidence = f32(p, 6);
+      return rate >= 6 && rate <= 36 && confidence > 0 ? one({ type: 'breaths', day: p[1], rate, confidence }) : [];
+    }
     if (is(g, c, X.DETECTED_LIST)) {
       const ids: number[] = [];
       for (let i = 0; i + 3 < p.length; i += 4) if (le32(p, i) > 86_400 && le32(p, i) !== 0xffffffff) ids.push(i / 4);

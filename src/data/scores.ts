@@ -135,9 +135,15 @@ export const stats = (xs: readonly number[]) => {
   return r.length ? { avg: whole ? Math.round(avg(r)) : Math.round(avg(r) * 10) / 10, min: Math.min(...r), max: Math.max(...r), last: r[r.length - 1], count: r.length } : null;
 };
 
-/** Minutes in the five zones of 220 − age: under 50 % is no zone, then 50, 60, 70, 80, 90 %. One reading stands for `minutesPerReading`. */
+/**
+ * The maximum heart rate for an age: 208 − 0.7 × age (Tanaka et al. 2001, a meta-analysis of 351 studies and 18,712 people).
+ * The older 220 − age has no study behind it and errs more in a laboratory sample (mean error 8.4 against 7.4 bpm: Martin 2025).
+ */
+export const hrMax = (age: number) => Math.round(208 - 0.7 * age);
+
+/** Minutes in the five zones of the maximum heart rate (hrMax): under 50 % is no zone, then 50, 60, 70, 80, 90 %. One reading stands for `minutesPerReading`. */
 export function hrZones(hr: readonly number[], age: number, minutesPerReading = 5): number[] {
-  const max = 220 - age;
+  const max = hrMax(age);
   const zones = [0, 0, 0, 0, 0];
   for (const v of readings(hr)) {
     const share = v / max;

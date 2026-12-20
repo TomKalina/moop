@@ -261,6 +261,12 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         await optional(cmd.resting(day), [day]);
       }
     });
+    phase('Breathing at rest', async () => {
+      for (let day = 0; day <= DAYS_BACK && live(); day++) {
+        if (day > 0 && ctx.data().days[dayAgo(now, day)]?.breaths) continue;
+        await optional(cmd.breaths(day), [1, day]);
+      }
+    });
     phase('Band settings', async () => {
       for (const frame of [
         cmd.hrAlert(), cmd.goals(), cmd.reminder(), cmd.messageTypes(), cmd.sos(), cmd.rfPower(), cmd.shutter(), cmd.vibration(),

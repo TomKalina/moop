@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { emptyData, emptyDay, migrate } from './model.ts';
-import { hrZones, recoveryOf, sleepScore, stageMinutes, stressShares, summarize, tempDeviation } from './scores.ts';
+import { hrMax, hrZones, recoveryOf, sleepScore, stageMinutes, stressShares, summarize, tempDeviation } from './scores.ts';
 
 const night = (startIso, runs) => {
   const stages = runs.map(([s, n]) => s.repeat(n)).join('');
@@ -47,9 +47,12 @@ test('regularity: falling asleep near the usual time gives up to 20 points', asy
   assert.equal(usualSleepStart({ sleep: nights.slice(0, 2) }, '2026-12-12'), null, 'two nights are not enough');
 });
 
-test('heart-rate zones of 220 − age and stress levels', () => {
-  // age 40: maximum 180; 100 is 55.6 % (zone 1), 120 is 66.7 % (2), 135 is 75 % (3), 150 is 83 % (4), 170 is 94 % (5), 80 no zone
+test('heart-rate zones of the maximum 208 − 0.7 × age, and stress levels', () => {
+  // age 40: maximum 180 (Tanaka; 220 − age gives the same at 40, so age 20 below tells them apart); 100 is 55.6 % (zone 1), 120 is 66.7 % (2), 135 is 75 % (3), 150 is 83 % (4), 170 is 94 % (5), 80 no zone
   assert.deepEqual(hrZones([80, 100, 120, 135, 150, 170, 0], 40), [5, 5, 5, 5, 5]);
+  // age 20: maximum 194 (not 200); 175 is 90.2 % (zone 5), 116 is 59.8 % (zone 1)
+  assert.equal(hrMax(20), 194);
+  assert.deepEqual(hrZones([116, 175], 20), [5, 0, 0, 0, 5]);
   assert.deepEqual(stressShares([10, 30, 31, 60, 61, 80, 81, 0]), { relaxed: 2, normal: 2, medium: 2, high: 1 });
 });
 

@@ -22,6 +22,8 @@ export type Day = {
   active: number[];
   totals?: DayTotals;
   restingHr?: number;
+  /** Breaths a minute at rest in the night that ended on this day, when the band gives it (7/16). */
+  breaths?: number;
   /** When the day was read from the band last; a past day read after its end is complete. */
   syncedAt?: number;
 };
@@ -216,6 +218,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       }
       case 'dayTotals': day(dayAgo(today, e.day)).totals = { steps: e.steps, kcal: e.kcal, seconds: e.seconds, distance: e.distance }; break;
       case 'restingHr': day(dayAgo(today, e.day)).restingHr = e.bpm; break;
+      case 'breaths': day(dayAgo(today, e.day)).breaths = Math.round(e.rate * 10) / 10; break;
       case 'activity': live = { steps: e.steps, distanceM: e.distanceM, kcal: e.kcal, at: now }; break;
       case 'sleep': {
         const end = e.start + e.stages.length * 60_000;

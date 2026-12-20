@@ -29,5 +29,5 @@ test('a day as a row, comma format', () => {
 test('semicolons and decimal commas for Excel in Czech', () => {
   const row = daysCsv(data(), { sep: ';', decimalComma: true }).split('\r\n')[1].split(';');
   assert.equal(row[13], '34,3');
-  assert.equal(row.length, 23);
+  assert.equal(row.length, 24);
 });

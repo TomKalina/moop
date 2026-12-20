@@ -2,12 +2,12 @@
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
 import { addDays, type Data, dayEnd, dayKey, dayStart, slotAt, slotOfTime, type Workout } from './model.ts';
-import { hrZones } from './scores.ts';
+import { hrMax, hrZones } from './scores.ts';
 import { readingMinutes } from './strain.ts';
 
 const SLOT = 300_000;
 /**
- * A reading counts as effort from the resting heart rate plus this share of the reserve (maximum 220 − age minus resting): 40 %,
+ * A reading counts as effort from the resting heart rate plus this share of the reserve (the maximum, hrMax, minus resting): 40 %,
  * the lower edge of moderate effort (Karvonen). For a resting 42 and a maximum 186 that is 100 bpm.
  */
 export const DEFAULT_RULES = { reserve: 40, minutes: 30 };
@@ -33,7 +33,7 @@ export function restingOf(d: Pick<Data['days'][string], 'hr' | 'restingHr'>): nu
 
 /** The heart rate from which a reading counts as effort on the day `key`. */
 export function effortLimit(data: Pick<Data, 'days' | 'profile' | 'effortRules'>, key: string): number {
-  const max = 220 - ageOn(data, key);
+  const max = hrMax(ageOn(data, key));
   const d = data.days[key];
   const rest = d ? restingOf(d) : 60;
   return Math.round(rest + ((data.effortRules ?? DEFAULT_RULES).reserve / 100) * (max - rest));
@@ -235,7 +235,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
   const withWorkouts = meta.workouts ?? true;
   const age = ageOn(data, today);
   const lines = [
-    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${220 - age} · effort from ${effortLimit(data, today)} bpm · band's heart rate setting ${data.band.timing.hr ?? '?'}`,
+    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${hrMax(age)} · effort from ${effortLimit(data, today)} bpm · band's heart rate setting ${data.band.timing.hr ?? '?'}`,
     'hr, hrv: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
   ];
   for (let i = days - 1; i >= 0; i--) {

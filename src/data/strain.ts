@@ -5,7 +5,7 @@
 // the rest of the day, plus a little for the steps. The load is squeezed into 0–100 so that every extra hour counts less:
 // an ordinary day of walking is about 15, an hour in zone 4 about 70.
 import { addDays, type Data, dayEnd, dayStart, slotAt } from './model.ts';
-import { recoveryOf, sleepGoalHours, sleepOf, stageMinutes } from './scores.ts';
+import { hrMax, recoveryOf, sleepGoalHours, sleepOf, stageMinutes } from './scores.ts';
 
 export type StrainLevel = 'light' | 'moderate' | 'high' | 'veryHigh';
 export type Strain = { score: number; level: StrainLevel; load: number; zoneMinutes: number[]; workouts: number };
@@ -36,7 +36,7 @@ export function strainOf(data: Pick<Data, 'days' | 'workouts' | 'profile'> & Par
   const to = dayEnd(key);
   const workouts = data.workouts.filter((w) => w.start < to && w.end > from);
   if (!d && !workouts.length) return null;
-  const max = 220 - ageOn(data, key);
+  const max = hrMax(ageOn(data, key));
   const zoneMinutes = [0, 0, 0, 0, 0];
   // workouts with readings, oldest first; time an earlier one already counted is not counted again
   const measured = workouts.filter((w) => w.hr.some((v) => v > 0)).sort((x, y) => x.start - y.start);

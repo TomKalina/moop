@@ -8,7 +8,7 @@ import { sleepNeed, strainOf } from './strain.ts';
 
 const KEY = '2026-12-12';
 const slots = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-/** A 35-year-old (max 185 bpm): `hr(i)` per 5-minute slot, `steps` in one half-hour. */
+/** A 35-year-old (max 184 bpm, 208 − 0.7 × 35): `hr(i)` per 5-minute slot, `steps` in one half-hour. */
 function day(data, key, hr, steps = 0) {
   data.days[key] = { date: key, hr: slots(288, hr), hrv: [], spo2: [], stress: [], temp: [], strength: [], steps: slots(48, (i) => (i === 20 ? steps : 0)), kcal: [], active: [] };
 }
@@ -24,7 +24,7 @@ test('a calm day of walking is light strain', () => {
 
 test('an hour in zone 4 makes a high strain', () => {
   const d = base();
-  // 12 slots (an hour) at 150 bpm = 81 % of 185: zone 4, weight 4
+  // 12 slots (an hour) at 150 bpm = 82 % of 184: zone 4, weight 4
   day(d, KEY, (i) => (i >= 216 && i < 228 ? 150 : 70), 6000);
   const s = strainOf(d, KEY);
   assert.deepEqual(s.zoneMinutes, [0, 0, 0, 60, 0]);

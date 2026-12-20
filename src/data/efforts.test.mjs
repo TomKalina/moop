@@ -11,7 +11,7 @@ const KEY = '2026-12-15'; // a Tuesday
 const LATE = dayStart(KEY) + 86_400_000 + 3_600_000;
 const slots = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const at = (key, h, m = 0) => dayStart(key) + (h * 60 + m) * 60_000;
-/** A 35-year-old (max 185 bpm, effort from 111): `hr(i)` per 5-minute slot, `steps(i)` per half-hour. */
+/** A 35-year-old (max 184 bpm, 208 − 0.7 × 35, effort from 111): `hr(i)` per 5-minute slot, `steps(i)` per half-hour. */
 function day(data, key, hr, steps = () => 0, kcal = () => 0) {
   data.days[key] = { date: key, hr: slots(288, hr), hrv: [], spo2: [], stress: [], temp: [], strength: [], steps: slots(48, steps), kcal: slots(48, kcal), active: [] };
 }
@@ -38,7 +38,7 @@ test('a stretch of raised heart rate without a workout is found, with its averag
 
 test('half hours judged together: a training of work and rest counts, a short burst or a calm day does not', () => {
   const d = base();
-  // resting 70 here (six lowest readings), maximum 185: the limit is 70 + 0.4 × 115 = 116
+  // resting 70 here (six lowest readings), maximum 184: the limit is 70 + 0.4 × 114 = 115.6, 116
   day(d, KEY, () => 70);
   assert.equal(effortLimit(d, KEY), 116);
   d.days[KEY].restingHr = 45;
@@ -142,7 +142,7 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   d.band.timing.hr = 5;
   const text = heartRateText(d, KEY, LATE, { version: '0.5.18', sport: (x) => `sport ${x}` }, 2);
   const lines = text.split('\n');
-  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 185 · effort from 116 bpm · band's heart rate setting 5/);
+  assert.match(lines[0], /^MOOP 0\.5\.18 · last 2 days · age 35 · max 184 · effort from 116 bpm · band's heart rate setting 5/);
   assert.ok(text.includes(`## ${addDays(KEY, -1)}\nno data`));
   assert.ok(text.includes('hr: _2,70,70,'));
   assert.ok(text.includes('steps: _36,900,_11'));

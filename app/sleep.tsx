@@ -92,6 +92,7 @@ export default function Sleep() {
             <Stat style={statSize} label={t('Heart rate in sleep')} value={val(duringSleep(data, night, 'hr'))} />
             <Stat style={statSize} label={t('HRV in sleep')} value={val(duringSleep(data, night, 'hrv'))} />
             <Stat style={statSize} label={t('Blood oxygen in sleep')} value={val(duringSleep(data, night, 'spo2'))} />
+            {data.days[day]?.breaths ? <Stat style={statSize} label={t('Breathing at rest')} value={`${data.days[day]?.breaths}/min`} /> : null}
             <Stat style={statSize} label={t('Fell asleep in')} value={`${score?.latency ?? 0} min`} />
             <Stat style={statSize} label={t('Woke up')} value={`${score?.wakes ?? 0}×`} />
             <Stat style={statSize} label={t('Band\'s own score')} value={val(night.bandScore ?? null)} />

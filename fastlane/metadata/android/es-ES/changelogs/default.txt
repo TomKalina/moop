@@ -1,7 +1,8 @@
-Novedades de esta versión:
-• Actualización de firmware: busca un firmware oficial más nuevo e instálalo desde MOOP (Pulsera → Actualización de firmware)
-• Números honestos: la HRV y la temperatura de la pulsera llevan un aviso y ya no influyen en la recuperación ni en las tendencias
-• La recuperación sale ahora del pulso en reposo y del sueño
-• Un aviso cuando la licencia de pasos y sueño de la pulsera no es válida
+Novedades:
+• Actualización de firmware desde MOOP (Pulsera → Actualización de firmware)
+• Números honestos: HRV y temperatura de la pulsera solo con aviso; recuperación del pulso en reposo y del sueño
+• Frecuencia cardíaca máxima según estudios (208 − 0,7 × edad) para zonas y carga
+• Respiración en reposo en pulseras que la miden
+• Aviso si la licencia de la pulsera no es válida
 • El final de la noche ya no se corta
 • Notificaciones sin servicios de Google

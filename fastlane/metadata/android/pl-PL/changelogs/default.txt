@@ -1,7 +1,8 @@
-Nowości w tej wersji:
-• Aktualizacja oprogramowania: znajdź nowsze oficjalne oprogramowanie i zainstaluj je prosto z MOOP (Opaska → Aktualizacja oprogramowania)
-• Uczciwe liczby: HRV i temperatura opaski mają ostrzeżenie i nie wpływają już na regenerację, trendy ani pytanie o chorobę
-• Regeneracja opiera się teraz na tętnie spoczynkowym i śnie
-• Ostrzeżenie, gdy licencja opaski na kroki i sen jest nieważna
+Nowości:
+• Aktualizacja oprogramowania prosto z MOOP (Opaska → Aktualizacja oprogramowania)
+• Uczciwe liczby: HRV i temperatura opaski tylko z ostrzeżeniem; regeneracja z tętna spoczynkowego i snu
+• Tętno maksymalne według badań (208 − 0,7 × wiek) dla stref i obciążenia
+• Oddech w spoczynku w opaskach, które go mierzą
+• Ostrzeżenie o nieważnej licencji opaski
 • Koniec nocy nie jest już ucinany
 • Powiadomienia bez usług Google

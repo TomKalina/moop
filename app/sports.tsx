@@ -98,7 +98,7 @@ export default function Sports() {
         <Seg label={t('At least')} value={rules.minutes} onChange={(minutes) => setEffortRules({ ...rules, minutes })}
           options={[20, 30, 45].map((n) => ({ value: n, label: `${n} min` }))} />
         <Text style={[S.text, { marginTop: 10 }]}>{t('For you today: from {bpm} bpm for at least {n} minutes.', { bpm: limit, n: rules.minutes })}</Text>
-        <Text style={[S.dim, { marginTop: 4, fontSize: 11 }]}>{t('The limit is your resting heart rate plus {p} % of the way to your maximum (220 − age).', { p: rules.reserve })}</Text>
+        <Text style={[S.dim, { marginTop: 4, fontSize: 11 }]}>{t('The limit is your resting heart rate plus {p} % of the way to your maximum (208 − 0.7 × age).', { p: rules.reserve })}</Text>
       </Card>
       <Text style={S.h2}>{t('Your favourites')}</Text>
       {shownFavourites.length ? (
