@@ -9,6 +9,10 @@ import { t } from '@/src/ui/i18n';
 import { Btn, Card, ConfirmDelete, dateTime, duration, km, num, Screen, sport, Stat } from '@/src/ui/kit';
 import { useTheme } from '@/src/ui/theme';
 
+/** Three tiles a row with a fixed basis: Stat's flex: 1 in a wrapping row made Android stretch the first row and lay the card
+ * after it over the second (as the sleep screen's tiles do). */
+const TILE = { flexBasis: '30%', flexGrow: 1 } as const;
+
 export default function Workout() {
   const { C, S } = useTheme();
   const p = useLocalSearchParams<{ start?: string }>();
@@ -22,14 +26,14 @@ export default function Workout() {
     <Screen title={sport(w.type)} back>
       <Text style={S.dim}>{dateTime(w.start)} · {duration(w.seconds)}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 }}>
-        <Stat label={t('Energy')} value={`${num(w.kcal)} kcal`} />
-        <Stat label={t('Steps')} value={num(w.steps)} />
-        <Stat label={t('Distance')} value={w.distanceM ? km(w.distanceM) : '–'} />
-        <Stat label={t('Average')} value={String(st?.avg ?? w.avgHr ?? '–')} />
-        <Stat label={t('Highest')} value={String(st?.max ?? '–')} />
-        <Stat label={t('Lowest')} value={String(st?.min ?? '–')} />
+        <Stat style={TILE} label={t('Energy')} value={`${num(w.kcal)} kcal`} />
+        <Stat style={TILE} label={t('Steps')} value={num(w.steps)} />
+        <Stat style={TILE} label={t('Distance')} value={w.distanceM ? km(w.distanceM) : '–'} />
+        <Stat style={TILE} label={t('Average')} value={st?.avg ?? w.avgHr ? `${st?.avg ?? w.avgHr} bpm` : '–'} />
+        <Stat style={TILE} label={t('Highest')} value={st?.max ? `${st.max} bpm` : '–'} />
+        <Stat style={TILE} label={t('Lowest')} value={st?.min ? `${st.min} bpm` : '–'} />
       </View>
-      {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} axis={false} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
+      {w.hr.length > 1 ? <Card><Text style={S.h2}>{t('Heart rate during the workout')}</Text><Line values={w.hr} color={C.hr} unit="bpm" label={t('Heart rate during the workout')} /></Card> : null}
       {zones.some(Boolean) ? <Card><Text style={S.h2}>{t('Heart rate zones')}</Text><Shares parts={zones.map((v, i) => ({ label: t(['Light', 'Fat burn', 'Aerobic', 'Anaerobic', 'Maximum'][i]), value: v, color: C.zones[i], text: `${v} min` }))} /></Card> : null}
       {w.detected ? <Text style={S.dim}>{t('The band recognised this activity by itself.')}</Text> : null}
       {w.manual ? <Text style={S.dim}>{t('Added by you; heart rate from the band\'s readings every 5 minutes.')}</Text> : null}
