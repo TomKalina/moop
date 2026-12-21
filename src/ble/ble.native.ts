@@ -134,6 +134,11 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
           if ((await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id)) await BleManager.removeBond(id).catch(() => {});
           await withTimeout(BleManager.createBond(id), 45_000, 'pairing');
         },
+        async unbond() {
+          if (!(await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id)) return false;
+          await BleManager.removeBond(id).catch(() => {});
+          return true;
+        },
       } : {}),
       disconnect() { void BleManager.disconnect(id).catch(() => {}).finally(close); },
     };

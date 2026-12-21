@@ -3,6 +3,7 @@
 import { Text, View } from 'react-native';
 
 import type { TimingKind } from '@/src/crp/extra';
+import { isMoopFirmware } from '@/src/data/firmware';
 import { applyMeasureProfile, dayTemp, measureProfileOf, setTempTiming, setTiming, useApp, type MeasureProfile } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Card, Seg, Toggle } from '@/src/ui/kit';
@@ -17,6 +18,7 @@ export function TimingBox({ kind, title = false }: { kind: TimingKind; title?: b
   const { S } = useTheme();
   const n = useApp((s) => s.data.band.timing[kind]);
   const spo2Mode = useApp((s) => s.data.band.spo2Mode);
+  const moop = useApp((s) => isMoopFirmware(s.data.band.firmware));
   const off = useApp((s) => s.conn) !== 'on';
   const head = title ? <Text style={[S.text, { marginTop: 12, marginBottom: 4 }]}>{t(TITLES[kind])}</Text> : null;
   if (n === undefined) return title ? null : <Text style={S.dim}>{kind === 'stress' ? t('This band measures stress only on request.') : t('The all-day setting shows after the band is read.')}</Text>;
@@ -29,7 +31,8 @@ export function TimingBox({ kind, title = false }: { kind: TimingKind; title?: b
       {head}
       <Seg label={t(TITLES[kind])} value={n * 5} options={options} onChange={(v) => { if (!off) void setTiming(kind, v / 5); }} />
       {!title ? <Text style={[S.dim, { marginTop: 6 }]}>{off ? `${t('Can be changed only with the band connected.')} ` : ''}{t('A shorter interval drains the battery faster.')}</Text> : null}
-      {kind === 'spo2' && spo2Mode === 1 ? <Text style={[S.dim, { marginTop: 4 }]}>{t('The band measures only in sleep')}</Text> : null}
+      {/* MOOP firmware answers the same "at rest" mode: it measures whenever the wearer is still, asleep or not */}
+      {kind === 'spo2' && spo2Mode === 1 ? <Text style={[S.dim, { marginTop: 4 }]}>{t(moop ? 'The band measures when you are still for 10 minutes: asleep or sitting.' : 'The band measures only in sleep')}</Text> : null}
     </>
   );
 }

@@ -247,6 +247,8 @@ function onEvents(events: BandEvent[]) {
 /** `quiet`: a failure is not shown (an automatic reconnect that may simply find the band out of range). */
 /** What the error banner says when the band did not let this phone pair. */
 const PAIR_REFUSED = 'The band did not let this phone pair. Connect again and press the band\'s button while it buzzes and flashes.';
+/** What it says when the phone's old pairing made the link answer nothing, and MOOP dropped it. */
+const PAIR_AGAIN = 'The band answered nothing: the phone\'s old pairing with it no longer fit, and MOOP dropped it. Connect again and press the band\'s button while it buzzes and flashes.';
 
 /**
  * MOOP firmware from 0.7.0 answers only the phone it keeps, paired with a press of the band's button; its 0x20/8 says whether
@@ -257,9 +259,15 @@ const PAIR_REFUSED = 'The band did not let this phone pair. Connect again and pr
  */
 async function ensurePaired(b: Band, name: string) {
   // what the band runs, asked first: right after an update the stored version is still the one before
-  const v = await b.ask(frame(3, 3), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
+  const v = await b.ask(frame(3, 3), { timeoutMs: 2_000, tries: 2 }).catch(() => null);
   const fw = v?.events.find((x) => x.type === 'firmware');
   if (!isMoopFirmware(fw?.type === 'firmware' ? fw.version : state.data.band.firmware) && !/^MOOP/i.test(name)) return;
+  // MOOP firmware answers 3/3 to anyone; a link where it answers nothing at all is one the phone tried to encrypt with keys the
+  // band no longer has (seen on the owner's band): the phone's pairing is dropped and the next connection pairs anew
+  if (!fw && b.transport?.unbond && (await b.transport.unbond())) {
+    note('no answer at all: the phone\'s old pairing was dropped');
+    throw new Error(PAIR_AGAIN);
+  }
   const asked = await b.ask(cmd.pairingState(), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
   const first = asked?.events.find((x) => x.type === 'pairing');
   // a new MOOP firmware answers any phone until one confirms it (else it goes back to the official one after 60 s): confirmed
@@ -271,14 +279,24 @@ async function ensurePaired(b: Band, name: string) {
   }
   note(first.needed ? 'the band asks to pair: waiting for its button' : 'pairing the band: waiting for its button');
   set({ pairing: 'waiting' });
+  const bond = b.transport.bond.bind(b.transport);
+  /** One pairing: true once the band says this link is encrypted. */
+  const attempt = async () => {
+    try {
+      await bond();
+      const after = await b.ask(cmd.pairingState(), { timeoutMs: 3_000, tries: 2 }).catch(() => null);
+      return !!after?.events.some((x) => x.type === 'pairing' && x.encrypted);
+    } catch (e) {
+      note(`pairing failed: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
+    }
+  };
   try {
-    await b.transport.bond();
-    const after = await b.ask(cmd.pairingState(), { timeoutMs: 3_000, tries: 2 }).catch(() => null);
-    if (!after?.events.some((x) => x.type === 'pairing' && !x.needed)) throw new Error('the band still refuses this link');
-    note('paired');
-  } catch (e) {
-    note(`pairing failed: ${e instanceof Error ? e.message : String(e)}`);
-    if (first.needed) throw new Error(PAIR_REFUSED);
+    // a press that came late (after the band's 25 s) still opens 30 s in which the band lets a phone in at once: one more try
+    let ok = await attempt();
+    if (!ok && b.connected) { note('pairing: one more try'); ok = await attempt(); }
+    note(ok ? 'paired' : 'not paired');
+    if (!ok && first.needed) throw new Error(PAIR_REFUSED);
   } finally {
     set({ pairing: null });
   }
@@ -313,7 +331,7 @@ async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, 
     b.disconnect();
     const message = e instanceof Error ? e.message : String(e);
     // closing the browser's chooser is not an error
-    if (quiet && message !== PAIR_REFUSED) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
+    if (quiet && message !== PAIR_REFUSED && message !== PAIR_AGAIN) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
     else set({ conn: 'off', error: /cancel|chooser/i.test(message) ? null : message });
   }
 }

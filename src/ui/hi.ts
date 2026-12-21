@@ -902,6 +902,8 @@ export const hi: Record<string, string> = {
   "The other bank": "दूसरा बैंक",
   "The band runs the newest MOOP firmware.": "आपके बैंड में सबसे नया MOOP फ़र्मवेयर है।",
   "Look for MOOP firmware": "MOOP फ़र्मवेयर खोजें",
+  "The band answered nothing: the phone's old pairing with it no longer fit, and MOOP dropped it. Connect again and press the band's button while it buzzes and flashes.": "बैंड ने कुछ भी जवाब नहीं दिया: फ़ोन की पुरानी पेयरिंग अब मेल नहीं खाती थी और MOOP ने उसे हटा दिया। फिर से कनेक्ट करें और जब बैंड कंपन करे और चमके तब उसका बटन दबाएँ।",
+  "The band measures when you are still for 10 minutes: asleep or sitting.": "जब आप 10 मिनट स्थिर रहते हैं तब बैंड मापता है: सोते हुए या बैठे हुए।",
   "MOOP first starts {v} for a moment and installs from there: the official firmware stays on the band, the way back always there.": "MOOP पहले कुछ पल के लिए {v} चालू करता है और वहीं से इंस्टॉल करता है: आधिकारिक फ़र्मवेयर बैंड पर रहता है, वापसी का रास्ता हमेशा खुला।",
   "The band goes back to the official firmware for a moment, so that it stays on the band; the update follows\u2026": "बैंड कुछ पल के लिए आधिकारिक फ़र्मवेयर पर लौटता है ताकि वह बैंड पर रहे; अपडेट आगे होगा…",
   "Test all functions": "सभी फ़ंक्शन जाँचें",

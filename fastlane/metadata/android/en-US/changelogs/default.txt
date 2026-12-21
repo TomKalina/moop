@@ -1,7 +1,6 @@
 New:
 • Band → Test all functions: tries the band with one tap, the result can be shared
+• More reliable pairing with MOOP firmware: a second try, and recovery from an old pairing
 • MOOP firmware updates by way of the original: the official firmware always stays on the band
 • Band firmware: the original, or the experimental MOOP firmware (with a warning of its risks), or one from a file
 • With MOOP firmware the band pairs only after a press of its button
-• An honest description of MOOP firmware's temperature
-• Buttons and links easier to see

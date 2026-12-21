@@ -35,6 +35,9 @@ export interface Transport {
   /** Pairs the phone with the band (MOOP firmware from 0.7.0 answers only the phone it keeps); missing where the platform pairs
    * by itself. Resolves once paired. */
   bond?(): Promise<void>;
+  /** Drops the phone's pairing with the band (Android), as one that no longer matches the band's makes a link that answers
+   * nothing; true when there was one. */
+  unbond?(): Promise<boolean>;
   disconnect(): void;
 }
 

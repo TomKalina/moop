@@ -902,6 +902,8 @@ export const cs: Record<string, string> = {
   "The other bank": "Druhá banka",
   "The band runs the newest MOOP firmware.": "Náramek má nejnovější firmware MOOP.",
   "Look for MOOP firmware": "Najít firmware MOOP",
+  "The band answered nothing: the phone's old pairing with it no longer fit, and MOOP dropped it. Connect again and press the band's button while it buzzes and flashes.": "Náramek vůbec neodpovídal: staré spárování v telefonu už nesedělo a MOOP ho zahodil. Připoj náramek znovu a stiskni jeho tlačítko, až bude vibrovat a blikat.",
+  "The band measures when you are still for 10 minutes: asleep or sitting.": "Náramek měří, když jsi 10 minut v klidu: ve spánku nebo vsedě.",
   "MOOP first starts {v} for a moment and installs from there: the official firmware stays on the band, the way back always there.": "MOOP nejdřív na chvíli spustí {v} a nainstaluje z něj: oficiální firmware na náramku zůstane a cesta zpět bude vždy volná.",
   "The band goes back to the official firmware for a moment, so that it stays on the band; the update follows\u2026": "Náramek se na chvíli vrací k oficiálnímu firmwaru, aby na něm zůstal; aktualizace následuje…",
   "Test all functions": "Otestovat všechny funkce",

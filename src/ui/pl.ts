@@ -902,6 +902,8 @@ export const pl: Record<string, string> = {
   "The other bank": "Drugi bank",
   "The band runs the newest MOOP firmware.": "Twoja opaska ma najnowsze oprogramowanie MOOP.",
   "Look for MOOP firmware": "Szukaj oprogramowania MOOP",
+  "The band answered nothing: the phone's old pairing with it no longer fit, and MOOP dropped it. Connect again and press the band's button while it buzzes and flashes.": "Opaska nic nie odpowiadała: stare parowanie w telefonie już nie pasowało i MOOP je usunął. Połącz ją ponownie i naciśnij jej przycisk, gdy wibruje i miga.",
+  "The band measures when you are still for 10 minutes: asleep or sitting.": "Opaska mierzy, gdy przez 10 minut jesteś w spoczynku: we śnie lub na siedząco.",
   "MOOP first starts {v} for a moment and installs from there: the official firmware stays on the band, the way back always there.": "MOOP najpierw na chwilę uruchomi {v} i zainstaluje z niego: oficjalne oprogramowanie zostanie na opasce, droga powrotu zawsze otwarta.",
   "The band goes back to the official firmware for a moment, so that it stays on the band; the update follows\u2026": "Opaska na chwilę wraca do oficjalnego oprogramowania, by na niej zostało; aktualizacja zaraz…",
   "Test all functions": "Przetestuj wszystkie funkcje",
