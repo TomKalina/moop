@@ -1,7 +1,6 @@
 Novedades:
-• Actualización de firmware desde MOOP (Pulsera → Actualización de firmware) o desde un archivo
+• Firmware de la pulsera: el oficial o desde un archivo, en MOOP (Pulsera → Actualización de firmware), con aviso antes de sustituir el oficial
 • Números honestos: HRV y temperatura de la pulsera solo con aviso; recuperación del pulso en reposo y del sueño
 • Frecuencia cardíaca máxima según estudios (208 − 0,7 × edad)
 • Respiración en reposo en pulseras que la miden
-• Aviso si la licencia de la pulsera no es válida
-• Pantalla de entrenamiento arreglada; el final de la noche ya no se corta
+• Pantalla de entrenamiento arreglada

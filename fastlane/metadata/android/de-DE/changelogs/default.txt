@@ -1,8 +1,7 @@
 Neu:
-• Firmware-Update direkt in MOOP (Armband → Firmware-Update)
+• Armband-Firmware: offiziell oder aus einer Datei, direkt in MOOP (Armband → Firmware-Update), mit Warnung, bevor die offizielle ersetzt wird
 • Ehrliche Zahlen: HRV und Temperatur des Armbands nur mit Warnung; Erholung aus Ruhepuls und Schlaf
-• Maximalpuls nach Studien (208 − 0,7 × Alter) für Zonen und Belastung
+• Maximalpuls nach Studien (208 − 0,7 × Alter)
 • Atemfrequenz in Ruhe bei Armbändern, die sie messen
-• Firmware aus einer Datei installieren (Armband → Firmware); Trainingsseite repariert
+• Trainingsseite repariert
 • Hinweis bei ungültiger Lizenz des Armbands
-• Das Ende der Nacht wird nicht mehr abgeschnitten
