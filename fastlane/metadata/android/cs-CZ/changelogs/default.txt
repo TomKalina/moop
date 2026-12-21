@@ -1,8 +1,8 @@
 Novinky:
-• Firmware náramku: oficiální nebo ze souboru, přímo z MOOPu (Náramek → Aktualizace firmwaru), s varováním, než přepíše oficiální firmware
+• Firmware náramku: vyber si originál, nebo experimentální firmware MOOP (s upozorněním na rizika), případně ze souboru
+• S firmwarem MOOP se náramek spáruje jen po stisku svého tlačítka
+• Poctivý popis teploty z firmwaru MOOP
+• Viditelnější tlačítka a odkazy
 • Poctivá čísla: HRV a teplota z náramku jen s varováním, zotavení z klidového tepu a spánku
-• Maximální tep podle studií (208 − 0,7 × věk) pro zóny a zátěž
+• Maximální tep podle studií (208 − 0,7 × věk)
 • Dech v klidu u náramků, které ho měří
-• Opravená obrazovka cvičení
-• Upozornění na neplatnou licenci náramku
-• Konec noci se už neuřízne

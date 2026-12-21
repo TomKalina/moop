@@ -13,7 +13,7 @@ import { CRP, queryTimingState, setHonestHrv, setUserInfo, timing } from '../crp
 import { otaFrames, runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
 import { downloadUpdate, findOfficial, findUpdate, type Offer, zipImages } from '../crp/vendorUpdate.ts';
-import { feedGet, findMoop, holdsVersion } from '../crp/moopFeed.ts';
+import { findMoop, holdsVersion } from '../crp/moopFeed.ts';
 import { isMoopFirmware } from '../data/firmware.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
@@ -28,7 +28,6 @@ import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
 import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
-import { getSecret, setSecret } from './secret';
 import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
 import { setMigraineLevel } from '../data/migraine.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
@@ -56,12 +55,15 @@ export type State = {
   probe: { running: boolean; results: ProbeResult[] };
   /** A firmware update: looked for, offered, under way or ended. */
   fwUpdate: FirmwareUpdate | null;
+  /** The band waits for its button to let this phone pair (MOOP firmware 0.7.0): the screens say so. */
+  pairing: 'waiting' | null;
 };
 
 export type FirmwareUpdate = {
   phase: 'looking' | 'latest' | 'ready' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
-  /** From the vendor's server, from the owner's MOOP firmware server (`moop`), or (`fromFile`) a firmware zip the owner picked. */
-  offer?: Offer & { fromFile?: boolean; moop?: boolean };
+  /** From the vendor's server, from the MOOP firmware server (`moop`, with its `notes` by language), or (`fromFile`) a firmware
+   * zip the owner picked. */
+  offer?: Offer & { fromFile?: boolean; moop?: boolean; notes?: Record<string, string> };
   /** Which server a look went to: the vendor's or the owner's MOOP firmware server. */
   from?: 'vendor' | 'moop';
   sent?: number;
@@ -72,7 +74,7 @@ export type FirmwareUpdate = {
 
 let state: State = {
   ready: false, data: emptyData(), conn: 'off', demo: false, sync: null, error: null, log: [], measure: null, finding: false, liveHr: null,
-  training: null, shutter: 0, notice: null, probe: { running: false, results: [] }, fwUpdate: null,
+  training: null, shutter: 0, notice: null, probe: { running: false, results: [] }, fwUpdate: null, pairing: null,
 };
 const listeners = new Set<() => void>();
 /** What the screens see: `state`, except that during a sync new data reaches them only now and then (see `set`). */
@@ -240,6 +242,39 @@ function onEvents(events: BandEvent[]) {
 }
 
 /** `quiet`: a failure is not shown (an automatic reconnect that may simply find the band out of range). */
+/** What the error banner says when the band did not let this phone pair. */
+const PAIR_REFUSED = 'The band did not let this phone pair. Connect again and press the band\'s button while it buzzes and flashes.';
+
+/**
+ * MOOP firmware from 0.7.0 answers only the phone it keeps, paired with a press of the band's button; its 0x20/8 says whether
+ * this link must pair first and whether it is encrypted. A link that is not encrypted pairs then, while the screens ask for the
+ * press: a band that keeps no phone yet gets this one, so it is safe from then on. When the band needs it and it fails, the
+ * connection ends; when the band would answer anyway (it keeps no phone), MOOP goes on. Vendor firmware is not asked (it would
+ * not answer), nor MOOP firmware before 0.7.0 beyond one short question.
+ */
+async function ensurePaired(b: Band, name: string) {
+  if (!isMoopFirmware(state.data.band.firmware) && !/^MOOP/i.test(name)) return;
+  const asked = await b.ask(cmd.pairingState(), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
+  const first = asked?.events.find((x) => x.type === 'pairing');
+  if (!first || first.type !== 'pairing' || first.encrypted || !b.transport?.bond) {
+    if (first?.type === 'pairing' && first.needed && !b.transport?.bond) throw new Error(PAIR_REFUSED);
+    return;
+  }
+  note(first.needed ? 'the band asks to pair: waiting for its button' : 'pairing the band: waiting for its button');
+  set({ pairing: 'waiting' });
+  try {
+    await b.transport.bond();
+    const after = await b.ask(cmd.pairingState(), { timeoutMs: 3_000, tries: 2 }).catch(() => null);
+    if (!after?.events.some((x) => x.type === 'pairing' && !x.needed)) throw new Error('the band still refuses this link');
+    note('paired');
+  } catch (e) {
+    note(`pairing failed: ${e instanceof Error ? e.message : String(e)}`);
+    if (first.needed) throw new Error(PAIR_REFUSED);
+  } finally {
+    set({ pairing: null });
+  }
+}
+
 async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, quiet = false) {
   set({ conn: 'connecting', ...(quiet ? {} : { error: null }) });
   const b = new Band();
@@ -258,6 +293,7 @@ async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, 
   };
   try {
     const info = await make(b);
+    await ensurePaired(b, info.name);
     band = b;
     retry = 0;
     update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
@@ -268,7 +304,7 @@ async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, 
     b.disconnect();
     const message = e instanceof Error ? e.message : String(e);
     // closing the browser's chooser is not an error
-    if (quiet) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
+    if (quiet && message !== PAIR_REFUSED) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
     else set({ conn: 'off', error: /cancel|chooser/i.test(message) ? null : message });
   }
 }
@@ -495,20 +531,14 @@ export async function lookForUpdate() {
   }
 }
 
-/** The key of the owner's MOOP firmware server, in the keystore (state/secret); a link moop://firmware?key=… sets it. */
-const FEED_KEY = 'moop-fw-key';
-export const feedKey = async () => (await getSecret(FEED_KEY).catch(() => null)) ?? '';
-export const setFeedKey = (key: string) => setSecret(FEED_KEY, key.trim());
-
-/** Asks the owner's MOOP firmware server for its newest firmware for this band (only on a tap, only with the key). */
+/** Asks the MOOP firmware server for its newest firmware for this band (only on a tap). */
 export async function lookForMoop() {
   set({ fwUpdate: { phase: 'looking', from: 'moop' } });
   try {
-    const key = await feedKey();
-    if (!key) throw new Error('No key for the MOOP firmware server.');
-    const found = await findMoop(state.data.band.firmware ?? '', feedGet(key));
+    const found = await findMoop(state.data.band.firmware ?? '');
     if (!found) throw new Error('The MOOP firmware server has none for this band.');
-    set({ fwUpdate: found.installed ? { phase: 'latest', from: 'moop' } : { phase: 'ready', offer: { ...found.offer, moop: true }, from: 'moop' } });
+    const offer = { ...found.offer, moop: true, notes: found.notes };
+    set({ fwUpdate: found.installed ? { phase: 'latest', from: 'moop' } : { phase: 'ready', offer, from: 'moop' } });
   } catch (e) {
     set({ fwUpdate: { phase: 'failed', error: message(e), from: 'moop' } });
   }
@@ -527,7 +557,7 @@ export async function installUpdate() {
   try {
     await activateKeepAwakeAsync('firmware').catch(() => {});
     set({ fwUpdate: { phase: 'downloading', offer } });
-    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer, offer.moop ? feedGet(await feedKey()) : undefined);
+    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer);
     if (offer.moop && !holdsVersion(files, offer.version)) throw new Error('The downloaded zip is not the firmware the server named.');
     note(`firmware update to ${offer.version}`);
     set({ fwUpdate: { phase: 'sending', offer, sent: 0, total: 1 } });

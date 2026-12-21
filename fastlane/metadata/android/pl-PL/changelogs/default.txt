@@ -1,6 +1,7 @@
 Nowości:
-• Oprogramowanie opaski: oficjalne lub z pliku, wprost w MOOP (Opaska → Aktualizacja oprogramowania), z ostrzeżeniem przed zastąpieniem oficjalnego
-• Uczciwe liczby: HRV i temperatura opaski tylko z ostrzeżeniem; regeneracja z tętna spoczynkowego i snu
+• Oprogramowanie opaski: oryginalne lub eksperymentalne MOOP (z ostrzeżeniem o ryzyku), także z pliku
+• Z oprogramowaniem MOOP opaska paruje się tylko po naciśnięciu jej przycisku
+• Uczciwy opis temperatury z oprogramowania MOOP
+• Lepiej widoczne przyciski i linki
+• Uczciwe liczby: HRV i temperatura opaski tylko z ostrzeżeniem
 • Tętno maksymalne według badań (208 − 0,7 × wiek)
-• Oddech w spoczynku w opaskach, które go mierzą
-• Naprawiony ekran treningu

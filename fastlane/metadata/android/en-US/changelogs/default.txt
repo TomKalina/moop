@@ -1,8 +1,8 @@
 New:
-• Band firmware: the official one or from a file, right in MOOP (Band → Firmware update), with a warning before it replaces the official firmware
-• Honest numbers: the band's HRV and temperature only with a warning; recovery from resting heart rate and sleep
+• Band firmware: the original, or the experimental MOOP firmware (with a warning of its risks), or one from a file
+• With MOOP firmware the band pairs only after a press of its button
+• An honest description of MOOP firmware's temperature
+• Buttons and links easier to see
+• Honest numbers: the band's HRV and temperature only with a warning
 • Maximum heart rate from studies (208 − 0.7 × age)
 • Breathing rate at rest from bands that measure it
-• The workout screen fixed
-• A warning when the band's licence is not valid
-• The end of the night is no longer cut off

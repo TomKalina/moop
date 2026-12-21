@@ -1,7 +1,7 @@
 Neu:
-• Armband-Firmware: offiziell oder aus einer Datei, direkt in MOOP (Armband → Firmware-Update), mit Warnung, bevor die offizielle ersetzt wird
-• Ehrliche Zahlen: HRV und Temperatur des Armbands nur mit Warnung; Erholung aus Ruhepuls und Schlaf
+• Armband-Firmware: das Original oder die experimentelle MOOP-Firmware (mit Hinweis auf die Risiken), auch aus einer Datei
+• Mit MOOP-Firmware koppelt das Armband nur nach einem Druck auf seine Taste
+• Ehrliche Beschreibung der Temperatur der MOOP-Firmware
+• Besser sichtbare Tasten und Links
+• Ehrliche Zahlen: HRV und Temperatur des Armbands nur mit Warnung
 • Maximalpuls nach Studien (208 − 0,7 × Alter)
-• Atemfrequenz in Ruhe bei Armbändern, die sie messen
-• Trainingsseite repariert
-• Hinweis bei ungültiger Lizenz des Armbands

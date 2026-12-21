@@ -6,6 +6,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { measure, stopMeasure, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import type { SpotKind, TimingKind } from '@/src/crp/extra';
+import { isMoopFirmware } from '@/src/data/firmware';
 import { addDays, type Day } from '@/src/data/model';
 import { series } from '@/src/data/trends';
 import { Icon } from '@/src/ui/icons';
@@ -88,6 +89,10 @@ const TREND_OF: Partial<Record<Kind, string>> = { hr: 'Resting heart rate trend'
 const WARNING: Partial<Record<Kind, string>> = {
   temp: 'This is not skin or body temperature and it cannot show a fever. The band reports only values between 35.6 and 38.8 °C, and they jump by several tenths of a degree from one reading to the next.',
   hrv: 'The band computes HRV from a short stretch of heartbeats on its own scale: it reports only 25–60 ms and fills gaps with values below 30, which MOOP leaves out. It is not comparable with other devices, so MOOP does not use it for recovery.',
+};
+/** On MOOP firmware the same names hold what it really measured: HRV is RMSSD, the temperature its chip's at the wrist. */
+const WARNING_MOOP: Partial<Record<Kind, string>> = {
+  temp: 'MOOP firmware reports the temperature of the band\'s chip at your wrist, every 5 minutes while you wear it. It is not skin or body temperature and cannot show a fever; what it can show is a change against your own usual value, mostly at night.',
 };
 
 function HeartSummary({ values, readings, resting, baseline, estimated }: {
@@ -173,6 +178,7 @@ export default function Metric() {
   const round = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimals });
   const meta = META[kind];
   const data = useData();
+  const warning = (isMoopFirmware(data.band.firmware) ? WARNING_MOOP : WARNING)[kind];
   const demo = useApp((s) => s.demo);
   const today = useToday();
   const [day, setDay] = useState(p.d ?? today);
@@ -193,7 +199,7 @@ export default function Metric() {
   return (
     <Screen title={t(meta.title)} back onSwipe={(to) => setDay((d) => stepDay(d, to))}>
       <DayNav day={day} onChange={setDay} />
-      {WARNING[kind] ? <Card style={{ borderColor: C.warn }}><Text style={[S.text, { color: C.warn }]}>{t(WARNING[kind]!)}</Text></Card> : null}
+      {warning ? <Card style={{ borderColor: C.warn }}><Text style={[S.text, { color: C.warn }]}>{t(warning)}</Text></Card> : null}
       {kind === 'hr' && st ? (
         <HeartSummary values={values} readings={st} resting={sum.restingHr} estimated={!!sum.restingHr && !d?.restingHr}
           baseline={stats(series(data, 'resting', addDays(day, -1), 30).map((sample) => sample.value ?? 0))} />

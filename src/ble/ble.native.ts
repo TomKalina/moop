@@ -127,6 +127,14 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
           await withTimeout(BleManager.writeWithoutResponse(id, UUID.service, UUID.ota, Array.from(bytes), bytes.length), 5_000, 'write');
         },
       } : {}),
+      // MOOP firmware 0.7.0 lets a phone pair only after a press of its button; a bond this phone kept from before, which the
+      // band no longer has (its button held 10 s), is dropped first, or Android would try the old keys again
+      ...(Platform.OS === 'android' ? {
+        async bond() {
+          if ((await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id)) await BleManager.removeBond(id).catch(() => {});
+          await withTimeout(BleManager.createBond(id), 45_000, 'pairing');
+        },
+      } : {}),
       disconnect() { void BleManager.disconnect(id).catch(() => {}).finally(close); },
     };
   } catch (e) {

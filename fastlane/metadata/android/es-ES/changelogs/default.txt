@@ -1,6 +1,7 @@
 Novedades:
-• Firmware de la pulsera: el oficial o desde un archivo, en MOOP (Pulsera → Actualización de firmware), con aviso antes de sustituir el oficial
-• Números honestos: HRV y temperatura de la pulsera solo con aviso; recuperación del pulso en reposo y del sueño
+• Firmware de la pulsera: el original o el firmware experimental MOOP (con aviso de sus riesgos), o desde un archivo
+• Con el firmware MOOP la pulsera solo se empareja tras pulsar su botón
+• Descripción honesta de la temperatura del firmware MOOP
+• Botones y enlaces más visibles
+• Números honestos: HRV y temperatura de la pulsera solo con aviso
 • Frecuencia cardíaca máxima según estudios (208 − 0,7 × edad)
-• Respiración en reposo en pulseras que la miden
-• Pantalla de entrenamiento arreglada

@@ -15,3 +15,9 @@ test('breathing at rest (7/16): asked per day, read only when the band gives a p
   assert.deepEqual(decodeExtra(frame(7, 16, [1, 0, ...f32(60), ...f32(1)])), []);
   assert.equal(decodeExtra(frame(7, 16, [0, ...f32(15), ...f32(1)])), null);
 });
+
+test('MOOP firmware\'s pairing state (0x20/8): asked with no payload, read as three flags', () => {
+  assert.equal(toHex(cmd.pairingState()), toHex(frame(0x20, 8)));
+  assert.deepEqual(decodeExtra(frame(0x20, 8, [1, 0, 1])), [{ type: 'pairing', needed: true, encrypted: false, waiting: true }]);
+  assert.deepEqual(decodeExtra(frame(0x20, 8, [0, 1, 0])), [{ type: 'pairing', needed: false, encrypted: true, waiting: false }]);
+});

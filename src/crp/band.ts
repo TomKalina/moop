@@ -32,6 +32,9 @@ export interface Transport {
   writeData?(bytes: Uint8Array): Promise<void>;
   /** The negotiated ATT MTU, when known. */
   readonly mtu?: number;
+  /** Pairs the phone with the band (MOOP firmware from 0.7.0 answers only the phone it keeps); missing where the platform pairs
+   * by itself. Resolves once paired. */
+  bond?(): Promise<void>;
   disconnect(): void;
 }
 

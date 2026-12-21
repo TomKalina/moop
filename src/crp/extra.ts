@@ -80,6 +80,8 @@ export type ExtraEvent =
   | { type: 'detectedHr'; id: number; offset: number; bpm: number[] }
   | { type: 'gomore'; supported: boolean; kind: number }
   | { type: 'gomoreKey'; saved: boolean }
+  /** MOOP firmware's 0x20/8: this link must pair first (the band keeps another phone), it is encrypted, a request waits for the band's button. */
+  | { type: 'pairing'; needed: boolean; encrypted: boolean; waiting: boolean }
   | { type: 'sleepState'; asleep: boolean }
   | { type: 'sleepEnd'; ok: boolean }
   | { type: 'chronotype'; state: number; chronotype: number; confident: boolean; bedtime: number }
@@ -124,6 +126,8 @@ export const X = {
   DAY_TOTALS: [2, 13], KCAL: [2, 55], ACTIVE: [2, 56],
   MEASURING: [2, 24],
   SLEEP_STATE: [2, 48], RESTING_SUPPORT: [2, 51], RESTING: [2, 52],
+  /** MOOP firmware's own: the pairing state (0.7.0). */
+  PAIRING: [0x20, 8],
   RESET: [3, 0], SHUTDOWN: [3, 1], HASH: [3, 4], BATTERY: [3, 6], GOAL_REACHED: [3, 9], SEDENTARY: [3, 10], RESTART: [3, 14],
   GOMORE: [7, 0], GOMORE_KEY: [7, 1], CHRONOTYPE: [7, 7], DETECTED_LIST: [7, 8], DETECTED: [7, 9], SLEEP_STATE_G: [7, 10],
   SLEEP_END: [7, 11], STRENGTH: [7, 14], BREATHS: [7, 16], DETECTED_HR: [7, 20], DETECTED_ZONES: [7, 21],
@@ -170,6 +174,7 @@ export const cmd = {
   // sleep (GoMore)
   gomore: () => f(X.GOMORE),
   gomoreKey: () => f(X.GOMORE_KEY),
+  pairingState: () => f(X.PAIRING),
   sleepState: () => f(X.SLEEP_STATE_G),
   sleepStateOld: () => f(X.SLEEP_STATE),
   sleepEnd: () => f(X.SLEEP_END),
@@ -273,6 +278,7 @@ export function decodeExtra(fr: Uint8Array, now: Date = new Date()): ExtraEvent[
   const one = (e: ExtraEvent): ExtraEvent[] => [e];
 
   if (g === 4) { const e = decodeOta(fr); return e ? [e] : []; }
+  if (is(g, c, X.PAIRING) && p.length >= 3) return one({ type: 'pairing', needed: p[0] > 0, encrypted: p[1] > 0, waiting: p[2] > 0 });
   if (g === 1) {
     if (c === 12 && p.length) return one({ type: 'trainingState', state: p[0], trainingType: null });
     if (c === 32 && p.length >= 2) { const v = le16(p, 0) / 10; return v >= 28 && v <= 50 ? one({ type: 'spot2', kind: 'temp', value: v }) : []; }

@@ -47,6 +47,7 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
     .onEnd((e) => { if (Math.abs(e.translationX) > 80 && Math.abs(e.velocityX) > 200) { tick(); onSwipe?.(e.translationX > 0 ? -1 : 1); } });
   const error = useApp((s) => s.error);
   const notice = useApp((s) => s.notice);
+  const pairing = useApp((s) => s.pairing);
   const syncing = useApp((s) => s.sync);
   const demo = useApp((s) => s.demo);
   const insets = useSafeAreaInsets();
@@ -70,6 +71,7 @@ export function Screen({ title, head, back, right, children, onRefresh, onSwipe,
         {/* errors and notices right under the title, where the eye is; the progress of a read is the line at the top */}
         {error ? <View style={[S.banner, S.row, { borderColor: C.danger, backgroundColor: C.dangerBg }]} accessibilityRole="alert"><Text style={[S.text, { flex: 1 }]}>{t(error)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
         {notice ? <View style={[S.banner, S.row, { borderColor: C.warn, backgroundColor: C.warnBg }]}><Text style={[S.text, { flex: 1 }]}>{t(notice)}</Text><Btn small label={t('Close')} onPress={dismiss} /></View> : null}
+        {pairing ? <View style={[S.banner, { borderColor: C.teal }]} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={[S.text, { fontWeight: '600' }]}>{t('Press the band\'s button')}</Text><Text style={[S.text, { marginTop: 4 }]}>{t('The band buzzes and its light runs through its colours: one press lets this phone pair. If the phone asks whether to pair, allow it.')}</Text></View> : null}
         {children}
         {demo ? <Text style={[S.dim, { textAlign: 'center', marginTop: 8 }]}>{t('Demo with made-up data. Nothing is saved.')}</Text> : null}
       </Animated.ScrollView>
