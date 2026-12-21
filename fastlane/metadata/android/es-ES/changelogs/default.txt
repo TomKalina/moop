@@ -1,7 +1,7 @@
 Novedades:
 • Pulsera → Probar todas las funciones: prueba la pulsera con un toque y el resultado se puede compartir
+• Actualizaciones de MOOP a través del original: el firmware oficial siempre se queda en la pulsera
 • Firmware de la pulsera: el original o el firmware experimental MOOP (con aviso de sus riesgos), o desde un archivo
 • Con el firmware MOOP la pulsera solo se empareja tras pulsar su botón
 • Descripción honesta de la temperatura del firmware MOOP
 • Botones y enlaces más visibles
-• Números honestos: HRV y temperatura de la pulsera solo con aviso

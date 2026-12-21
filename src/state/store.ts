@@ -28,7 +28,7 @@ import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
-import { busy, busyIfIdle, done, stallLines, watchStalls } from './stall.ts';
+import { busy, busyIfIdle, done, stallLines, startSettled, watchStalls } from './stall.ts';
 import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
 import { setMigraineLevel } from '../data/migraine.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
@@ -63,7 +63,7 @@ export type State = {
 };
 
 export type FirmwareUpdate = {
-  phase: 'looking' | 'latest' | 'ready' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
+  phase: 'looking' | 'latest' | 'ready' | 'switching' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
   /** From the vendor's server, from the MOOP firmware server (`moop`, with its `notes` by language), or (`fromFile`) a firmware
    * zip the owner picked. */
   offer?: Offer & { fromFile?: boolean; moop?: boolean; notes?: Record<string, string> };
@@ -176,7 +176,7 @@ export async function init() {
   saved = data;
   busy('first draw of the screens');
   set({ data, ready: true, demo });
-  void afterInteractions().then(() => done('first draw of the screens'));
+  void afterInteractions().then(() => { done('first draw of the screens'); startSettled(note); });
   // the home screen widget shows the stored numbers at once, not only after the next read of the band
   // the widget keeps its last picture; it is brought up to date once the app has settled, not while the first screen draws
   if (!demo) setTimeout(() => void afterInteractions().then(() => { busy('widget'); return updateWidget(state.data); }).finally(() => done('widget')).catch(() => {}), 8_000);
@@ -256,9 +256,15 @@ const PAIR_REFUSED = 'The band did not let this phone pair. Connect again and pr
  * not answer), nor MOOP firmware before 0.7.0 beyond one short question.
  */
 async function ensurePaired(b: Band, name: string) {
-  if (!isMoopFirmware(state.data.band.firmware) && !/^MOOP/i.test(name)) return;
+  // what the band runs, asked first: right after an update the stored version is still the one before
+  const v = await b.ask(frame(3, 3), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
+  const fw = v?.events.find((x) => x.type === 'firmware');
+  if (!isMoopFirmware(fw?.type === 'firmware' ? fw.version : state.data.band.firmware) && !/^MOOP/i.test(name)) return;
   const asked = await b.ask(cmd.pairingState(), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
   const first = asked?.events.find((x) => x.type === 'pairing');
+  // a new MOOP firmware answers any phone until one confirms it (else it goes back to the official one after 60 s): confirmed
+  // first, so a slow press of the button cannot run its time out
+  if (first?.type === 'pairing' && !first.needed) await b.ask(otaFrames.confirm(), { timeoutMs: 3_000, tries: 1 }).catch(() => null);
   if (!first || first.type !== 'pairing' || first.encrypted || !b.transport?.bond) {
     if (first?.type === 'pairing' && first.needed && !b.transport?.bond) throw new Error(PAIR_REFUSED);
     return;
@@ -669,6 +675,19 @@ export async function lookForMoop() {
 export async function installUpdate() {
   const offer = state.fwUpdate?.offer;
   if (!offer || !band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+  // MOOP firmware over MOOP firmware: an update goes into the bank the band does not run, and that is where the official
+  // firmware waits. So the band first goes back to the official one for a moment and the update is installed from there, into
+  // the bank MOOP firmware had: the official firmware stays on the band, the way back always there.
+  if (isMoopFirmware(state.data.band.firmware) && (offer.moop || isMoopFirmware(offer.version))) {
+    const other = await otherBank();
+    if (other?.valid && other.version.startsWith('MOY-')) {
+      set({ fwUpdate: { phase: 'switching', offer } });
+      if (!(await restartInto(other.version))) return set({ fwUpdate: { phase: 'failed', offer, error: 'The band did not go back to the official firmware first; nothing was changed.' } });
+      // the read that follows a reconnect first: the update needs the band to itself
+      for (const until = Date.now() + 120_000; state.sync && Date.now() < until;) await wait(1_000);
+      if (!band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+    }
+  }
   await band.readDirect().catch(() => {});
   const battery = state.data.band.battery;
   if (battery === undefined || battery < UPDATE_BATTERY) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
@@ -731,22 +750,29 @@ export async function otherBank(): Promise<{ valid: boolean; version: string } |
   return e && e.type === 'otaOther' ? { valid: e.valid, version: e.version } : null;
 }
 
+/** MOOP firmware only: the band starts its other bank's firmware (it checks it first) and comes back with it; false when it
+ * refused or did not come back in 2 minutes. */
+async function restartInto(version: string): Promise<boolean> {
+  if (!band?.connected) return false;
+  const r = await band.ask(otaFrames.switchBank(), { timeoutMs: 8_000, tries: 1 });
+  const e = r?.events.find((x) => x.type === 'otaSwitch');
+  if (!e || e.type !== 'otaSwitch' || e.result !== 0) { note(`switching to the other bank refused (${e?.type === 'otaSwitch' ? e.result : 'no answer'})`); return false; }
+  note(`switched to the other bank (${version})`);
+  for (const until = Date.now() + 120_000; Date.now() < until;) {
+    await wait(3_000);
+    if (state.data.band.firmware === version && state.conn === 'on') return true;
+    if (state.conn === 'off') void autoConnect();
+  }
+  return false;
+}
+
 /** MOOP firmware only: start the other bank's firmware; the band checks it first and then restarts into it. */
 export async function switchBank(version: string) {
   if (!band?.connected) return set({ fwUpdate: { phase: 'failed', error: 'Connect the band first.' } });
   const offer = { version, url: '', md5: '', size: 0 };
-  const r = await band.ask(otaFrames.switchBank(), { timeoutMs: 8_000, tries: 1 });
-  const e = r?.events.find((x) => x.type === 'otaSwitch');
-  const result = e && e.type === 'otaSwitch' ? e.result : -1;
-  if (result !== 0) return set({ fwUpdate: { phase: 'failed', offer, error: result === 1 ? 'The other bank holds no intact firmware.' : 'The band could not switch.' } });
-  note(`switched to the other bank (${version})`);
   set({ fwUpdate: { phase: 'restarting', offer } });
-  for (const until = Date.now() + 120_000; Date.now() < until;) {
-    await wait(3_000);
-    if (state.data.band.firmware === version) return set({ fwUpdate: { phase: 'done', offer } });
-    if (state.conn === 'off') void autoConnect();
-  }
-  set({ fwUpdate: { phase: 'failed', offer, error: 'The band has not come back with the new version yet.' } });
+  if (await restartInto(version)) return set({ fwUpdate: { phase: 'done', offer } });
+  set({ fwUpdate: { phase: 'failed', offer, error: state.data.band.firmware === version ? 'The band has not come back with the new version yet.' : 'The band could not switch.' } });
 }
 
 // ── Measuring ──

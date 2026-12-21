@@ -1,8 +1,7 @@
 Nowości:
 • Opaska → Przetestuj wszystkie funkcje: sprawdza opaskę jednym dotknięciem, wynik można udostępnić
+• Aktualizacje MOOP przez oryginał: oficjalne oprogramowanie zawsze zostaje na opasce
 • Oprogramowanie opaski: oryginalne lub eksperymentalne MOOP (z ostrzeżeniem o ryzyku), także z pliku
 • Z oprogramowaniem MOOP opaska paruje się tylko po naciśnięciu jej przycisku
 • Uczciwy opis temperatury z oprogramowania MOOP
 • Lepiej widoczne przyciski i linki
-• Uczciwe liczby: HRV i temperatura opaski tylko z ostrzeżeniem
-• Tętno maksymalne według badań (208 − 0,7 × wiek)

@@ -74,8 +74,8 @@ export default function Firmware() {
             <>
               <Kicker>{t('Version {v} is out', { v: next ?? '' })}</Kicker>
               {notes ? <Text style={[S.dim, { marginTop: 4 }]}>{notes}</Text> : null}
-              {/* an update goes into the bank the band does not run: from MOOP firmware that is where the official one waits */}
-              {moop && other?.valid && other.version.startsWith('MOY-') ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('This replaces {v} in the other bank, and the band then has no official firmware to go back to by itself. To keep it, start {v} first and update from there.', { v: other.version })}</Text> : null}
+              {/* MOOP over MOOP goes by way of the official firmware, which stays on the band (store installUpdate) */}
+              {moop && offerIsMoop && other?.valid && other.version.startsWith('MOY-') ? <Text style={[S.text, { marginTop: 8 }]}>{t('MOOP first starts {v} for a moment and installs from there: the official firmware stays on the band, the way back always there.', { v: other.version })}</Text> : null}
               <Text style={[S.text, { marginTop: 6 }]}>{t('Before you start: the band charged to at least {p} %, the phone next to it, and MOOP open until the end (a few minutes). At the end the band restarts.', { p: UPDATE_BATTERY })}</Text>
               {u.error === 'battery' ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Charge the band to at least {p} % first (now {n} %).', { p: UPDATE_BATTERY, n: data.band.battery ?? '?' })}</Text> : null}
               {offerIsMoop ? (
@@ -102,6 +102,7 @@ export default function Firmware() {
               <Text style={[S.dim, { marginTop: 8 }]}>{t('Keep MOOP open and the phone next to the band.')}</Text>
             </>
           ) : null}
+          {u.phase === 'switching' ? <Text style={S.text}>{t('The band goes back to the official firmware for a moment, so that it stays on the band; the update follows…')}</Text> : null}
           {u.phase === 'restarting' ? <Text style={S.text}>{t('The band checks the new firmware and restarts…')}</Text> : null}
           {u.phase === 'done' ? (
             <>

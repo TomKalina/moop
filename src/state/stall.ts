@@ -7,6 +7,9 @@ import { AppState } from 'react-native';
 
 let doing = 'start';
 let since = Date.now();
+/** When the app's code was loaded: a freeze before the watch starts (the data loaded, the first screen drawn) shows as a slow
+ * start instead. */
+const LOADED = Date.now();
 /** What the app is busy with now, for the next stall line; `done` goes back to idle. */
 export function busy(what: string) { doing = what; since = Date.now(); }
 export function done(what: string) { if (doing === what) busy('idle'); }
@@ -31,6 +34,14 @@ function keep(line: string) {
   kept = [...kept.slice(-(KEPT - 1)), `${stamp} · ${line}`];
   // written a little later, not in the moment the app has just come back from a freeze
   if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; void AsyncStorage.setItem(KEY, JSON.stringify(kept)).catch(() => {}); }, 2_000);
+}
+
+/** The first screen has settled: how long the start took, in the log, and kept as a freeze when it was slow. */
+export function startSettled(note: (text: string) => void) {
+  const ms = Date.now() - LOADED;
+  const line = `start: the first screen settled ${ms} ms after the app's code loaded`;
+  note(line);
+  if (ms >= 2_500) keep(line);
 }
 
 /** Starts watching; `note` writes a line to the communication log. */

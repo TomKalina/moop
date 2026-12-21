@@ -1,7 +1,7 @@
 Neu:
 • Armband → Alle Funktionen testen: prüft das Armband mit einem Tipp, das Ergebnis lässt sich teilen
+• MOOP-Firmware-Updates über das Original: Die offizielle Firmware bleibt immer auf dem Armband
 • Armband-Firmware: das Original oder die experimentelle MOOP-Firmware (mit Hinweis auf die Risiken), auch aus einer Datei
 • Mit MOOP-Firmware koppelt das Armband nur nach einem Druck auf seine Taste
 • Ehrliche Beschreibung der Temperatur der MOOP-Firmware
 • Besser sichtbare Tasten und Links
-• Ehrliche Zahlen: HRV und Temperatur des Armbands nur mit Warnung
