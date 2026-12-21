@@ -66,8 +66,8 @@ export default function Firmware() {
           <Btn primary label={t(moop ? 'Look for the official firmware' : 'Look for an update')} onPress={() => void lookForUpdate()} disabled={!data.band.firmware} />
           <Text style={[S.dim, { marginTop: 8 }]}>{t('MOOP asks the vendor\'s server with your band\'s model and firmware version only, not its address.')}</Text>
           {hasKey ? <Btn style={{ marginTop: 12 }} label={t('Look for MOOP firmware')} onPress={() => void lookForMoop()} disabled={!data.band.firmware} /> : null}
-          <TextLink style={{ alignSelf: 'flex-start', marginTop: 4 }} label={t('Install firmware from a file…')} onPress={() => void pickFirmwareFile(pickBinary)} />
-          {hasKey ? <TextLink style={{ alignSelf: 'flex-start' }} label={t('Forget the key of the MOOP firmware server')} onPress={forgetKey} /> : null}
+          <Btn style={{ marginTop: hasKey ? 8 : 12 }} label={t('Install firmware from a file…')} onPress={() => void pickFirmwareFile(pickBinary)} />
+          {hasKey ? <TextLink style={{ alignSelf: 'flex-start', marginTop: 4 }} label={t('Forget the key of the MOOP firmware server')} onPress={forgetKey} /> : null}
         </Card>
       ) : (
         <Card style={u.phase === 'failed' ? { borderColor: C.warn } : undefined}>

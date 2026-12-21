@@ -109,11 +109,12 @@ export function Section({ children }: { children: string }) {
 }
 
 /** A quiet text link, for actions that should not look like the main one. */
+/** A link in the accent colour (grey text read as a note, not as something to tap). */
 export function TextLink({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
-  const { S } = useTheme();
+  const { C, S } = useTheme();
   return (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => [{ paddingVertical: 8, paddingHorizontal: 4 }, style, pressed && { opacity: 0.5 }]}>
-      <Text style={[S.dim, { fontWeight: '500' }]}>{label}</Text>
+      <Text style={[S.text, { color: C.teal, fontWeight: '600' }]}>{label}</Text>
     </Pressable>
   );
 }

@@ -9,7 +9,7 @@ import { firmwareUpdate, isMoopFirmware, NEWEST_FIRMWARE, parseFirmware } from '
 import { BLE_KIND, canRemember, connect, connectAny, connectDemo, disconnect, find, resync, useApp } from '@/src/state/store';
 import { t } from '@/src/ui/i18n';
 import { Rings } from '@/src/ui/charts';
-import { ago, Btn, Card, Item, Screen, Section, TextLink, Toggle } from '@/src/ui/kit';
+import { ago, Btn, Card, Item, Screen, Section, Toggle } from '@/src/ui/kit';
 import { useTheme } from '@/src/ui/theme';
 
 export default function Band() {
@@ -52,7 +52,7 @@ export default function Band() {
             </View>
           ) : null}
           {/* MOOP firmware too: its screen switches back to the vendor's firmware and installs another */}
-          {fw || isMoopFirmware(b.firmware) ? <TextLink style={{ alignSelf: 'flex-end' }} label={t('Firmware update')} onPress={() => router.push('/firmware')} /> : null}
+          {fw || isMoopFirmware(b.firmware) ? <Btn small style={{ alignSelf: 'flex-start', marginTop: 6 }} label={t('Firmware update')} onPress={() => router.push('/firmware')} /> : null}
           {b.worn === false ? <Text style={S.dim}>{t('the band is not on the wrist')}</Text> : null}
         </View>
         <View style={[S.row, { flexWrap: 'wrap' }]}>
