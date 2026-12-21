@@ -1,4 +1,5 @@
 Nowości:
+• Opaska → Przetestuj wszystkie funkcje: sprawdza opaskę jednym dotknięciem, wynik można udostępnić
 • Oprogramowanie opaski: oryginalne lub eksperymentalne MOOP (z ostrzeżeniem o ryzyku), także z pliku
 • Z oprogramowaniem MOOP opaska paruje się tylko po naciśnięciu jej przycisku
 • Uczciwy opis temperatury z oprogramowania MOOP

@@ -1,6 +1,7 @@
 // The state of the app and everything it does with the band. One band at a time; the data lives on the device only (AsyncStorage).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import Constants from 'expo-constants';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState, Platform } from 'react-native';
 
@@ -9,7 +10,7 @@ import type { Found } from '../ble/types.ts';
 import { Band, type LogLine } from '../crp/band.ts';
 import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
 import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/probe.ts';
-import { CRP, queryTimingState, setHonestHrv, setUserInfo, timing } from '../crp/protocol.ts';
+import { CRP, frame, queryTimingState, setHonestHrv, setUserInfo, timing, toHex } from '../crp/protocol.ts';
 import { otaFrames, runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
 import { downloadUpdate, findOfficial, findUpdate, type Offer, zipImages } from '../crp/vendorUpdate.ts';
@@ -27,7 +28,7 @@ import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
-import { busy, busyIfIdle, done, watchStalls } from './stall.ts';
+import { busy, busyIfIdle, done, stallLines, watchStalls } from './stall.ts';
 import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
 import { setMigraineLevel } from '../data/migraine.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
@@ -57,6 +58,8 @@ export type State = {
   fwUpdate: FirmwareUpdate | null;
   /** The band waits for its button to let this phone pair (MOOP firmware 0.7.0): the screens say so. */
   pairing: 'waiting' | null;
+  /** "Test all functions": the steps run so far (selfTest). */
+  selftest: { running: boolean; steps: TestStep[] };
 };
 
 export type FirmwareUpdate = {
@@ -74,7 +77,7 @@ export type FirmwareUpdate = {
 
 let state: State = {
   ready: false, data: emptyData(), conn: 'off', demo: false, sync: null, error: null, log: [], measure: null, finding: false, liveHr: null,
-  training: null, shutter: 0, notice: null, probe: { running: false, results: [] }, fwUpdate: null, pairing: null,
+  training: null, shutter: 0, notice: null, probe: { running: false, results: [] }, fwUpdate: null, pairing: null, selftest: { running: false, steps: [] },
 };
 const listeners = new Set<() => void>();
 /** What the screens see: `state`, except that during a sync new data reaches them only now and then (see `set`). */
@@ -505,6 +508,121 @@ export async function runProbe() {
 }
 export const cancelProbe = () => { stopProbe = true; };
 
+// ── Test all functions ──
+
+/** One step of the self-test: its name (English, shown translated), how it went, what the band gave (numbers and short words). */
+export type TestStep = { id: string; name: string; status: 'running' | 'ok' | 'failed' | 'info'; text: string };
+let stopTest = false;
+
+/** One measurement the owner would start by hand, waited for as its screen waits: a value, a refusal, or nothing in `ms`. */
+async function measureFor(kind: SpotKind, ms: number): Promise<string | null> {
+  await measure(kind);
+  for (const until = Date.now() + ms; Date.now() < until && !stopTest;) {
+    await wait(500);
+    const m = state.measure;
+    if (!m || m.kind !== kind) return null;
+    if (m.value !== undefined) { set({ measure: null }); return `${m.value}${m.value2 !== undefined ? `/${m.value2}` : ''}`; }
+    if (m.failed) { set({ measure: null }); return null; }
+  }
+  await stopMeasure();
+  return null;
+}
+
+/**
+ * Tries every function of the band once, one after another, and keeps how each went: what it is, its battery, whether it is
+ * worn, its steps, a buzz and its light, the heart rate, blood oxygen and HRV measured as by hand (it takes some 5 minutes on the
+ * wrist), the temperature, the battery again. Its report and the communication log go to the owner (selfTestReport).
+ */
+export async function runSelfTest() {
+  const b = band;
+  if (!b || state.sync || state.probe.running || state.selftest.running) return;
+  stopTest = false;
+  const moop = isMoopFirmware(state.data.band.firmware);
+  const steps: TestStep[] = [];
+  const put = (s: TestStep) => { const i = steps.findIndex((x) => x.id === s.id); if (i >= 0) steps[i] = s; else steps.push(s); set({ selftest: { running: true, steps: [...steps] } }); };
+  const ask = (fr: Uint8Array, ms = 3_000) => b.ask(fr, { timeoutMs: ms, tries: 2 });
+  const step = async (id: string, name: string, run: () => Promise<{ ok: boolean | null; text: string }>) => {
+    if (stopTest || !b.connected) return;
+    put({ id, name, status: 'running', text: '' });
+    try {
+      const r = await run();
+      put({ id, name, status: r.ok === null ? 'info' : r.ok ? 'ok' : 'failed', text: r.text });
+    } catch (e) {
+      put({ id, name, status: 'failed', text: e instanceof Error ? e.message : String(e) });
+    }
+    note(`self-test ${id}: ${steps.find((x) => x.id === id)?.status} ${steps.find((x) => x.id === id)?.text}`);
+  };
+  note(`self-test starts (MOOP ${Constants.expoConfig?.version ?? '?'})`);
+  set({ selftest: { running: true, steps } });
+  try {
+    await step('firmware', 'Firmware', async () => {
+      const r = await ask(frame(3, 3));
+      const e = r?.events.find((x) => x.type === 'firmware');
+      return { ok: !!e, text: e && e.type === 'firmware' ? e.version : 'no answer' };
+    });
+    if (moop) {
+      await step('bank', 'The other bank', async () => {
+        const o = await otherBank();
+        return { ok: !!o, text: o ? `${o.valid ? 'intact' : 'empty'} ${o.version}` : 'no answer' };
+      });
+      await step('pairing', 'Pairing', async () => {
+        const r = await ask(cmd.pairingState(), 2_000);
+        const e = r?.events.find((x) => x.type === 'pairing');
+        return e && e.type === 'pairing' ? { ok: !e.needed, text: `${e.needed ? 'must pair' : 'allowed'}, ${e.encrypted ? 'encrypted' : 'not encrypted'}` } : { ok: null, text: 'no answer (before 0.7.0)' };
+      });
+    }
+    const battery = async () => {
+      const r = await ask(cmd.battery());
+      const e = r?.events.find((x) => x.type === 'battery');
+      if (!e || e.type !== 'battery') return { ok: false, text: 'no answer' };
+      // MOOP firmware adds bytes for finding faults after percent and millivolts: kept raw for the report
+      const extra = r && r.frame.length > 9 ? ` · ${toHex(r.frame.subarray(9))}` : '';
+      return { ok: true, text: `${e.percent} %${e.mv ? `, ${e.mv} mV` : ''}${extra}` };
+    };
+    await step('battery', 'Battery', battery);
+    await step('worn', 'Worn', async () => {
+      const r = await ask(frame(3, 7), 2_000);
+      const e = r?.events.find((x) => x.type === 'worn');
+      return e && e.type === 'worn' ? { ok: e.worn, text: e.worn ? 'on the wrist' : 'not on the wrist' } : { ok: null, text: 'no answer' };
+    });
+    await step('steps', 'Steps today', async () => {
+      const r = await ask(cmd.dayTotals(0));
+      const e = r?.events.find((x) => x.type === 'dayTotals');
+      return e && e.type === 'dayTotals' ? { ok: true, text: `${e.steps} steps, ${e.kcal} kcal` } : { ok: false, text: 'no answer' };
+    });
+    await step('buzz', 'Vibration and light', async () => {
+      await b.tell(cmd.find(true));
+      await wait(4_000);
+      await b.tell(cmd.find(false)).catch(() => {});
+      return { ok: null, text: 'sent: the band should have buzzed and flashed' };
+    });
+    await step('hr', 'Heart rate', async () => { const v = await measureFor('hr', 70_000); return { ok: !!v, text: v ? `${v} bpm` : 'no value' }; });
+    await step('spo2', 'Blood oxygen', async () => { const v = await measureFor('spo2', 90_000); return { ok: !!v, text: v ? `${v} %` : 'no value' }; });
+    await step('hrv', 'HRV', async () => { const v = await measureFor('hrv', 110_000); return { ok: !!v, text: v ? `${v} ms` : 'no value' }; });
+    if (moop) {
+      await step('temp', 'Temperature', async () => {
+        const r = await ask(frame(1, 32));
+        const v = r && r.frame.length >= 8 ? (r.frame[6] | (r.frame[7] << 8)) / 10 : 0;
+        return { ok: v > 0, text: v > 0 ? `${v} °C` : 'none yet (it measures every 5 minutes while worn)' };
+      });
+    }
+    await step('battery2', 'Battery after the measurements', battery);
+    await step('stalls', 'Freezes of the app', async () => ({ ok: null, text: `${stallLines().length} kept` }));
+  } finally {
+    note('self-test ends');
+    set({ selftest: { running: false, steps: [...steps] } });
+  }
+}
+export const cancelSelfTest = () => { stopTest = true; void stopMeasure().catch(() => {}); };
+
+/** The self-test's result and then the communication log, for the owner to send. */
+export const selfTestReport = () => [
+  `MOOP ${Constants.expoConfig?.version ?? '?'} · ${state.data.band.firmware ?? '?'} · ${new Date().toISOString()}`,
+  ...state.selftest.steps.map((s) => `${s.status === 'ok' ? '✓' : s.status === 'failed' ? '✗' : s.status === 'info' ? '·' : '…'} ${s.name}: ${s.text}`),
+  '',
+  bandLog(),
+].join('\n');
+
 const need = () => { if (!band) throw new Error('The band is not connected.'); return band; };
 /** Runs a command and shows its failure instead of throwing into the screen. */
 async function act(run: (b: Band) => Promise<void>) {
@@ -905,4 +1023,9 @@ export async function deleteAllData() {
   set({ data: saved, demo: false });
 }
 
-export const bandLog = () => state.log.map((l) => `${new Date(l.at).toISOString().slice(11, 23)} ${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`).join('\n');
+/** The communication log; first the freezes kept across starts of the app (stall.ts), the reason to share it after one. */
+export const bandLog = () => {
+  const lines = state.log.map((l) => `${new Date(l.at).toISOString().slice(11, 23)} ${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`);
+  const stalls = stallLines();
+  return [...(stalls.length ? ['# freezes (the last 40, also from earlier starts)', ...stalls, '# the log'] : []), ...lines].join('\n');
+};
