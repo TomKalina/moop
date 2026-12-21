@@ -9,7 +9,7 @@ import * as ble from '../ble/ble';
 import type { Found } from '../ble/types.ts';
 import { Band, type LogLine } from '../crp/band.ts';
 import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
-import { identityResults, PROBES, type ProbeResult, probeResult } from '../crp/probe.ts';
+import { identityResults, PROBES, type ProbeResult, probeReport, probeResult } from '../crp/probe.ts';
 import { CRP, frame, queryTimingState, setHonestHrv, setUserInfo, timing, toHex } from '../crp/protocol.ts';
 import { otaFrames, runOta } from '../crp/ota.ts';
 import { SimBand } from '../crp/sim.ts';
@@ -269,7 +269,23 @@ async function ensurePaired(b: Band, name: string) {
     throw new Error(PAIR_AGAIN);
   }
   const asked = await b.ask(cmd.pairingState(), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
-  const first = asked?.events.find((x) => x.type === 'pairing');
+  let first = asked?.events.find((x) => x.type === 'pairing');
+  // a phone that keeps a pairing with the band encrypts the link by itself (the band asks for it at once: firmware 0.7.4), but
+  // not before the first questions: given 4 s before a new pairing, which would drop the one it has and ask for the button again
+  if (first?.type === 'pairing' && !first.encrypted && (await b.transport?.bonded?.())) {
+    for (let i = 0; i < 8 && first?.type === 'pairing' && !first.encrypted; i++) {
+      await wait(500);
+      const again = await b.ask(cmd.pairingState(), { timeoutMs: 1_500, tries: 1 }).catch(() => null);
+      first = again?.events.find((x) => x.type === 'pairing') ?? first;
+    }
+    if (first?.type === 'pairing' && first.encrypted) note('encrypted with the pairing the phone keeps');
+    // the phone's pairing did not encrypt: it no longer fits the band's (the band lost or replaced it); dropped, and the next
+    // connection, a moment later, pairs anew
+    else if (b.transport?.unbond && (await b.transport.unbond())) {
+      note('the phone\'s pairing does not fit the band\'s: dropped');
+      throw new Error(PAIR_AGAIN);
+    }
+  }
   // a new MOOP firmware answers any phone until one confirms it (else it goes back to the official one after 60 s): confirmed
   // first, so a slow press of the button cannot run its time out
   if (first?.type === 'pairing' && !first.needed) await b.ask(otaFrames.confirm(), { timeoutMs: 3_000, tries: 1 }).catch(() => null);
@@ -330,6 +346,14 @@ async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, 
     b.onClosed = () => {};
     b.disconnect();
     const message = e instanceof Error ? e.message : String(e);
+    // a pairing dropped because it no longer fitted: the next connection pairs anew, by itself in a moment
+    if (message === PAIR_AGAIN && wanted && device && retry < 3) {
+      retry++;
+      const d = device;
+      set({ conn: 'off' });
+      retryTimer = setTimeout(() => { retryTimer = null; if (wanted) void connectDevice(d, true); }, 2_000);
+      return;
+    }
     // closing the browser's chooser is not an error
     if (quiet && message !== PAIR_REFUSED && message !== PAIR_AGAIN) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
     else set({ conn: 'off', error: /cancel|chooser/i.test(message) ? null : message });
@@ -462,6 +486,21 @@ const afterInteractions = () =>
     else setTimeout(r, 500);
   });
 
+/**
+ * The intervals the owner chose, sent again where the band reports others: a firmware update by way of the official firmware
+ * erases the MOOP firmware's settings, and the band then measured nothing at night.
+ */
+async function restoreTiming(b: Band) {
+  const { timing: now, timingWanted: want } = state.data.band;
+  if (!want || state.demo || !b.connected) return;
+  for (const k of ['hr', 'hrv', 'spo2', 'stress'] as const) {
+    const w = want[k];
+    if (w === undefined || now[k] === undefined || now[k] === 255 || now[k] === w) continue;
+    note(`measuring ${k}: the band had ${now[k]}, set again to ${w}`);
+    await setTiming(k, w);
+  }
+}
+
 export async function sync(mode: SyncMode = 'full') {
   const b = band;
   if (!b || state.sync || state.probe.running) return;
@@ -477,6 +516,7 @@ export async function sync(mode: SyncMode = 'full') {
       optionalMs: state.demo ? 300 : undefined,
       endSleep: AppState.currentState === 'active',
     }, mode);
+    await restoreTiming(b);
     // the made-up data of the demo never goes to Health Connect, notifications or the widget
     if (!state.demo) {
       // after the screens have drawn the new data, and one after the other, so that none of it lands in the same moment
@@ -632,6 +672,20 @@ export async function runSelfTest() {
     }
     await step('battery2', 'Battery after the measurements', battery);
     await step('stalls', 'Freezes of the app', async () => ({ ok: null, text: `${stallLines().length} kept` }));
+    // then every other question of the protocol, as the survey asks them (crp/probe.ts): only questions, nothing set
+    await step('survey', 'Survey of functions', async () => {
+      const info = await b.transport?.readDeviceInfo?.().catch(() => ({})) ?? {};
+      const results: ProbeResult[] = identityResults(info);
+      for (const p of PROBES) {
+        if (stopTest || !b.connected) break;
+        const r = await b.ask(p.frame, { match: p.match, timeoutMs: state.demo ? 300 : 2_000, tries: 1 });
+        results.push(probeResult(p, r?.frame ?? null));
+        put({ id: 'survey', name: 'Survey of functions', status: 'running', text: `${results.length - identityResults(info).length} / ${PROBES.length}` });
+      }
+      set({ probe: { running: false, results } });
+      const asked = results.filter((r) => r.id !== 'mac' && !r.id.startsWith('dis/'));
+      return { ok: null, text: `answered ${asked.filter((r) => r.answered).length} of ${asked.length}` };
+    });
   } finally {
     note('self-test ends');
     set({ selftest: { running: false, steps: [...steps] } });
@@ -643,6 +697,7 @@ export const cancelSelfTest = () => { stopTest = true; void stopMeasure().catch(
 export const selfTestReport = () => [
   `MOOP ${Constants.expoConfig?.version ?? '?'} · ${state.data.band.firmware ?? '?'} · ${new Date().toISOString()}`,
   ...state.selftest.steps.map((s) => `${s.status === 'ok' ? '✓' : s.status === 'failed' ? '✗' : s.status === 'info' ? '·' : '…'} ${s.name}: ${s.text}`),
+  ...(state.probe.results.length ? ['', probeReport(state.probe.results)] : []),
   '',
   bandLog(),
 ].join('\n');
@@ -815,6 +870,7 @@ const TIMING_STATE: Record<TimingKind, number> = { hr: CRP.STATE_HR, hrv: CRP.ST
 /** All-day measuring: `n` is the interval in units of 5 minutes (6 = every 30 minutes), 0 turns it off. */
 export const setTiming = (kind: TimingKind, n: number) =>
   act(async (b) => {
+    update((d) => ({ ...d, band: { ...d.band, timingWanted: { ...d.band.timingWanted, [kind]: n } } }));
     await b.tell(timing(TIMING_SET[kind] as Parameters<typeof timing>[0], n));
     const r = await b.ask(queryTimingState(TIMING_STATE[kind] as Parameters<typeof queryTimingState>[0]), { tries: 1 });
     if (!r) update((d) => ({ ...d, band: { ...d.band, timing: { ...d.band.timing, [kind]: n } } }));

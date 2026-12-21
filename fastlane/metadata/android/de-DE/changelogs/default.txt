@@ -1,6 +1,5 @@
 Neu:
+• Nach einem Firmware-Update ohne neues Koppeln; Messeinstellungen werden wiederhergestellt
 • Armband → Alle Funktionen testen: prüft das Armband mit einem Tipp, das Ergebnis lässt sich teilen
 • Zuverlässigeres Koppeln mit MOOP-Firmware: zweiter Versuch, Neustart nach alter Kopplung
 • MOOP-Firmware-Updates über das Original: Die offizielle Firmware bleibt immer auf dem Armband
-• Armband-Firmware: das Original oder die experimentelle MOOP-Firmware (mit Hinweis auf die Risiken), auch aus einer Datei
-• Mit MOOP-Firmware koppelt das Armband nur nach einem Druck auf seine Taste

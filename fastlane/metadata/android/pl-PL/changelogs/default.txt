@@ -1,6 +1,6 @@
 Nowości:
+• Bez ponownego parowania po aktualizacji; ustawienia pomiarów przywracane same
 • Opaska → Przetestuj wszystkie funkcje: sprawdza opaskę jednym dotknięciem, wynik można udostępnić
 • Pewniejsze parowanie z oprogramowaniem MOOP: druga próba i naprawa po starym parowaniu
 • Aktualizacje MOOP przez oryginał: oficjalne oprogramowanie zawsze zostaje na opasce
 • Oprogramowanie opaski: oryginalne lub eksperymentalne MOOP (z ostrzeżeniem o ryzyku), także z pliku
-• Z oprogramowaniem MOOP opaska paruje się tylko po naciśnięciu jej przycisku

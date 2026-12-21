@@ -18,7 +18,7 @@ export default function SelfTest() {
   return (
     <Screen title={t('Test all functions')} back>
       <Card>
-        <Text style={[S.text, { marginBottom: 10 }]}>{t('MOOP tries every function of the band once: battery, wearing, steps, a buzz and its light, heart rate, blood oxygen, HRV and temperature. Wear the band and keep still: it takes about 5 minutes. Then share the result: it carries the communication log.')}</Text>
+        <Text style={[S.text, { marginBottom: 10 }]}>{t('MOOP tries every function of the band once: battery, wearing, steps, a buzz and its light, heart rate, blood oxygen, HRV and temperature, then asks it about all its other functions. Wear the band and keep still while it buzzes twice before a measurement: it takes about 7 minutes. Then share the result: it carries the survey and the communication log.')}</Text>
         {test.running
           ? <Btn label={t('Stop')} onPress={cancelSelfTest} />
           : <Btn primary label={test.steps.length ? t('Test again') : t('Start the test')} disabled={conn !== 'on' || !!syncing} onPress={() => void runSelfTest()} />}

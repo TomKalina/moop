@@ -38,6 +38,8 @@ export interface Transport {
   /** Drops the phone's pairing with the band (Android), as one that no longer matches the band's makes a link that answers
    * nothing; true when there was one. */
   unbond?(): Promise<boolean>;
+  /** Whether the phone keeps a pairing with this band (Android). */
+  bonded?(): Promise<boolean>;
   disconnect(): void;
 }
 

@@ -95,7 +95,6 @@ export default function Band() {
       <View style={S.list}>
         <Item first icon="settings" title={t('Band settings')} sub={t('Heart rate alert, move reminder, vibration, measuring')} onPress={() => router.push('/band-settings')} />
         <Item title={t('Test all functions')} sub={t('Measures and tries everything once; the result for finding problems')} onPress={() => router.push('/selftest')} />
-        <Item title={t('Survey of functions')} sub={t('What this band answers, hidden functions included')} onPress={() => router.push('/probe')} />
         <Item title={t('Restart and power off')} sub={t('Restart, power off, factory reset')} onPress={() => router.push('/power')} />
         <Item title={t('Communication log')} sub={t('For finding problems')} onPress={() => router.push('/log')} />
       </View>

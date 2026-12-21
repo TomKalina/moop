@@ -62,6 +62,9 @@ export type BandInfo = {
   clockZone?: number;
   /** What the band says of itself and its settings; a missing key means "not asked or no answer". */
   timing: Partial<Record<TimingKind, number>>;
+  /** The intervals the owner chose (setTiming): sent again when the band reports others, as after a firmware update that erased
+   * its settings. */
+  timingWanted?: Partial<Record<TimingKind, number>>;
   spo2Mode?: 0 | 1 | 2;
   tempMode?: number;
   restingHr?: boolean;

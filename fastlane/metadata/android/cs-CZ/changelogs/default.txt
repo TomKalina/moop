@@ -1,7 +1,6 @@
 Novinky:
+• Po aktualizaci firmwaru bez nového párování; nastavení měření se obnoví samo
 • Náramek → Otestovat všechny funkce: jedním tlačítkem vyzkouší náramek a výsledek jde sdílet
 • Spolehlivější párování s firmwarem MOOP: druhý pokus a obnova po starém spárování
 • Aktualizace firmwaru MOOP přes originál: oficiální firmware na náramku vždy zůstane
 • Firmware náramku: vyber si originál, nebo experimentální firmware MOOP (s upozorněním na rizika), případně ze souboru
-• S firmwarem MOOP se náramek spáruje jen po stisku svého tlačítka
-• Poctivý popis teploty z firmwaru MOOP

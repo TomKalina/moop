@@ -1,6 +1,5 @@
 Novedades:
+• Sin nuevo emparejamiento tras actualizar el firmware; los ajustes de medición se restauran solos
 • Pulsera → Probar todas las funciones: prueba la pulsera con un toque y el resultado se puede compartir
 • Emparejamiento más fiable con firmware MOOP: segundo intento y recuperación tras uno antiguo
 • Actualizaciones de MOOP a través del original: el firmware oficial siempre se queda en la pulsera
-• Firmware de la pulsera: el original o el firmware experimental MOOP (con aviso de sus riesgos), o desde un archivo
-• Con el firmware MOOP la pulsera solo se empareja tras pulsar su botón

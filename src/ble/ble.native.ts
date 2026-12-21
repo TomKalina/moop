@@ -89,6 +89,10 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
   const discSub = BleManager.onDisconnectPeripheral(({ peripheral }) => { if (peripheral === id) close(); });
   try {
     await withTimeout(BleManager.connect(id), 40_000, 'connect');
+    // Android keeps the list of a paired band's services, and the official firmware and MOOP firmware lay it out differently:
+    // after a switch between them the kept one sent writes to the wrong places and the band seemed to answer nothing until both
+    // were restarted. It is read afresh on every connection.
+    if (Platform.OS === 'android') await BleManager.refreshCache(id).catch(() => false);
     const info = await withTimeout(BleManager.retrieveServices(id), 15_000, 'services');
     if (!(info.services ?? []).some((s) => same(s.uuid, UUID.service))) throw new Error('This device is not a band with the CRP protocol (no service fdda).');
     const chars = info.characteristics ?? [];
@@ -127,12 +131,14 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
           await withTimeout(BleManager.writeWithoutResponse(id, UUID.service, UUID.ota, Array.from(bytes), bytes.length), 5_000, 'write');
         },
       } : {}),
-      // MOOP firmware 0.7.0 lets a phone pair only after a press of its button; a bond this phone kept from before, which the
-      // band no longer has (its button held 10 s), is dropped first, or Android would try the old keys again
+      // MOOP firmware 0.7.0 lets a phone pair only after a press of its button; a pairing that no longer fits the band's is
+      // dropped by the store (unbond) and the next connection pairs, not in the middle of this one (that could drop the link)
       ...(Platform.OS === 'android' ? {
         async bond() {
-          if ((await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id)) await BleManager.removeBond(id).catch(() => {});
           await withTimeout(BleManager.createBond(id), 45_000, 'pairing');
+        },
+        async bonded() {
+          return (await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id);
         },
         async unbond() {
           if (!(await BleManager.getBondedPeripherals().catch(() => [])).some((p) => p.id === id)) return false;

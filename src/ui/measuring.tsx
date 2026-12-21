@@ -31,8 +31,9 @@ export function TimingBox({ kind, title = false }: { kind: TimingKind; title?: b
       {head}
       <Seg label={t(TITLES[kind])} value={n * 5} options={options} onChange={(v) => { if (!off) void setTiming(kind, v / 5); }} />
       {!title ? <Text style={[S.dim, { marginTop: 6 }]}>{off ? `${t('Can be changed only with the band connected.')} ` : ''}{t('A shorter interval drains the battery faster.')}</Text> : null}
-      {/* MOOP firmware answers the same "at rest" mode: it measures whenever the wearer is still, asleep or not */}
-      {kind === 'spo2' && spo2Mode === 1 ? <Text style={[S.dim, { marginTop: 4 }]}>{t(moop ? 'The band measures when you are still for 10 minutes: asleep or sitting.' : 'The band measures only in sleep')}</Text> : null}
+      {/* MOOP firmware takes HRV and SpO2 on its own whenever the wearer has been still, day or night */}
+      {moop && (kind === 'spo2' || kind === 'hrv') ? <Text style={[S.dim, { marginTop: 4 }]}>{t('MOOP firmware measures it when you have been still for 10 minutes, by day and at night; by hand any time.')}</Text>
+        : kind === 'spo2' && spo2Mode === 1 ? <Text style={[S.dim, { marginTop: 4 }]}>{t('The band measures only in sleep')}</Text> : null}
     </>
   );
 }
