@@ -929,6 +929,7 @@ export const hi: Record<string, string> = {
   "The band did not let this phone pair. Connect again and press the band's button while it buzzes and flashes.": "बैंड ने इस फ़ोन को पेयर नहीं होने दिया। फिर से कनेक्ट करें और जब बैंड कंपन करे और चमके तब उसका बटन दबाएँ।",
   "MOOP could not reach its firmware server.": "MOOP अपने फ़र्मवेयर सर्वर तक नहीं पहुँच सका।",
   "Choose a firmware": "फ़र्मवेयर चुनें",
+  "Choose another firmware": "दूसरा फ़र्मवेयर चुनें",
   "Official (MoYoung)": "मूल (MoYoung)",
   "MOOP (experimental)": "MOOP (प्रायोगिक)",
   "MOOP's own firmware: real HRV, sleep without the maker's licence, more measurements. It is not from the band's maker and is still being tried.": "MOOP का अपना फ़र्मवेयर: असली HRV, निर्माता के लाइसेंस के बिना नींद, ज़्यादा माप। यह बैंड के निर्माता का नहीं है और अभी परखा जा रहा है।",

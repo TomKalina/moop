@@ -681,6 +681,21 @@ export async function lookForMoop() {
 export async function installUpdate() {
   const offer = state.fwUpdate?.offer;
   if (!offer || !band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+  // The offer may have waited here for hours, and the server keeps only the newest firmware: a newer one is offered instead.
+  // The files come first of all, so that a failed download leaves the band as it was.
+  let files: Record<string, Uint8Array>;
+  try {
+    set({ fwUpdate: { phase: 'downloading', offer } });
+    if (offer.moop) {
+      const newest = await findMoop(state.data.band.firmware ?? '');
+      if (newest && newest.offer.version !== offer.version) return void (await lookForMoop());
+    }
+    files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer);
+    if (offer.moop && !holdsVersion(files, offer.version)) throw new Error('The downloaded zip is not the firmware the server named.');
+  } catch (e) {
+    note(`firmware update stopped: ${message(e)}`);
+    return set({ fwUpdate: { phase: 'failed', offer, error: message(e) } });
+  }
   // An update may erase what the band holds, so what was not read yet (the night, in the morning) is read first.
   if (!state.demo) {
     set({ fwUpdate: { phase: 'reading', offer } });
@@ -689,6 +704,9 @@ export async function installUpdate() {
     await sync('full');
     if (state.data.band.fullSyncAt === before) return set({ fwUpdate: { phase: 'failed', offer, error: 'The band\'s data could not be read first; nothing was changed.' } });
   }
+  await band.readDirect().catch(() => {});
+  const battery = state.data.band.battery;
+  if (battery === undefined || battery < UPDATE_BATTERY) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
   // MOOP firmware over MOOP firmware: an update goes into the bank the band does not run, and that is where the official
   // firmware waits. So the band first goes back to the official one for a moment and the update is installed from there, into
   // the bank MOOP firmware had: the official firmware stays on the band, the way back always there.
@@ -702,14 +720,8 @@ export async function installUpdate() {
       if (!band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
     }
   }
-  await band.readDirect().catch(() => {});
-  const battery = state.data.band.battery;
-  if (battery === undefined || battery < UPDATE_BATTERY) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
   try {
     await activateKeepAwakeAsync('firmware').catch(() => {});
-    set({ fwUpdate: { phase: 'downloading', offer } });
-    const files = offer.fromFile ? pickedFirmware ?? {} : await downloadUpdate(offer);
-    if (offer.moop && !holdsVersion(files, offer.version)) throw new Error('The downloaded zip is not the firmware the server named.');
     note(`firmware update to ${offer.version}`);
     set({ fwUpdate: { phase: 'sending', offer, sent: 0, total: 1 } });
     let shown = 0;

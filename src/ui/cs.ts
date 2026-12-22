@@ -929,6 +929,7 @@ export const cs: Record<string, string> = {
   "The band did not let this phone pair. Connect again and press the band's button while it buzzes and flashes.": "Náramek nedovolil spárování s tímto telefonem. Připoj ho znovu a stiskni tlačítko na náramku, zatímco vibruje a bliká.",
   "MOOP could not reach its firmware server.": "MOOP se nedostal na svůj server s firmwarem.",
   "Choose a firmware": "Vyber firmware",
+  "Choose another firmware": "Vybrat jiný firmware",
   "Official (MoYoung)": "Originál (MoYoung)",
   "MOOP (experimental)": "MOOP (experimentální)",
   "MOOP's own firmware: real HRV, sleep without the maker's licence, more measurements. It is not from the band's maker and is still being tried.": "Vlastní firmware MOOP: skutečné HRV, spánek bez licence výrobce, víc měření. Není od výrobce náramku a teprve se zkouší.",

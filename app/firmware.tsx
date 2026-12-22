@@ -29,9 +29,11 @@ export default function Firmware() {
   // MOOP firmware tells what its other bank holds: the firmware a tap starts again
   const [other, setOther] = useState<{ valid: boolean; version: string } | null>(null);
   useEffect(() => { if (moop && connected) void otherBank().then(setOther); }, [moop, connected, data.band.firmware]);
-  const fromMoop = u?.from === 'moop';
+  const fromMoop = u?.from === 'moop' || !!u?.offer?.moop;
   // MOOP firmware (from its server or a file) installs only after the owner accepts the disclaimer, for each offer anew
   const offerIsMoop = !!u?.offer && (!!u.offer.moop || isMoopFirmware(u.offer.version));
+  // an offer left from an earlier visit may be out of date: the screen opens with the choice again
+  useEffect(() => { if (u?.phase === 'ready' || u?.phase === 'latest') closeUpdate(); }, []);
   const [accepted, setAccepted] = useState(false);
   useEffect(() => setAccepted(false), [u?.offer?.version, u?.offer?.fromFile]);
   const notes = u?.offer?.notes ? u.offer.notes[LANG] ?? u.offer.notes.en : undefined;
@@ -90,6 +92,7 @@ export default function Firmware() {
               ) : null}
               <Btn primary style={{ marginTop: 12 }} label={t('Update to {v}', { v: next ?? '' })} onPress={() => void installUpdate()} disabled={!connected || (offerIsMoop && !accepted)} />
               {!connected ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Connect the band first.')}</Text> : null}
+              <Btn style={{ marginTop: 12 }} label={t('Choose another firmware')} onPress={closeUpdate} />
             </>
           ) : null}
           {u.phase === 'reading' ? <Text style={S.text}>{t('MOOP first reads the data from the band; the update may erase them there…')}</Text> : null}
@@ -115,7 +118,7 @@ export default function Firmware() {
             <>
               <Text style={[S.text, { color: C.warn }]}>{t(u.error === SLOW_RESTART ? 'The band has not come back with the new version yet. Leave it on the charger for a few minutes, then connect again.' : 'The update did not go through. The band keeps its previous firmware.')}</Text>
               {u.error && u.error !== SLOW_RESTART ? <Text style={[S.dim, { marginTop: 6 }]}>{u.error}</Text> : null}
-              <Btn style={{ marginTop: 12 }} label={t('Try again')} onPress={() => void (fromMoop ? lookForMoop() : lookForUpdate())} />
+              <Btn style={{ marginTop: 12 }} label={t('Try again')} onPress={() => (u.offer?.fromFile ? closeUpdate() : void (fromMoop ? lookForMoop() : lookForUpdate()))} />
             </>
           ) : null}
         </Card>

@@ -929,6 +929,7 @@ export const pl: Record<string, string> = {
   "The band did not let this phone pair. Connect again and press the band's button while it buzzes and flashes.": "Opaska nie pozwoliła sparować tego telefonu. Połącz ją ponownie i naciśnij jej przycisk, gdy wibruje i miga.",
   "MOOP could not reach its firmware server.": "MOOP nie mógł połączyć się ze swoim serwerem oprogramowania.",
   "Choose a firmware": "Wybierz oprogramowanie",
+  "Choose another firmware": "Wybierz inne oprogramowanie",
   "Official (MoYoung)": "Oryginalne (MoYoung)",
   "MOOP (experimental)": "MOOP (eksperymentalne)",
   "MOOP's own firmware: real HRV, sleep without the maker's licence, more measurements. It is not from the band's maker and is still being tried.": "Własne oprogramowanie MOOP: prawdziwe HRV, sen bez licencji producenta, więcej pomiarów. Nie pochodzi od producenta opaski i jest jeszcze testowane.",
