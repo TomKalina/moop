@@ -14,6 +14,10 @@ export async function available(): Promise<boolean> {
   if (!b) return false;
   return b.getAvailability ? b.getAvailability().catch(() => true) : true;
 }
+/** The browser does not tell, and keeps no pairing a page could see or drop. */
+export async function onTurnedOn(_run: () => void): Promise<void> {}
+export async function bonded(_id: string): Promise<boolean> { return false; }
+export async function forget(_id: string): Promise<void> {}
 /** No permission to ask on the web: the browser's chooser is the permission. */
 export async function askPermission(): Promise<boolean> { return true; }
 
@@ -48,7 +52,20 @@ const bytes = (v: DataView) => new Uint8Array(v.buffer.slice(v.byteOffset, v.byt
 const withTimeout = <T,>(p: Promise<T>, ms: number, what: string) =>
   Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms))]);
 
-export async function open(f: Found, handlers: TransportHandlers): Promise<Transport> {
+/** Opens the connection. `stop`: once it resolves, the attempt ends with an error and lets the band go. */
+export async function open(f: Found, handlers: TransportHandlers, stop?: Promise<unknown>): Promise<Transport> {
+  const stopped = new Promise<never>((_, no) => { void stop?.then(() => no(new Error('stopped'))); });
+  stopped.catch(() => {});
+  try {
+    return await Promise.race([openGatt(f, handlers), stopped]);
+  } catch (e) {
+    // an attempt that ended half way holds the band's only connection otherwise
+    devices.get(f.id)?.gatt?.disconnect();
+    throw e;
+  }
+}
+
+async function openGatt(f: Found, handlers: TransportHandlers): Promise<Transport> {
   const device = devices.get(f.id);
   if (!device?.gatt) throw new Error('The browser has no access to this band. Connect it again.');
   let gone = false;
@@ -59,7 +76,7 @@ export async function open(f: Found, handlers: TransportHandlers): Promise<Trans
     handlers.disconnected();
   };
   device.addEventListener('gattserverdisconnected', onDisconnect);
-  const server = await withTimeout(device.gatt.connect(), 40_000, 'connect');
+  const server = await withTimeout(device.gatt.connect(), 20_000, 'connect');
   const service = await withTimeout(server.getPrimaryService(UUID.service), 15_000, 'service').catch(() => {
     throw new Error('This device is not a band with the CRP protocol (no service fdda).');
   });

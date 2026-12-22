@@ -1,5 +1,5 @@
 Neu:
+• Neue Verbindungslogik: ein verlorenes Armband wird von selbst wiedergefunden, ohne Neustart von App oder Armband
+• Nach dem Start werden nur neue Tage gelesen; vor einem Firmware-Update zuerst die Daten; falsche Nickerchen löschbar
 • Nach einem Firmware-Update ohne neues Koppeln; Messeinstellungen werden wiederhergestellt
 • Armband → Alle Funktionen testen: prüft das Armband mit einem Tipp, das Ergebnis lässt sich teilen
-• Zuverlässigeres Koppeln mit MOOP-Firmware: zweiter Versuch, Neustart nach alter Kopplung
-• MOOP-Firmware-Updates über das Original: Die offizielle Firmware bleibt immer auf dem Armband

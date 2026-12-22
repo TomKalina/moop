@@ -154,8 +154,8 @@ export function hrZones(hr: readonly number[], age: number, minutesPerReading = 
 }
 
 /**
- * The lowest stored HRV that counts as a reading. The vendor's 25–29 fillers never reach the store (protocol.ts keeps only 30 ms
- * and more from its firmware); MOOP firmware's real RMSSD may be lower.
+ * The lowest stored HRV that counts as a reading. The vendor's 25–29 fillers are not in the store (protocol.ts keeps only 30 ms and
+ * more from its firmware, migrate() took out the older ones); MOOP firmware's real RMSSD may be lower.
  */
 export const HRV_MIN = 10;
 /** A day's HRV slots with the band's fillers taken out (0 = no reading). */

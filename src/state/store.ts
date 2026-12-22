@@ -8,6 +8,7 @@ import { AppState, Platform } from 'react-native';
 import * as ble from '../ble/ble';
 import type { Found } from '../ble/types.ts';
 import { Band, type LogLine } from '../crp/band.ts';
+import { BandLink, type Conn, type Target } from '../crp/link.ts';
 import { type Alarm, type BandEvent, cmd, type Goals, type Reminder, type SpotKind, type TimingKind } from '../crp/extra.ts';
 import { identityResults, PROBES, type ProbeResult, probeReport, probeResult } from '../crp/probe.ts';
 import { CRP, frame, queryTimingState, setHonestHrv, setUserInfo, timing, toHex } from '../crp/protocol.ts';
@@ -17,11 +18,11 @@ import { downloadUpdate, findOfficial, findUpdate, type Offer, zipImages } from 
 import { findMoop, holdsVersion } from '../crp/moopFeed.ts';
 import { isMoopFirmware } from '../data/firmware.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
-import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, migrate, type Profile, prune, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
+import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, type Profile, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
 import { bandKind } from '../data/sportNames.ts';
 import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
-import { type Effort, effortWorkout, refreshEnergy, saveManualWorkout } from '../data/efforts.ts';
+import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.ts';
 import type { Workout } from '../data/model.ts';
 import { markLogged, noneOfThem, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
@@ -30,6 +31,7 @@ import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
 import { busy, busyIfIdle, done, stallLines, startSettled, watchStalls } from './stall.ts';
 import { answered as answeredQ, FRESH, later as laterQ, type Question, shown as shownQ } from '../data/questions.ts';
+import { fromStored, storedChanges } from '../data/stored.ts';
 import { setMigraineLevel } from '../data/migraine.ts';
 import { BackupError, mergeBackup, parseBackup } from '../data/backup.ts';
 
@@ -40,7 +42,7 @@ export type TrainingNow = { type: number; state: 'running' | 'paused'; startedAt
 export type State = {
   ready: boolean;
   data: Data;
-  conn: 'off' | 'connecting' | 'on';
+  conn: Conn;
   demo: boolean;
   sync: { done: number; total: number; label: string } | null;
   error: string | null;
@@ -63,7 +65,7 @@ export type State = {
 };
 
 export type FirmwareUpdate = {
-  phase: 'looking' | 'latest' | 'ready' | 'switching' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
+  phase: 'looking' | 'latest' | 'ready' | 'reading' | 'switching' | 'downloading' | 'sending' | 'restarting' | 'done' | 'failed';
   /** From the vendor's server, from the MOOP firmware server (`moop`, with its `notes` by language), or (`fromFile`) a firmware
    * zip the owner picked. */
   offer?: Offer & { fromFile?: boolean; moop?: boolean; notes?: Record<string, string> };
@@ -132,15 +134,11 @@ async function save() {
   const t0 = Date.now();
   const mine = busyIfIdle('saving');
   const d = state.data;
-  const puts: [string, string][] = [];
-  const deletes: string[] = [];
-  for (const [k, day] of Object.entries(d.days)) if (saved.days[k] !== day) puts.push([`${PREFIX}day:${k}`, JSON.stringify(day)]);
-  for (const k of Object.keys(saved.days)) if (!(k in d.days)) deletes.push(`${PREFIX}day:${k}`);
-  for (const k of ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout', 'questions', 'migraine'] as const) if (saved[k] !== d[k]) puts.push([PREFIX + k, JSON.stringify(d[k] ?? null)]);
+  const { puts, deletes } = storedChanges(saved, d);
   saved = d;
   try {
-    if (puts.length) await AsyncStorage.multiSet(puts);
-    if (deletes.length) await AsyncStorage.multiRemove(deletes);
+    if (puts.length) await AsyncStorage.multiSet(puts.map(([k, v]): [string, string] => [PREFIX + k, v]));
+    if (deletes.length) await AsyncStorage.multiRemove(deletes.map((k) => PREFIX + k));
     // the save runs on the same thread as the screens: a slow one is worth seeing in the log
     if (Date.now() - t0 > 150) note(`saving ${puts.length} items took ${Date.now() - t0} ms`);
   } catch (e) {
@@ -157,23 +155,19 @@ export async function init() {
   busy('loading the data');
   const demo = Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
   let data = emptyData();
+  saved = data;
   if (!demo) {
     try {
       const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
       const all = new Map((await AsyncStorage.multiGet(keys)).map(([k, v]) => [k.slice(PREFIX.length), v === null ? null : JSON.parse(v)] as const));
-      for (const [k, v] of all) {
-        if (k.startsWith('day:')) data.days[k.slice(4)] = v as Data['days'][string];
-        else if ((v !== null && k in data) || k === 'live' || k === 'managed' || k === 'schema' || k === 'removed' || k === 'relax' || k === 'dismissed' || k === 'sports' || k === 'customSports' || k === 'hiddenSports' || k === 'relabel' || k === 'effortRules' || k === 'sportIcons' || k === 'todayLayout' || k === 'questions' || k === 'migraine') (data as Record<string, unknown>)[k] = v ?? undefined;
-      }
-      data.band = { ...data.band, timing: data.band.timing ?? {}, silent: data.band.silent ?? {} };
+      const stored = fromStored(all, Date.now());
+      data = stored.data;
+      saved = stored.saved;
       setHonestHrv(isMoopFirmware(data.band.firmware));
-      if (all.size && !all.has('schema')) data.schema = 1;
-      data = refreshEnergy(migrate(prune(data, Date.now())));
     } catch (e) {
       console.warn('load failed', e);
     }
   }
-  saved = data;
   busy('first draw of the screens');
   set({ data, ready: true, demo });
   void afterInteractions().then(() => { done('first draw of the screens'); startSettled(note); });
@@ -191,16 +185,14 @@ export async function init() {
       busy('back from the background');
       setTimeout(() => void afterInteractions().then(() => { done('back from the background'); return autoConnect(); }), 1_200);
     });
+    void ble.onTurnedOn(() => { if (AppState.currentState === 'active') void autoConnect(); }).catch(() => {});
   }
 }
 
 // ── The band ──
 
+/** The connected band; kept up by `link` (crp/link.ts). */
 let band: Band | null = null;
-let device: Found | null = null;
-let wanted = false;
-let retry = 0;
-let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let stopSync = false;
 let stopProbe = false;
 /** The owner tapped Odpojit: no automatic reconnect in this page until a tap connects again. */
@@ -244,132 +236,65 @@ function onEvents(events: BandEvent[]) {
   }
 }
 
-/** `quiet`: a failure is not shown (an automatic reconnect that may simply find the band out of range). */
 /** What the error banner says when the band did not let this phone pair. */
 const PAIR_REFUSED = 'The band did not let this phone pair. Connect again and press the band\'s button while it buzzes and flashes.';
-/** What it says when the phone's old pairing made the link answer nothing, and MOOP dropped it. */
-const PAIR_AGAIN = 'The band answered nothing: the phone\'s old pairing with it no longer fit, and MOOP dropped it. Connect again and press the band\'s button while it buzzes and flashes.';
+/** What it says when the remembered band cannot be reached for a while. */
+const AWAY = 'The band is not reachable now. MOOP keeps trying while it is open.';
+const NO_BLUETOOTH = 'Turn Bluetooth on.';
+let bluetoothOff = false;
 
-/**
- * MOOP firmware from 0.7.0 answers only the phone it keeps, paired with a press of the band's button; its 0x20/8 says whether
- * this link must pair first and whether it is encrypted. A link that is not encrypted pairs then, while the screens ask for the
- * press: a band that keeps no phone yet gets this one, so it is safe from then on. When the band needs it and it fails, the
- * connection ends; when the band would answer anyway (it keeps no phone), MOOP goes on. Vendor firmware is not asked (it would
- * not answer), nor MOOP firmware before 0.7.0 beyond one short question.
- */
-async function ensurePaired(b: Band, name: string) {
-  // what the band runs, asked first: right after an update the stored version is still the one before
-  const v = await b.ask(frame(3, 3), { timeoutMs: 2_000, tries: 2 }).catch(() => null);
-  const fw = v?.events.find((x) => x.type === 'firmware');
-  if (!isMoopFirmware(fw?.type === 'firmware' ? fw.version : state.data.band.firmware) && !/^MOOP/i.test(name)) return;
-  // MOOP firmware answers 3/3 to anyone; a link where it answers nothing at all is one the phone tried to encrypt with keys the
-  // band no longer has (seen on the owner's band): the phone's pairing is dropped and the next connection pairs anew
-  if (!fw && b.transport?.unbond && (await b.transport.unbond())) {
-    note('no answer at all: the phone\'s old pairing was dropped');
-    throw new Error(PAIR_AGAIN);
-  }
-  const asked = await b.ask(cmd.pairingState(), { timeoutMs: 2_000, tries: 1 }).catch(() => null);
-  let first = asked?.events.find((x) => x.type === 'pairing');
-  // a phone that keeps a pairing with the band encrypts the link by itself (the band asks for it at once: firmware 0.7.4), but
-  // not before the first questions: given 4 s before a new pairing, which would drop the one it has and ask for the button again
-  if (first?.type === 'pairing' && !first.encrypted && (await b.transport?.bonded?.())) {
-    for (let i = 0; i < 8 && first?.type === 'pairing' && !first.encrypted; i++) {
-      await wait(500);
-      const again = await b.ask(cmd.pairingState(), { timeoutMs: 1_500, tries: 1 }).catch(() => null);
-      first = again?.events.find((x) => x.type === 'pairing') ?? first;
-    }
-    if (first?.type === 'pairing' && first.encrypted) note('encrypted with the pairing the phone keeps');
-    // the phone's pairing did not encrypt: it no longer fits the band's (the band lost or replaced it); dropped, and the next
-    // connection, a moment later, pairs anew
-    else if (b.transport?.unbond && (await b.transport.unbond())) {
-      note('the phone\'s pairing does not fit the band\'s: dropped');
-      throw new Error(PAIR_AGAIN);
-    }
-  }
-  // a new MOOP firmware answers any phone until one confirms it (else it goes back to the official one after 60 s): confirmed
-  // first, so a slow press of the button cannot run its time out
-  if (first?.type === 'pairing' && !first.needed) await b.ask(otaFrames.confirm(), { timeoutMs: 3_000, tries: 1 }).catch(() => null);
-  if (!first || first.type !== 'pairing' || first.encrypted || !b.transport?.bond) {
-    if (first?.type === 'pairing' && first.needed && !b.transport?.bond) throw new Error(PAIR_REFUSED);
-    return;
-  }
-  note(first.needed ? 'the band asks to pair: waiting for its button' : 'pairing the band: waiting for its button');
-  set({ pairing: 'waiting' });
-  const bond = b.transport.bond.bind(b.transport);
-  /** One pairing: true once the band says this link is encrypted. */
-  const attempt = async () => {
-    try {
-      await bond();
-      const after = await b.ask(cmd.pairingState(), { timeoutMs: 3_000, tries: 2 }).catch(() => null);
-      return !!after?.events.some((x) => x.type === 'pairing' && x.encrypted);
-    } catch (e) {
-      note(`pairing failed: ${e instanceof Error ? e.message : String(e)}`);
-      return false;
-    }
-  };
-  try {
-    // a press that came late (after the band's 25 s) still opens 30 s in which the band lets a phone in at once: one more try
-    let ok = await attempt();
-    if (!ok && b.connected) { note('pairing: one more try'); ok = await attempt(); }
-    note(ok ? 'paired' : 'not paired');
-    if (!ok && first.needed) throw new Error(PAIR_REFUSED);
-  } finally {
-    set({ pairing: null });
-  }
-}
-
-async function attach(make: (b: Band) => Promise<{ id: string; name: string }>, quiet = false) {
-  set({ conn: 'connecting', ...(quiet ? {} : { error: null }) });
-  const b = new Band();
-  b.log = log;
-  b.subscribe(onEvents);
-  b.onClosed = () => {
+const link = new BandLink({
+  firmware: () => state.data.band.firmware,
+  attended: () => AppState.currentState === 'active',
+  note,
+  prepare(b) {
+    b.log = log;
+    b.subscribe(onEvents);
+    if (state.demo) b.gapMs = 5;
+  },
+  conn: (conn) => set({ conn }),
+  pairing: (on) => set({ pairing: on ? 'waiting' : null }),
+  ready(b, info) {
+    band = b;
+    update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
+    set({ error: null });
+    void sync(readMode(state.data, Date.now()));
+  },
+  closed(b) {
     if (band !== b) return;
     band = null;
-    set({ conn: 'off', sync: null, measure: null, finding: false, liveHr: null });
-    note('disconnected');
-    if (wanted && device && retry < 3) {
-      // 5, 10 and 20 seconds, then it waits for the app to be opened again
-      const wait = 5_000 * 2 ** retry++;
-      retryTimer = setTimeout(() => { retryTimer = null; if (wanted && device) void connectDevice(device, true); }, wait);
-    }
-  };
-  try {
-    const info = await make(b);
-    await ensurePaired(b, info.name);
-    band = b;
-    retry = 0;
-    update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
-    set({ conn: 'on' });
-    void sync(readMode(state.data, Date.now()));
-  } catch (e) {
-    b.onClosed = () => {};
-    b.disconnect();
-    const message = e instanceof Error ? e.message : String(e);
-    // a pairing dropped because it no longer fitted: the next connection pairs anew, by itself in a moment
-    if (message === PAIR_AGAIN && wanted && device && retry < 3) {
-      retry++;
-      const d = device;
-      set({ conn: 'off' });
-      retryTimer = setTimeout(() => { retryTimer = null; if (wanted) void connectDevice(d, true); }, 2_000);
-      return;
-    }
+    set({ sync: null, measure: null, finding: false, liveHr: null });
+  },
+  problem(p) {
+    if (p === 'away') set({ error: bluetoothOff ? NO_BLUETOOTH : AWAY });
+    else if (p === 'refused') set({ error: PAIR_REFUSED });
     // closing the browser's chooser is not an error
-    if (quiet && message !== PAIR_REFUSED && message !== PAIR_AGAIN) { note(`reconnect failed: ${message}`); set({ conn: 'off' }); }
-    else set({ conn: 'off', error: /cancel|chooser/i.test(message) ? null : message });
-  }
-}
+    else set({ error: /cancel|chooser/i.test(p.message) ? null : p.message || 'The band could not be connected.' });
+  },
+});
 
-async function connectDevice(d: Found, quiet = false) {
-  device = d;
-  wanted = true;
-  if (!quiet) userOff = false;
-  await attach(async (b) => {
-    const t = await ble.open(d, b.handlers);
+/** A firmware update runs: it follows the band's restarts by itself. */
+const updating = () => ['reading', 'switching', 'downloading', 'sending', 'restarting'].includes(state.fwUpdate?.phase ?? '');
+
+const target = (d: Found): Target => ({
+  id: d.id,
+  name: d.name || state.data.band.name || '',
+  known: d.id === state.data.band.id,
+  async open(b, stop) {
+    bluetoothOff = ble.BLE === 'native' && !(await ble.available().catch(() => false));
+    if (bluetoothOff) throw new Error(NO_BLUETOOTH);
+    const t = await ble.open(d, b.handlers, stop);
     b.transport = t;
     return { id: t.id, name: t.name || d.name };
-  }, quiet);
-  if (quiet && state.conn === 'off' && retry >= 3) set({ error: 'The band could not be reconnected. Tap Connect.' });
+  },
+  bonded: () => ble.bonded(d.id),
+  forget: () => ble.forget(d.id),
+});
+
+async function connectDevice(d: Found) {
+  userOff = false;
+  set({ error: null });
+  await link.connect(target(d));
 }
 
 /** Connects to a band the owner picked: from the browser's chooser, or from the scan list on the phone. */
@@ -408,15 +333,21 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   if (state.demo || !id || id === 'sim') return 'skipped';
   // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
   const before = state.data.band.lastSync;
-  if (state.conn === 'on') void sync('full');
-  else if (state.conn === 'off') await autoConnect();
-  if (!(await waitFor(() => state.conn !== 'connecting', 30_000)) || state.conn === 'off') return 'skipped';
-  await waitFor(() => state.data.band.lastSync !== before || state.conn === 'off', 180_000);
-  await extras;
-  await waitFor(() => !healthBusy(), 60_000);
-  await flushSave();
-  if (AppState.currentState !== 'active') { wanted = false; band?.disconnect(); }
-  return 'read';
+  const read = () => state.data.band.lastSync !== before;
+  try {
+    if (state.conn === 'on') void sync('full');
+    else void autoConnect();
+    await waitFor(() => state.conn === 'on' || read(), 90_000);
+    if (state.conn !== 'on' && !read()) return 'skipped';
+    await waitFor(() => read() || state.conn === 'off', 180_000);
+    await extras;
+    await waitFor(() => !healthBusy(), 60_000);
+    await flushSave();
+    return read() ? 'read' : 'skipped';
+  } finally {
+    // the band holds one connection: it is let go however this ended, also an attempt still under way
+    if (AppState.currentState !== 'active') await Promise.race([link.stop(), wait(10_000)]);
+  }
 }
 
 /** Pull to refresh on Today: read the connected band, or reach the remembered one (which then reads itself). */
@@ -440,13 +371,14 @@ export async function connectKnown(): Promise<boolean> {
  * After a start or when the app comes back to the screen: connects to the remembered band without a tap. Silent when it cannot.
  */
 export async function autoConnect() {
-  if (state.demo || userOff || state.conn !== 'off' || !state.data.band.id || state.data.band.id === 'sim' || retryTimer) return;
-  if (ble.BLE === 'native' && !(await ble.available().catch(() => false))) return;
-  const d = await ble.known(state.data.band.id);
-  if (!d || state.conn !== 'off') return;
-  note('reconnecting the remembered band');
-  retry = 0;
-  await connectDevice({ ...d, name: d.name || state.data.band.name || '' }, true);
+  const id = state.data.band.id;
+  if (state.demo || userOff || !id || id === 'sim') return;
+  // a read or an update under way finds out by itself when the band stops answering
+  if (state.conn === 'connecting' || (state.conn === 'on' && (state.sync || updating()))) return;
+  const d = await ble.known(id).catch(() => null);
+  if (!d || userOff) return;
+  if (state.conn === 'off') note('reconnecting the remembered band');
+  await link.wake(target(d));
 }
 
 /** The remembered band where it can be reached without asking, else the chooser or the scan. Call it from a tap. */
@@ -459,22 +391,21 @@ export const canRemember = ble.canRemember;
 export const BLE_KIND = ble.BLE;
 
 export async function connectDemo() {
-  wanted = false;
-  set({ demo: true });
-  await attach(async (b) => {
-    const t = new SimBand(b.handlers);
-    b.transport = t;
-    b.gapMs = 5;
-    return { id: t.id, name: t.name };
+  set({ demo: true, error: null });
+  await link.connect({
+    id: 'sim', name: 'SimBand', known: false,
+    async open(b) {
+      const t = new SimBand(b.handlers);
+      b.transport = t;
+      return { id: t.id, name: t.name };
+    },
   });
 }
 
 export function disconnect() {
-  wanted = false;
   userOff = true;
-  if (retryTimer) clearTimeout(retryTimer);
   stopSync = true;
-  band?.disconnect();
+  void link.stop();
 }
 
 /** The notification and widget work of the last sync; a background read waits for it before the app is put away. */
@@ -541,6 +472,8 @@ export async function sync(mode: SyncMode = 'full') {
     set({ sync: null });
     void afterInteractions().then(() => done('drawing the read data'));
     note(`read took ${Date.now() - started} ms`);
+    // the last questions got no answer: whether the band is still there is found out now, not at the next tap
+    if (b.connected && b.silent >= 3) void link.check();
   }
 }
 
@@ -660,7 +593,7 @@ export async function runSelfTest() {
       await b.tell(cmd.find(false)).catch(() => {});
       return { ok: null, text: 'sent: the band should have buzzed and flashed' };
     });
-    await step('hr', 'Heart rate', async () => { const v = await measureFor('hr', 70_000); return { ok: !!v, text: v ? `${v} bpm` : 'no value' }; });
+    await step('hr', 'Heart rate', async () => { const v = await measureFor('hr', 110_000); return { ok: !!v, text: v ? `${v} bpm` : 'no value' }; });
     await step('spo2', 'Blood oxygen', async () => { const v = await measureFor('spo2', 90_000); return { ok: !!v, text: v ? `${v} %` : 'no value' }; });
     await step('hrv', 'HRV', async () => { const v = await measureFor('hrv', 110_000); return { ok: !!v, text: v ? `${v} ms` : 'no value' }; });
     if (moop) {
@@ -748,6 +681,14 @@ export async function lookForMoop() {
 export async function installUpdate() {
   const offer = state.fwUpdate?.offer;
   if (!offer || !band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+  // An update may erase what the band holds, so what was not read yet (the night, in the morning) is read first.
+  if (!state.demo) {
+    set({ fwUpdate: { phase: 'reading', offer } });
+    for (const until = Date.now() + 120_000; state.sync && Date.now() < until;) await wait(1_000);
+    const before = state.data.band.fullSyncAt;
+    await sync('full');
+    if (state.data.band.fullSyncAt === before) return set({ fwUpdate: { phase: 'failed', offer, error: 'The band\'s data could not be read first; nothing was changed.' } });
+  }
   // MOOP firmware over MOOP firmware: an update goes into the bank the band does not run, and that is where the official
   // firmware waits. So the band first goes back to the official one for a moment and the update is installed from there, into
   // the bank MOOP firmware had: the official firmware stays on the band, the way back always there.
@@ -1119,8 +1060,9 @@ export async function deleteAllData() {
   disconnect();
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
   await AsyncStorage.multiRemove(keys).catch(() => {});
-  saved = emptyData();
-  set({ data: saved, demo: false });
+  const data = emptyData();
+  saved = { ...data, schema: undefined };
+  set({ data, demo: false });
 }
 
 /** The communication log; first the freezes kept across starts of the app (stall.ts), the reason to share it after one. */

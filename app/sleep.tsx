@@ -103,7 +103,12 @@ export default function Sleep() {
       {naps.length ? (
         <Card>
           <Text style={S.h2}>{t('Naps')}</Text>
-          {naps.map((n) => <View key={n.start} style={S.between}><Text style={S.text}>{clock(n.start)} – {clock(n.end)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{hm(stageMinutes(n).asleep)}</Text></View>)}
+          {naps.map((n) => (
+            <View key={n.start}>
+              <View style={S.between}><Text style={S.text}>{clock(n.start)} – {clock(n.end)}</Text><Text style={[S.text, { fontWeight: '700' }]}>{hm(stageMinutes(n).asleep)}</Text></View>
+              <ConfirmDelete label={t('It was not sleep: delete')} note={t('The nap is deleted in MOOP and the band will not bring it back. A copy already sent to Health Connect stays there; delete it in Health Connect if you want.')} onDelete={() => deleteEntry('sleep', n.start)} />
+            </View>
+          ))}
         </Card>
       ) : null}
       {night ? <Btn label={t('Ask the AI about this night')} style={{ marginVertical: 6 }} onPress={() => router.push({ pathname: '/ai', params: { q: t('How did I sleep the night to {d} and what could make it better?', { d: new Date(`${day}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'numeric' }) }) } })} /> : null}

@@ -85,6 +85,33 @@ test('a second sync skips the past days; a silent command is not asked again', a
   assert.ok(second.length < first / 2);
 });
 
+test('a link that dies in the middle of a read: nothing is taken for unknown, the read is not counted as done', async () => {
+  for (const from of [5, 20, 40, 60]) {
+    const c = await connect();
+    const write = c.band.transport.write.bind(c.band.transport);
+    let n = 0;
+    c.band.transport.write = async (f) => { if (n++ < from) await write(f); };
+    c.ctx.optionalMs = 40;
+    const ask = c.band.ask.bind(c.band);
+    c.band.ask = (f, o = {}) => ask(f, { ...o, timeoutMs: 40 });
+    await syncBand(c.band, c.ctx, 'full');
+    assert.deepEqual(c.data.band.silent, {});
+    assert.equal(c.data.band.lastSync, undefined);
+    assert.ok(n < from + 12, `${n - from} questions into the void`);
+  }
+});
+
+test('one lost question is asked again and hides nothing', async () => {
+  const c = await connect();
+  const write = c.band.transport.write.bind(c.band.transport);
+  let lost = 0;
+  c.band.transport.write = async (f) => { if (f[4] === 2 && f[5] === 56 && !lost) lost++; else await write(f); };
+  await syncBand(c.band, c.ctx, 'full');
+  assert.equal(lost, 1);
+  assert.equal('2/56' in c.data.band.silent, false);
+  assert.ok(c.data.band.lastSync);
+});
+
 test('a band without sleep sessions is asked for the nightly records', async () => {
   const c = await connect({ silent: ['7/0', '7/4', '7/10', '7/7'] });
   await syncBand(c.band, c.ctx, 'full');

@@ -92,6 +92,7 @@ export default function Firmware() {
               {!connected ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Connect the band first.')}</Text> : null}
             </>
           ) : null}
+          {u.phase === 'reading' ? <Text style={S.text}>{t('MOOP first reads the data from the band; the update may erase them there…')}</Text> : null}
           {u.phase === 'downloading' ? <Text style={S.text}>{t('Downloading the firmware…')}</Text> : null}
           {u.phase === 'sending' ? (
             <>

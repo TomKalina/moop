@@ -39,7 +39,7 @@ function MeasureBox({ kind, unit, resting }: { kind: SpotKind; unit: string; res
   const running = !!mine && !mine.value && !mine.failed;
   const now = useNow(250, running);
   const seconds = mine ? Math.max(0, Math.floor((now - mine.startedAt) / 1000)) : 0;
-  const timedOut = running && seconds > 90;
+  const timedOut = running && seconds > 110; // MOOP firmware measures the heart rate up to 80 s when the hand moves
   if (!mine) return <Btn primary label={t('Measure now')} disabled={conn !== 'on' || !!m} onPress={() => void measure(kind)} />;
   const again = () => void stopMeasure().then(() => measure(kind));
   if (mine.value) {

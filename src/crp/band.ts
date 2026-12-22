@@ -16,8 +16,18 @@ export type TransportHandlers = {
   battery(percent: number): void;
   /** 2a37: live heart rate. */
   heartRate(bytes: Uint8Array): void;
-  disconnected(): void;
+  /** `status`: Android's reason of the end, where it gives one. */
+  disconnected(status?: number): void;
 };
+
+/** The connection came up and ended before it could be used. */
+export class LinkLost extends Error {
+  readonly status?: number;
+  constructor(status?: number) {
+    super(`The connection ended${status === undefined ? '' : ` (${status})`}.`);
+    this.status = status;
+  }
+}
 
 export interface Transport {
   readonly id: string;
@@ -35,9 +45,6 @@ export interface Transport {
   /** Pairs the phone with the band (MOOP firmware from 0.7.0 answers only the phone it keeps); missing where the platform pairs
    * by itself. Resolves once paired. */
   bond?(): Promise<void>;
-  /** Drops the phone's pairing with the band (Android), as one that no longer matches the band's makes a link that answers
-   * nothing; true when there was one. */
-  unbond?(): Promise<boolean>;
   /** Whether the phone keeps a pairing with this band (Android). */
   bonded?(): Promise<boolean>;
   disconnect(): void;
@@ -52,9 +59,16 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export class Band {
   private assembler = new FrameAssembler();
   private chain: Promise<unknown> = Promise.resolve();
-  private waiting: { group: number; cmd: number; match?: Match; done: (r: Reply) => void } | null = null;
+  private waiting: { group: number; cmd: number; match?: Match; done: (r: Reply | null) => void } | null = null;
   private listeners = new Set<(events: BandEvent[], frame: Uint8Array | null) => void>();
   private closed = false;
+  private markGone: () => void = () => {};
+  /** Resolves when the connection is over: whatever waits for the band (a pairing, a question) can end with it. */
+  readonly gone = new Promise<void>((r) => { this.markGone = r; });
+  /** Why it ended, where the phone says. */
+  goneStatus?: number;
+  /** Questions in a row without an answer: a link that only looks alive. */
+  silent = 0;
   /** The pause Da Halo's SDK keeps between two frames. */
   gapMs = 60;
   /** The clock that dates the band's day-relative history ("today", "2 days ago"); tests set a fixed one. */
@@ -69,6 +83,7 @@ export class Band {
       const f = this.assembler.append(bytes);
       if (!f) return;
       const events = decodeAll(f, this.now());
+      this.silent = 0;
       this.log({ at: Date.now(), dir: 'in', text: `${f[4]}/${f[5]} ${toHex(f)}` });
       const w = this.waiting;
       if (w && f[4] === w.group && f[5] === w.cmd && matches(w.match, f)) {
@@ -80,9 +95,15 @@ export class Band {
     steps: (bytes) => this.emit(decodeSteps(bytes), null),
     battery: (percent) => this.emit([{ type: 'battery', percent, mv: null }], null),
     heartRate: (bytes) => this.emit(decodeRealtimeHr(bytes), null),
-    disconnected: () => {
+    disconnected: (status) => {
+      if (this.closed) return;
       this.closed = true;
+      this.goneStatus = status;
+      // the question under way ends now, not after its time
+      const w = this.waiting;
       this.waiting = null;
+      w?.done(null);
+      this.markGone();
       this.onClosed();
     },
   };
@@ -125,6 +146,8 @@ export class Band {
         this.waiting = null;
         if (this.gapMs) await sleep(this.gapMs);
         if (r) return r;
+        if (!this.connected) break;
+        this.silent++;
         this.log({ at: Date.now(), dir: 'note', text: `no reply ${frame[4]}/${frame[5]}` });
       }
       return null;

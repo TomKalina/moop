@@ -80,8 +80,9 @@ export type ExtraEvent =
   | { type: 'detectedHr'; id: number; offset: number; bpm: number[] }
   | { type: 'gomore'; supported: boolean; kind: number }
   | { type: 'gomoreKey'; saved: boolean }
-  /** MOOP firmware's 0x20/8: this link must pair first (the band keeps another phone), it is encrypted, a request waits for the band's button. */
-  | { type: 'pairing'; needed: boolean; encrypted: boolean; waiting: boolean }
+  /** MOOP firmware's 0x20/8: this link must pair first (the band keeps a phone), it is encrypted, a request waits for the band's
+   * button, and whether the band keeps a paired phone at all (undefined where it does not say). */
+  | { type: 'pairing'; needed: boolean; encrypted: boolean; waiting: boolean; bonded?: boolean }
   | { type: 'sleepState'; asleep: boolean }
   | { type: 'sleepEnd'; ok: boolean }
   | { type: 'chronotype'; state: number; chronotype: number; confident: boolean; bedtime: number }
@@ -278,7 +279,7 @@ export function decodeExtra(fr: Uint8Array, now: Date = new Date()): ExtraEvent[
   const one = (e: ExtraEvent): ExtraEvent[] => [e];
 
   if (g === 4) { const e = decodeOta(fr); return e ? [e] : []; }
-  if (is(g, c, X.PAIRING) && p.length >= 3) return one({ type: 'pairing', needed: p[0] > 0, encrypted: p[1] > 0, waiting: p[2] > 0 });
+  if (is(g, c, X.PAIRING) && p.length >= 3) return one({ type: 'pairing', needed: p[0] > 0, encrypted: p[1] > 0, waiting: p[2] > 0, ...(p.length > 3 ? { bonded: p[3] > 0 } : {}) });
   if (g === 1) {
     if (c === 12 && p.length) return one({ type: 'trainingState', state: p[0], trainingType: null });
     if (c === 32 && p.length >= 2) { const v = le16(p, 0) / 10; return v >= 28 && v <= 50 ? one({ type: 'spot2', kind: 'temp', value: v }) : []; }

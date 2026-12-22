@@ -134,6 +134,17 @@ test('HRV below 30 ms: the vendor\'s fillers dropped, MOOP firmware\'s real valu
   assert.deepEqual(decodeFrame(frame(1, CRP.MEASURE_HRV, [18])), [{ type: 'rejected', group: 1, cmd: CRP.MEASURE_HRV }]);
 });
 
+test('a sleeper\'s heart rate below 40 is kept from MOOP firmware', () => {
+  const values = () => decodeFrame(frame(2, CRP.HISTORY_HR, [0, 0, 38, 29, 42, ...new Array(141).fill(0)]), at('2026-07-24T12:00:00Z')).filter((e) => e.type === 'sample').map((e) => e.value);
+  assert.deepEqual(values(), [42]);
+  setHonestHrv(true);
+  try {
+    assert.deepEqual(values(), [38, 42]);
+    assert.deepEqual(decodeFrame(frame(1, CRP.MEASURE_HR, [38])), [{ type: 'spot', kind: 'hr', value: 38 }]);
+    assert.deepEqual(decodeFrame(frame(1, CRP.MEASURE_HR, [0])), [{ type: 'rejected', group: 1, cmd: CRP.MEASURE_HR }]);
+  } finally { setHonestHrv(false); }
+});
+
 test('an empty history part has no samples but still asks for the next part; a wild day is an ack', () => {
   const events = decodeFrame(frame(2, CRP.HISTORY_SPO2, new Array(146).fill(0)));
   assert.deepEqual(events, [{ type: 'historyPart', kind: 'spo2', day: 0, part: 0, next: 1 }]);

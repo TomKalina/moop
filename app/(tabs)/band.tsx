@@ -64,6 +64,7 @@ export default function Band() {
           ) : (
             <>
               <Btn primary style={{ flex: 1 }} disabled={conn === 'connecting'} label={t('Connect the band')} onPress={() => void connectAny().then(goScan)} />
+              {conn === 'connecting' ? <Btn label={t('Stop')} onPress={disconnect} /> : null}
               {BLE_KIND === 'web' ? <Btn disabled={conn === 'connecting'} label={t('All devices')} onPress={() => void connect(true)} /> : null}
             </>
           )}

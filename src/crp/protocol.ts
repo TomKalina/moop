@@ -179,11 +179,13 @@ export function decodeSteps(b: Uint8Array): CrpEvent[] {
 
 /**
  * The lowest HRV taken as a reading. The official firmware sends nothing below 25 and fills gaps with 25–29 (as its data show),
- * so from it only 30 ms and more count; MOOP firmware measures RMSSD itself, which is often below 30 (store.ts sets it by the
- * firmware).
+ * so from it only 30 ms and more count; MOOP firmware measures RMSSD itself, which is often below 30. The heart rate likewise: 40
+ * and more from the official firmware, 30 and more from MOOP's, as a sleeper's falls under 40 (store.ts sets both by the firmware).
  */
 let hrvFloor = 30;
-export const setHonestHrv = (honest: boolean) => { hrvFloor = honest ? 10 : 30; };
+let hrFloor = 40;
+export const setHonestHrv = (honest: boolean) => { hrvFloor = honest ? 10 : 30; hrFloor = honest ? 30 : 40; };
+const floorOf = (r: { kind: string; min: number }) => (r.kind === 'hrv' ? hrvFloor : r.kind === 'hr' ? hrFloor : r.min);
 
 const SPOT: Record<number, { kind: 'hr' | 'hrv' | 'spo2' | 'stress'; min: number; max: number }> = {
   [CRP.MEASURE_HR]: { kind: 'hr', min: 40, max: 200 },
@@ -217,7 +219,7 @@ function decodeHistory(cmd: number, p: Uint8Array, now: Date): CrpEvent[] | null
   for (let i = 2, slot = 0; i + step - 1 < p.length; i += step, slot++) {
     const value = h.wide ? p[i] | (p[i + 1] << 8) : p[i];
     // 0 is "no reading"; out of the vendor's range is a slot the band never filled
-    if (value >= (h.kind === 'hrv' ? hrvFloor : h.min) && value <= h.max) out.push({ type: 'sample', kind: h.kind, at: midnight + (part * perPart + slot) * SLOT_MS, value });
+    if (value >= floorOf(h) && value <= h.max) out.push({ type: 'sample', kind: h.kind, at: midnight + (part * perPart + slot) * SLOT_MS, value });
   }
   const last = h.wide ? 3 : 1;
   out.push({ type: 'historyPart', kind: h.kind, day, part, next: part >= last ? null : part + 1 });
@@ -386,8 +388,7 @@ export function decodeFrame(f: Uint8Array, now: Date = new Date()): CrpEvent[] {
     const s = SPOT[cmd];
     if (!s) return [ack];
     const value = p.length ? p[0] : -1;
-    const min = s.kind === 'hrv' ? hrvFloor : s.min;
-    return value >= min && value <= s.max ? [{ type: 'spot', kind: s.kind, value }] : [{ type: 'rejected', group, cmd }];
+    return value >= floorOf(s) && value <= s.max ? [{ type: 'spot', kind: s.kind, value }] : [{ type: 'rejected', group, cmd }];
   }
   if (group === CRP.SLEEP_GROUP) return decodeSleepGroup(cmd, p) ?? [ack];
   if (group === CRP.HISTORY) {

@@ -1,6 +1,6 @@
 New:
+• Reworked connection: a lost band is found again by itself, without restarting the app or the band
+• After a start only new days are read from the band; its data are read before a firmware update; a false nap can be deleted
 • No new pairing after a firmware update; measuring settings restored by themselves
 • Band → Test all functions: tries the band with one tap, the result can be shared
-• More reliable pairing with MOOP firmware: a second try, and recovery from an old pairing
 • MOOP firmware updates by way of the original: the official firmware always stays on the band
-• Band firmware: the original, or the experimental MOOP firmware (with a warning of its risks), or one from a file

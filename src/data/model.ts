@@ -2,6 +2,7 @@
 // measurements, the workouts, and what is known of the band and its settings. Pure, so the tests run it under node.
 import type { Alarm, BandEvent, DetectedActivity, Goals, Reminder, TimingKind, Training } from '../crp/extra.ts';
 import type { SleepStage } from '../crp/protocol.ts';
+import { isMoopFirmware } from './firmware.ts';
 import { CUSTOM_FROM, type CustomSport } from './sportNames.ts';
 import type { QuestionState } from './questions.ts';
 import type { TodayLayout } from './today.ts';
@@ -106,7 +107,7 @@ export type Data = {
    * connect. Until then a sync only sets the band's clock.
    */
   managed?: boolean;
-  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026). */
+  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026), 3 without the official firmware's HRV fillers. */
   schema?: number;
   /**
    * Starts of the nights and workouts the owner deleted. The band keeps about a week of them and every sync reads them again,
@@ -145,14 +146,26 @@ export const KEEP_DAYS = 400;
 
 export const defaultProfile = (): Profile => ({ heightCm: 175, weightKg: 75, birthYear: new Date().getFullYear() - 35, male: true, strideCm: 75 });
 export const defaultGoals = (): Goals => ({ steps: 8000, kcal: 400, minutes: 30, distanceM: 6000 });
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 export const emptyData = (): Data => ({ days: {}, sleep: [], spots: [], workouts: [], tags: {}, band: { timing: {}, silent: {} }, profile: defaultProfile(), goals: defaultGoals(), schema: SCHEMA });
 
-/** Data stored by an older version brought to the current layout. */
+/** The first day a band ran MOOP firmware: before it every HRV came from the official one. */
+const FIRST_MOOP_DAY = '2026-12-20';
+
+/** Data stored by an older version brought to the current layout; a day nothing changes stays the same object. */
 export function migrate(data: Data): Data {
-  if ((data.schema ?? 1) >= SCHEMA) return data;
-  // schema 1 kept the day totals unscaled (kcal × 10 000, centimetres): drop them and read the days again
-  const days = Object.fromEntries(Object.entries(data.days).map(([k, d]) => { const { totals: _t, syncedAt: _s, ...rest } = d; return [k, rest]; }));
+  const from = data.schema ?? 1;
+  if (from >= SCHEMA) return data;
+  const moop = isMoopFirmware(data.band.firmware);
+  const days = Object.fromEntries(Object.entries(data.days).map(([k, day]) => {
+    let d = day;
+    // schema 1 kept the day totals unscaled (kcal × 10 000, centimetres): drop them and read the days again. Up to 0.5.52 the
+    // version was not stored, so scaled totals come here too: those stay.
+    if (from < 2 && d.totals && (d.totals.kcal >= 10_000 || d.totals.distance >= 200_000)) { const { totals: _t, syncedAt: _s, ...rest } = d; d = rest; }
+    // schema 2 still held the official firmware's HRV fillers (25–29 at random, up to 0.5.38); MOOP firmware's 25–29 are real
+    if ((!moop || k < FIRST_MOOP_DAY) && d.hrv.some((v) => v >= 25 && v < 30)) d = { ...d, hrv: d.hrv.map((v) => (v >= 25 && v < 30 ? 0 : v)) };
+    return [k, d];
+  }));
   return { ...data, days, schema: SCHEMA };
 }
 
@@ -228,7 +241,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
         if (data.removed?.includes(e.start)) break;
         const old = sleep.find((s) => s.start === e.start);
         const s: Sleep = { nap: false, ...old, start: e.start, end, stages: e.stages.map((x) => STAGE_CHAR[x]).join('') };
-        sleep = [...sleep.filter((x) => x.start !== e.start), s].sort((a, b) => a.start - b.start);
+        sleep = putSleep(sleep, s);
         break;
       }
       case 'spot': spots = putSpot(spots, { kind: e.kind, at: now, value: e.value }); break;
@@ -277,6 +290,18 @@ export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number
     start: a.start, end: a.end, seconds: Math.max(0, Math.round((a.end - a.start) / 1000)), type: a.type === 1 ? 252 : a.type === 2 ? 251 : 255,
     steps: a.steps, distanceM: 0, kcal: a.kcal, goalType: 0xff, goalValue: 0, hr, detected: true, zones, avgHr: a.hr,
   };
+}
+
+/**
+ * Files a night or nap the band reports. The band may report the same sleep with another start later (MOOP firmware works it out
+ * anew from its minutes), so a stored one covered by at least half goes. But one that lies mostly within a longer stored one is
+ * left out: the band may hold only the end of that night any more.
+ */
+export function putSleep(sleep: readonly Sleep[], s: Sleep): Sleep[] {
+  const common = (x: Sleep) => Math.min(x.end, s.end) - Math.max(x.start, s.start);
+  const rest = sleep.filter((x) => x.start !== s.start && !(common(x) > 0 && common(x) >= (x.end - x.start) / 2));
+  if (rest.some((x) => common(x) > (s.end - s.start) / 2)) return [...sleep];
+  return [...rest, s].sort((a, b) => a.start - b.start);
 }
 
 /** Files a workout under another sport (a band's guess that was wrong, a stand-in kind). */

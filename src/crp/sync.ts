@@ -2,7 +2,7 @@
 // workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
 // then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
 // remembered and not asked again for a week.
-import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, putWorkout, type Sleep } from '../data/model.ts';
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, putSleep, putWorkout, type Sleep } from '../data/model.ts';
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
@@ -46,14 +46,32 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       if (on) s[k] = at; else delete s[k];
       return { ...d, band: { ...d.band, silent: s } };
     });
-  const live = () => band.connected && !ctx.stopped();
+  /** The band answers nothing at all any more, though the link seems up. */
+  let mute = false;
+  const live = () => band.connected && !mute && !ctx.stopped();
+  /**
+   * No answer to a question the band may not know: whether it does not know it, or answers nothing any more. Taken for the first,
+   * a link that died in the middle of a read hid every history asked after that for a week.
+   */
+  const unknown = async () => {
+    if (!band.connected) return false;
+    if (await band.ask(queryFirmware(), { timeoutMs: optionalMs })) return true;
+    mute = true;
+    return false;
+  };
 
-  /** A question the band may not know: one try, and a silence is remembered. */
+  /** A question the band may not know: asked again only when the band answers other questions, and a second silence is remembered. */
   const optional = async (frame: Uint8Array, match?: number[]) => {
     const k = key(frame);
     if (!live() || silent(k)) return null;
-    const r = await band.ask(frame, { match, timeoutMs: optionalMs, tries: 1 });
-    if (band.connected) setSilent(k, !r);
+    const once = () => band.ask(frame, { match, timeoutMs: optionalMs, tries: 1 });
+    let r = await once();
+    if (!r) {
+      if (!(await unknown())) return null;
+      r = await once();
+    }
+    if (r) setSilent(k, false);
+    else if (band.connected) setSilent(k, true);
     return r;
   };
   const must = (frame: Uint8Array, match?: number[]) => (live() ? band.ask(frame, { match }) : Promise.resolve(null));
@@ -101,7 +119,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         part = end ? end.next : null;
       }
       if (got) answered = true;
-      else if (day > 0 && !answered) { if (band.connected) setSilent(k, true); return; }
+      else if (day > 0 && !answered) { if (await unknown()) setSilent(k, true); return; }
     }
     if (answered) setSilent(k, false);
   };
@@ -169,7 +187,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       // ("algo sleep force"), so it is done only on a full sync in the morning: at night it could cut a night in two.
       const hour = now.getHours();
       // never in a background read: nobody may be awake yet, and the band would cut the night short
-      if (ctx.endSleep && state?.asleep && mode === 'full' && hour >= SLEEP_END_HOURS[0] && hour < SLEEP_END_HOURS[1]) await optional(cmd.sleepEnd());
+      if (ctx.endSleep && state?.asleep && mode === 'full' && hour >= SLEEP_END_HOURS[0] && hour < SLEEP_END_HOURS[1]) await band.ask(cmd.sleepEnd(), { timeoutMs: optionalMs, tries: 1 });
       if (mode === 'full') await optional(cmd.chronotype());
       const list = find(await optional(querySleepSessions()), 'sleepSessions');
       if (!list) return false;
@@ -187,7 +205,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         if (det.nap) {
           const minutes = Math.max(0, Math.round((det.end - det.start) / 60_000));
           const nap: Sleep = { start: det.start, end: det.end, stages: 'l'.repeat(minutes), ...meta };
-          ctx.put((d) => (d.removed?.includes(nap.start) ? d : { ...d, sleep: [...d.sleep.filter((s) => s.start !== nap.start), nap].sort((a, b) => a.start - b.start) }));
+          ctx.put((d) => (d.removed?.includes(nap.start) ? d : { ...d, sleep: putSleep(d.sleep, nap) }));
           continue;
         }
         const stages = find(await must(querySleepStages(id), [id]), 'sleepStages');

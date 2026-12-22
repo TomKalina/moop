@@ -76,7 +76,7 @@ test('data of schema 1 lose the unscaled day totals and are read again', () => {
   d.hr[1] = 60;
   const old = { ...emptyData(), schema: 1, days: { '2026-12-09': d } };
   const m = migrate(old);
-  assert.equal(m.schema, 2);
+  assert.equal(m.schema, 3);
   assert.equal(m.days['2026-12-09'].totals, undefined);
   assert.equal(m.days['2026-12-09'].syncedAt, undefined);
   assert.equal(m.days['2026-12-09'].hr[1], 60);
