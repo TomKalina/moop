@@ -1,6 +1,6 @@
 Nowości:
 • Nowe łączenie: zgubiona opaska odnajduje się sama, bez restartu aplikacji i opaski
-• Po starcie czytane są tylko nowe dni; przed aktualizacją najpierw dane; fałszywą drzemkę można usunąć
-• Bez ponownego parowania po aktualizacji; ustawienia pomiarów przywracane same
-• Opaska → Przetestuj wszystkie funkcje: sprawdza opaskę jednym dotknięciem, wynik można udostępnić
+• Po starcie tylko nowe dni; przed aktualizacją najpierw dane; fałszywą drzemkę można usunąć
+• Bez ponownego parowania po aktualizacji; po utracie kluczy wystarczy przycisk opaski; zmierzona wartość nie ginie przy zerwaniu połączenia
+• Opaska → Przetestuj wszystkie funkcje: sprawdza opaskę, wynik można udostępnić
 • Aktualizacje MOOP przez oryginał: oficjalne oprogramowanie zawsze zostaje na opasce

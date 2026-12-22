@@ -80,15 +80,30 @@ export async function settleLink(b: Band, o: LinkOptions): Promise<LinkVerdict> 
     // the band says it keeps no phone: the pairing this one keeps is of another time. A band that answers anyway is read when
     // nobody is there to pair it anew
     if (s.bonded === false) return !b.connected ? 'lost' : !s.needed && !o.attended() ? 'ready' : 'unfit';
-    // the phone encrypts by itself with the pairing it keeps, but not before the first questions
-    for (const until = now() + ENCRYPT_MS; !s.encrypted && b.connected && now() < until;) {
-      await sleep(500);
-      s = (await state(1_500, 1)) ?? s;
+    // the phone encrypts by itself with the pairing it keeps, but not before the first questions. Where the band does not find
+    // its keys, Android pairs anew by itself: the band buzzes for its button, and a pairing under way is waited for
+    let anew = false;
+    try {
+      for (let until = now() + ENCRYPT_MS; !s.encrypted && b.connected && now() < until;) {
+        if (s.waiting || (s.bonded === false && !anew)) {
+          until = now() + ENCRYPT_MS;
+          if (!anew) { anew = true; o.note('the phone pairs anew: waiting for the band\'s button'); o.waiting(true); }
+        }
+        await sleep(500);
+        s = (await state(1_500, 1)) ?? s;
+      }
+    } finally {
+      if (anew) o.waiting(false);
     }
     if (!b.connected) return 'lost';
-    // one that keeps a phone may keep this one, and the encryption failed only this time
-    if (!s.encrypted) return slept ? 'slept' : 'locked';
-    o.note('encrypted with the pairing the phone keeps');
+    if (!s.encrypted) {
+      if (slept) return 'slept';
+      // nobody pressed: the band is not made to buzz again by the next try
+      if (anew) return o.attended() ? 'refused' : 'later';
+      // one that keeps a phone may keep this one, and the encryption failed only this time
+      return 'locked';
+    }
+    o.note(anew ? 'paired anew' : 'encrypted with the pairing the phone keeps');
   }
   if (!b.connected) return 'lost';
   if (s.encrypted) return 'ready';

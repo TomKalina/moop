@@ -23,7 +23,8 @@ function world(o = {}) {
   const w = {
     /** The band: its firmware, the key of the phone it keeps, whether it can be reached, and what a press of its button does. */
     firmware: 'MOOP-I7W3-0.7.7', keeps: 'k1', near: true, presses: true, tellsBonded: true,
-    /** What a pairing that does not fit does to the link: 'drop', 'locked' or 'silent'; how the link ends at the edge of the range. */
+    /** What a pairing that does not fit does to the link: 'drop', 'locked', 'silent' or 'anew' (Android pairs by itself, the band
+     * waits for its button); how the link ends at the edge of the range. */
     misfit: 'drop', edge: 0, mute: false, bondDrops: false,
     /** The phone: the key it keeps, and whether the app is on screen. */
     key: 'k1', attended: true, stored: 'MOOP-I7W3-0.7.6',
@@ -45,12 +46,19 @@ function world(o = {}) {
       const fits = w.key && w.key === w.keeps;
       const wrong = w.key && w.keeps && !fits;
       let encrypted = false;
+      let waiting = false;
       try {
         await Promise.race([later(300), ended]);
         if (wrong && w.misfit === 'drop') { end(5); throw new LinkLost(5); }
         if (w.edge > 0) { w.edge--; end(8); throw new LinkLost(8); }
       } catch (e) { end(0); throw e; }
       if (fits) setTimeout(() => { encrypted = true; }, 1_000);
+      if (wrong && w.misfit === 'anew') {
+        w.buzzed++; waiting = true;
+        // the press: the band drops the phone it kept, then the two agree on new keys
+        setTimeout(() => { waiting = false; if (w.presses && !over) w.keeps = null; }, w.presses ? 12_000 : 25_000);
+        if (w.presses) setTimeout(() => { if (!over) { w.key = w.keeps = 'new'; encrypted = true; } }, 15_000);
+      }
       const answer = (g, c, p) => setTimeout(() => { if (!over && !w.mute) b.handlers.reply(frame(g, c, p)); }, 50);
       b.transport = {
         id: 'aa', name: 'WOWME Vital',
@@ -61,7 +69,7 @@ function world(o = {}) {
           if (g === 3 && c === 3) answer(3, 3, ascii(w.firmware));
           if (!w.firmware.startsWith('MOOP')) return;
           const needed = !!w.keeps && !encrypted;
-          if (g === 0x20 && c === 8) answer(0x20, 8, [needed ? 1 : 0, encrypted ? 1 : 0, 0, ...(w.tellsBonded ? [w.keeps ? 1 : 0, 1, 0] : [])]);
+          if (g === 0x20 && c === 8) answer(0x20, 8, [needed ? 1 : 0, encrypted ? 1 : 0, waiting ? 1 : 0, ...(w.tellsBonded ? [w.keeps ? 1 : 0, 1, 0] : [])]);
           if (g === 4 && c === 0x12) { w.confirmed++; answer(4, 0x12, [0]); }
         },
         async readBattery() { return null; },
@@ -129,6 +137,27 @@ for (const misfit of ['drop', 'locked', 'silent']) {
     assert.equal(w.opened, 4);
   });
 }
+
+test('Android pairs anew by itself: its pairing is waited for, not given up in the middle', async () => {
+  const { w, link, target } = world({ key: 'old', misfit: 'anew' });
+  void link.connect(target, true);
+  await pass(5);
+  assert.deepEqual([w.conn, w.pairing], ['connecting', true]);
+  await pass(15);
+  assert.deepEqual([w.conn, w.pairing, w.opened, w.buzzed, w.forgotten], ['on', false, 1, 1, 0]);
+  assert.ok(w.log.includes('paired anew') && !w.log.includes('encrypted with the pairing the phone keeps'));
+});
+
+test('Android pairs anew and nobody presses: said once, the band is left in peace until the app is opened', async () => {
+  const { w, link, target } = world({ key: 'old', misfit: 'anew', presses: false });
+  void link.connect(target, true);
+  await pass(300);
+  assert.deepEqual([w.conn, w.says, w.buzzed, w.pairing], ['off', ['refused'], 1, false]);
+  w.presses = true;
+  void link.wake(target);
+  await pass(20);
+  assert.equal(w.conn, 'on');
+});
 
 test('the band keeps no phone: the pairing goes at once, one press', async () => {
   const { w, link, target } = world({ keeps: null });

@@ -203,15 +203,23 @@ const note = (text: string) => log({ at: Date.now(), dir: 'note', text });
 /** A line in the communication log from elsewhere in the app (the AI assistant's calls: model and outcome, never the key or data). */
 export const logNote = note;
 
+/** The self-test's wait for one measurement (measureFor): settled by what the band sends, at once. */
+let awaited: { kind: SpotKind; settle: (value: string | null) => void } | null = null;
+/** Whether the band's refusal is about the measurement under way. */
+const refuses = (e: { group: number; cmd: number }, kind: SpotKind) => { const f = cmd.measure(kind, false); return f[4] === e.group && f[5] === e.cmd; };
+
 function onEvents(events: BandEvent[]) {
   const now = Date.now();
   update((d) => fold(d, events, now));
   for (const e of events) {
     if ((e.type === 'spot' || e.type === 'spot2') && state.measure && e.kind === state.measure.kind) {
-      set({ measure: { ...state.measure, value: e.value, value2: 'value2' in e ? e.value2 : undefined } });
+      const value2 = 'value2' in e ? e.value2 : undefined;
+      set({ measure: { ...state.measure, value: e.value, value2 } });
+      if (awaited?.kind === e.kind) awaited.settle(`${e.value}${value2 !== undefined ? `/${value2}` : ''}`);
       void band?.tell(cmd.measure(e.kind, false)).catch(() => {});
-    } else if (e.type === 'rejected' && state.measure && !state.measure.value) {
+    } else if (e.type === 'rejected' && state.measure && !state.measure.value && refuses(e, state.measure.kind)) {
       set({ measure: { ...state.measure, failed: true } });
+      awaited?.settle(null);
     } else if (e.type === 'findStopped') set({ finding: false });
     // a MOOP firmware that cannot hear the phone goes back to the official one by itself; this is what it waits for
     else if (e.type === 'firmware') {
@@ -228,7 +236,7 @@ function onEvents(events: BandEvent[]) {
       set({ notice: 'You reached a goal of the day.' });
       void band?.tell(cmd.goalDone(e.goal)).catch(() => {});
     } else if (e.type === 'sedentary') set({ notice: 'The band reminds you: time to move.' });
-    else if (e.type === 'worn' && !e.worn && state.measure && !state.measure.value) set({ measure: { ...state.measure, failed: true } });
+    else if (e.type === 'worn' && !e.worn && state.measure && !state.measure.value) { set({ measure: { ...state.measure, failed: true } }); awaited?.settle(null); }
     else if (e.type === 'trainingState') {
       // 0 idle, 1 running, 2 paused: a workout started or ended on the band itself
       if (e.state === 0 && state.training) set({ training: null });
@@ -263,7 +271,9 @@ const link = new BandLink({
   closed(b) {
     if (band !== b) return;
     band = null;
-    set({ sync: null, measure: null, finding: false, liveHr: null });
+    // a value that came stays on its screen
+    set({ sync: null, measure: state.measure?.value !== undefined ? state.measure : null, finding: false, liveHr: null });
+    awaited?.settle(null);
   },
   problem(p) {
     if (p === 'away') set({ error: bluetoothOff ? NO_BLUETOOTH : AWAY });
@@ -511,18 +521,18 @@ export const cancelProbe = () => { stopProbe = true; };
 export type TestStep = { id: string; name: string; status: 'running' | 'ok' | 'failed' | 'info'; text: string };
 let stopTest = false;
 
-/** One measurement the owner would start by hand, waited for as its screen waits: a value, a refusal, or nothing in `ms`. */
+/** One measurement the owner would start by hand: a value, a refusal, or nothing in `ms`. The band's answer itself ends the wait:
+ * a look every half second missed an HRV that came before the phone slept and the link ended (0.5.53). */
 async function measureFor(kind: SpotKind, ms: number): Promise<string | null> {
+  const answer = new Promise<string | null>((settle) => { awaited = { kind, settle }; });
   await measure(kind);
-  for (const until = Date.now() + ms; Date.now() < until && !stopTest;) {
-    await wait(500);
-    const m = state.measure;
-    if (!m || m.kind !== kind) return null;
-    if (m.value !== undefined) { set({ measure: null }); return `${m.value}${m.value2 !== undefined ? `/${m.value2}` : ''}`; }
-    if (m.failed) { set({ measure: null }); return null; }
-  }
-  await stopMeasure();
-  return null;
+  if (!state.measure) awaited?.settle(null);
+  // the second after it: a phone that woke up gets its timers before what the band sent meanwhile
+  const value = await Promise.race([answer, wait(ms).then(() => wait(1_000)).then(() => null)]);
+  awaited = null;
+  if (value === null) await stopMeasure();
+  else set({ measure: null });
+  return value;
 }
 
 /**
@@ -551,6 +561,8 @@ export async function runSelfTest() {
   };
   note(`self-test starts (MOOP ${Constants.expoConfig?.version ?? '?'})`);
   set({ selftest: { running: true, steps } });
+  // some minutes without a touch: a phone that sleeps stops its timers and lets the band go
+  await activateKeepAwakeAsync('selftest').catch(() => {});
   try {
     await step('firmware', 'Firmware', async () => {
       const r = await ask(frame(3, 3));
@@ -565,7 +577,9 @@ export async function runSelfTest() {
       await step('pairing', 'Pairing', async () => {
         const r = await ask(cmd.pairingState(), 2_000);
         const e = r?.events.find((x) => x.type === 'pairing');
-        return e && e.type === 'pairing' ? { ok: !e.needed, text: `${e.needed ? 'must pair' : 'allowed'}, ${e.encrypted ? 'encrypted' : 'not encrypted'}` } : { ok: null, text: 'no answer (before 0.7.0)' };
+        // what follows is for finding faults: kept raw, as the battery's
+        const extra = r && r.frame.length > 9 ? ` · ${toHex(r.frame.subarray(9))}` : '';
+        return e && e.type === 'pairing' ? { ok: !e.needed, text: `${e.needed ? 'must pair' : 'allowed'}, ${e.encrypted ? 'encrypted' : 'not encrypted'}${extra}` } : { ok: null, text: 'no answer (before 0.7.0)' };
       });
     }
     const battery = async () => {
@@ -620,19 +634,22 @@ export async function runSelfTest() {
       return { ok: null, text: `answered ${asked.filter((r) => r.answered).length} of ${asked.length}` };
     });
   } finally {
+    void deactivateKeepAwake('selftest').catch(() => {});
     note('self-test ends');
     set({ selftest: { running: false, steps: [...steps] } });
   }
 }
-export const cancelSelfTest = () => { stopTest = true; void stopMeasure().catch(() => {}); };
+export const cancelSelfTest = () => { stopTest = true; if (awaited) awaited.settle(null); else void stopMeasure().catch(() => {}); };
 
-/** The self-test's result and then the communication log, for the owner to send. */
+/** What a message or a chat takes in one piece: 20 000 characters at most, the result and the survey before the log included. */
+const LOG_SHARED = 14_000;
+/** The self-test's result and then the newest part of the communication log, for the owner to send. */
 export const selfTestReport = () => [
   `MOOP ${Constants.expoConfig?.version ?? '?'} · ${state.data.band.firmware ?? '?'} · ${new Date().toISOString()}`,
   ...state.selftest.steps.map((s) => `${s.status === 'ok' ? '✓' : s.status === 'failed' ? '✗' : s.status === 'info' ? '·' : '…'} ${s.name}: ${s.text}`),
   ...(state.probe.results.length ? ['', probeReport(state.probe.results)] : []),
   '',
-  bandLog(),
+  bandLog(LOG_SHARED),
 ].join('\n');
 
 const need = () => { if (!band) throw new Error('The band is not connected.'); return band; };
@@ -1077,9 +1094,15 @@ export async function deleteAllData() {
   set({ data, demo: false });
 }
 
-/** The communication log; first the freezes kept across starts of the app (stall.ts), the reason to share it after one. */
-export const bandLog = () => {
-  const lines = state.log.map((l) => `${new Date(l.at).toISOString().slice(11, 23)} ${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`);
+/** The communication log; first the freezes kept across starts of the app (stall.ts), the reason to share it after one. With
+ * `limit` only its newest lines that fit into so many characters, and none of an update's parts. */
+export const bandLog = (limit?: number) => {
+  let lines = state.log.filter((l) => limit === undefined || !l.text.startsWith('4/1 ')).map((l) => `${new Date(l.at).toISOString().slice(11, 23)} ${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`);
   const stalls = stallLines();
+  if (limit !== undefined) {
+    let from = lines.length;
+    for (let left = limit; from > 0 && (left -= lines[from - 1].length + 1) >= 0;) from--;
+    if (from) lines = [`# ${from} older lines left out`, ...lines.slice(from)];
+  }
   return [...(stalls.length ? ['# freezes (the last 40, also from earlier starts)', ...stalls, '# the log'] : []), ...lines].join('\n');
 };

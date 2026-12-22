@@ -1,6 +1,6 @@
 Novinky:
 • Přepracované připojení: ztracený náramek se najde sám, bez restartu aplikace a náramku
-• Po startu se z náramku čtou jen nové dny; před aktualizací firmwaru se data nejdřív uloží; falešné zdřímnutí jde smazat
-• Po aktualizaci firmwaru bez nového párování; nastavení měření se obnoví samo
-• Náramek → Otestovat všechny funkce: jedním tlačítkem vyzkouší náramek a výsledek jde sdílet
+• Po startu se čtou jen nové dny; před aktualizací firmwaru se data nejdřív uloží; falešné zdřímnutí jde smazat
+• Po aktualizaci firmwaru bez nového párování; při ztrátě klíčů stačí tlačítko náramku; naměřená hodnota výpadek spojení přežije
+• Náramek → Otestovat všechny funkce: výsledek jde sdílet
 • Aktualizace firmwaru MOOP přes originál: oficiální firmware na náramku vždy zůstane

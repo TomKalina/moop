@@ -1,5 +1,5 @@
 Neu:
 • Neue Verbindungslogik: ein verlorenes Armband wird von selbst wiedergefunden, ohne Neustart von App oder Armband
 • Nach dem Start werden nur neue Tage gelesen; vor einem Firmware-Update zuerst die Daten; falsche Nickerchen löschbar
-• Nach einem Firmware-Update ohne neues Koppeln; Messeinstellungen werden wiederhergestellt
+• Nach einem Firmware-Update ohne neues Koppeln; bei verlorenen Schlüsseln genügt die Taste am Armband; Messwerte überstehen einen Verbindungsabbruch
 • Armband → Alle Funktionen testen: prüft das Armband mit einem Tipp, das Ergebnis lässt sich teilen
