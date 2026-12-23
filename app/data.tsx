@@ -50,7 +50,7 @@ export default function MyData() {
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState('');
   const copy = (text: string, done: string) => void setStringAsync(text).then(() => setNote(done)).catch(() => setNote(t('Copying failed.')));
-  const week = () => heartRateText(data, dayKey(Date.now()), Date.now(), { version: VERSION, sport });
+  const week = () => heartRateText(data, dayKey(Date.now()), Date.now(), { version: VERSION, sport, band: true });
   const all = () => dataSummary(data, dayKey(Date.now()), Date.now(), ALL_SHARE);
   const share = (name: string, text: string) => void shareText(name, text)
     .then((r) => setNote(r === 'copied' ? t('This browser cannot share, so the text is copied: paste it into ChatGPT, Claude or where you want.') : ''))

@@ -107,7 +107,7 @@ export type Data = {
    * connect. Until then a sync only sets the band's clock.
    */
   managed?: boolean;
-  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026), 3 without the official firmware's HRV fillers. */
+  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026), 3 without the official firmware's HRV fillers, 4 without its copied HRV days. */
   schema?: number;
   /**
    * Starts of the nights and workouts the owner deleted. The band keeps about a week of them and every sync reads them again,
@@ -134,6 +134,8 @@ export type Data = {
   todayLayout?: TodayLayout;
   /** Migraine by day: 1 light, 2 moderate, 3 severe (data/migraine.ts). */
   migraine?: Record<string, number>;
+  /** How the arm moved, minute by minute, over the last two days (MOOP firmware): what the band tells sleep by; in the week's export. */
+  moves?: Moves;
   /** The question of the day: how often to ask, what was answered (data/questions.ts). */
   questions?: QuestionState;
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
@@ -142,11 +144,17 @@ export type Data = {
 
 export type RelaxSession = { at: number; rhythm: string; seconds: number; hrBefore?: number; hrAfter?: number };
 
+/**
+ * One character a minute from `from`: `.` still (worn, no step, turned by 5° or less), 1–9 the largest turn in tens of degrees,
+ * `+` steps, `c` charging, `_` not worn or not recorded.
+ */
+export type Moves = { from: number; marks: string };
+
 export const KEEP_DAYS = 400;
 
 export const defaultProfile = (): Profile => ({ heightCm: 175, weightKg: 75, birthYear: new Date().getFullYear() - 35, male: true, strideCm: 75 });
 export const defaultGoals = (): Goals => ({ steps: 8000, kcal: 400, minutes: 30, distanceM: 6000 });
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 export const emptyData = (): Data => ({ days: {}, sleep: [], spots: [], workouts: [], tags: {}, band: { timing: {}, silent: {} }, profile: defaultProfile(), goals: defaultGoals(), schema: SCHEMA });
 
 /** The first day a band ran MOOP firmware: before it every HRV came from the official one. */
@@ -163,10 +171,29 @@ export function migrate(data: Data): Data {
     // version was not stored, so scaled totals come here too: those stay.
     if (from < 2 && d.totals && (d.totals.kcal >= 10_000 || d.totals.distance >= 200_000)) { const { totals: _t, syncedAt: _s, ...rest } = d; d = rest; }
     // schema 2 still held the official firmware's HRV fillers (25–29 at random, up to 0.5.38); MOOP firmware's 25–29 are real
-    if ((!moop || k < FIRST_MOOP_DAY) && d.hrv.some((v) => v >= 25 && v < 30)) d = { ...d, hrv: d.hrv.map((v) => (v >= 25 && v < 30 ? 0 : v)) };
+    if (from < 3 && (!moop || k < FIRST_MOOP_DAY) && d.hrv.some((v) => v >= 25 && v < 30)) d = { ...d, hrv: d.hrv.map((v) => (v >= 25 && v < 30 ? 0 : v)) };
     return [k, d];
   }));
-  return { ...data, days, schema: SCHEMA };
+  return { ...data, days: Object.fromEntries(Object.entries(days).map(([k, d]) => [k, withoutCopiedHrv(days, k) ?? d])), schema: SCHEMA };
+}
+
+/** How many equal readings in the same slots make a day's HRV a copy: two measured nights share one or two by chance. */
+const COPIED_HRV = 6;
+/**
+ * The day `key` without HRV that belongs to a day of the week before it; null when it holds none. The official firmware,
+ * started for the moment an update goes through it (22. 12. 2026), gave the last night it had measured as today's.
+ */
+export function withoutCopiedHrv(days: Data['days'], key: string): Day | null {
+  const d = days[key];
+  if (!d?.hrv.some(Boolean)) return null;
+  for (let back = 1; back <= 7; back++) {
+    const old = days[addDays(key, -back)]?.hrv;
+    if (!old) continue;
+    const both = d.hrv.map((v, i) => (v && old[i] ? (v === old[i] ? 1 : -1) : 0));
+    const same = both.filter((x) => x > 0).length;
+    if (same >= COPIED_HRV && both.filter((x) => x < 0).length * 4 <= same) return { ...d, hrv: d.hrv.map((v, i) => (both[i] > 0 ? 0 : v)) };
+  }
+  return null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -220,7 +247,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
     return days[key];
   };
   const today = new Date(now);
-  let { sleep, spots, workouts, live } = data;
+  let { sleep, spots, workouts, live, moves } = data;
   const band: BandInfo = { ...data.band, timing: { ...data.band.timing } };
 
   for (const e of events) {
@@ -247,6 +274,7 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       case 'spot': spots = putSpot(spots, { kind: e.kind, at: now, value: e.value }); break;
       case 'spot2': spots = putSpot(spots, e.kind === 'bp' ? { kind: 'bp', at: now, value: e.value, value2: e.value2 } : { kind: 'temp', at: now, value: e.value }); break;
       case 'spots': for (const i of e.items) spots = putSpot(spots, { kind: e.kind, at: i.at, value: i.value }); break;
+      case 'minutes': moves = addMoves(moves, e.items); break;
       case 'firmware': band.firmware = e.version; break;
       case 'battery': band.battery = e.percent; band.batteryMv = e.mv; band.batteryAt = now; break;
       case 'worn': band.worn = e.worn; break;
@@ -274,7 +302,25 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       default: break;
     }
   }
-  return { ...data, days, sleep, spots, workouts, live, band };
+  return { ...data, days, sleep, spots, workouts, live, band, ...(moves ? { moves } : {}) };
+}
+
+const MOVES_KEPT = 48 * 60;
+type Minutes = Extract<BandEvent, { type: 'minutes' }>['items'];
+/** The minutes the band recorded added after those kept; the last two days stay. */
+export function addMoves(moves: Moves | undefined, items: Minutes): Moves | undefined {
+  let { from, marks } = moves ?? { from: items[0]?.at ?? 0, marks: '' };
+  for (const m of items) {
+    const i = Math.round((m.at - from) / 60_000);
+    if (i < marks.length) continue;
+    // a gap longer than what is kept: nothing before it is of use
+    if (i > marks.length + MOVES_KEPT) { from = m.at; marks = ''; }
+    marks = marks.padEnd(Math.round((m.at - from) / 60_000), '_')
+      + (m.charging ? 'c' : !m.worn ? '_' : m.steps ? '+' : m.angle <= 5 ? '.' : String(Math.min(9, Math.max(1, Math.round(m.angle / 10)))));
+  }
+  const over = marks.length - MOVES_KEPT;
+  if (over > 0) { from += over * 60_000; marks = marks.slice(over); }
+  return marks ? { from, marks } : moves;
 }
 
 /** A workout read from the band (or a detected activity) added once, by its start; a stand-in kind gets the sport picked. */

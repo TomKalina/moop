@@ -1,7 +1,7 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
-import { addDays, type Data, dayEnd, dayKey, dayStart, slotAt, slotOfTime, type Workout } from './model.ts';
+import { addDays, type Data, dayEnd, dayKey, dayStart, type Moves, slotAt, slotOfTime, type Workout } from './model.ts';
 import { hrMax, hrZones } from './scores.ts';
 import { readingMinutes } from './strain.ts';
 
@@ -228,14 +228,15 @@ const packed = (values: readonly number[]) => {
 
 /**
  * The last `days` days of heart rate, steps, sleep and workouts as plain text, for the owner to paste where they like (to have
- * the effort rules checked against real days). No name, no band address, nothing the band did not measure.
+ * the effort rules checked against real days). No name, no band address, nothing the band did not measure. `band`: with the band's
+ * firmware and the arm's movement by the minute, which only the owner's own export has, never the AI assistant's context.
  */
-export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band' | 'effortRules'>, today: string, now: number,
-  meta: { version: string; sport: (type: number) => string; workouts?: boolean }, days = 7): string {
+export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band' | 'effortRules' | 'moves'>, today: string, now: number,
+  meta: { version: string; sport: (type: number) => string; workouts?: boolean; band?: boolean }, days = 7): string {
   const withWorkouts = meta.workouts ?? true;
   const age = ageOn(data, today);
   const lines = [
-    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${hrMax(age)} · effort from ${effortLimit(data, today)} bpm · band's heart rate setting ${data.band.timing.hr ?? '?'}`,
+    `MOOP ${meta.version} · last ${days} days · age ${age} · max ${hrMax(age)} · effort from ${effortLimit(data, today)} bpm · band's heart rate setting ${data.band.timing.hr ?? '?'}${meta.band ? ` · firmware ${data.band.firmware ?? '?'}` : ''}`,
     'hr, hrv: 288 readings a day, one per 5 minutes from 00:00; steps: 48 half-hours; _n = n slots without a value',
   ];
   for (let i = days - 1; i >= 0; i--) {
@@ -255,5 +256,21 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const asked = findEfforts(data, key, now);
     lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} avg ${e.avgHr} max ${e.maxHr}${e.guess !== null && withWorkouts ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
   }
+  if (meta.band && data.moves) lines.push(...movesText(data.moves));
   return lines.join('\n');
+}
+
+/** The recorded minutes, an hour a line; hours without a recorded minute are left out. */
+function movesText({ from, marks }: Moves): string[] {
+  const lines = ['', '## arm movement, a character a minute: . still, 1-9 turned by tens of degrees, + steps, c charging, _ not worn'];
+  let hour = '';
+  for (let i = 0; i < marks.length; i++) {
+    const at = new Date(from + i * 60_000);
+    if (!hour) hour = '_'.repeat(at.getMinutes());
+    hour += marks[i];
+    if (at.getMinutes() < 59 && i < marks.length - 1) continue;
+    if (/[^_]/.test(hour)) lines.push(`${at.getDate()}. ${String(at.getHours()).padStart(2, '0')} ${hour}`);
+    hour = '';
+  }
+  return lines;
 }

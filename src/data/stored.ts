@@ -2,7 +2,7 @@
 import { refreshEnergy } from './efforts.ts';
 import { type Data, emptyData, migrate, prune } from './model.ts';
 
-const PARTS = ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout', 'questions', 'migraine'] as const;
+const PARTS = ['sleep', 'spots', 'workouts', 'tags', 'band', 'profile', 'goals', 'live', 'managed', 'schema', 'removed', 'relax', 'dismissed', 'sports', 'customSports', 'hiddenSports', 'relabel', 'effortRules', 'sportIcons', 'todayLayout', 'questions', 'migraine', 'moves'] as const;
 const DAY = 'day:';
 
 /**

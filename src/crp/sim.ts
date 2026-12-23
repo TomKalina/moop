@@ -33,6 +33,7 @@ export class SimBand implements Transport {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private tick: ReturnType<typeof setInterval> | null = null;
   private open = true;
+  firmware = 'MOY-I7W3-1.3.1';
   state = {
     timing: { 6: 6, 7: 6, 8: 12, 45: 12 } as Record<number, number>,
     hrAlert: [1, 160], goals: [...u32(8000), ...u16(400), ...u16(30), ...u32(6000)], reminder: [1, 10, 22, 60, 50],
@@ -216,7 +217,7 @@ export class SimBand implements Transport {
       return;
     }
     if (g === 3) {
-      if (c === 3) return this.reply(3, 3, Array.from('MOY-I7W3-1.3.1', (ch) => ch.charCodeAt(0)));
+      if (c === 3) return this.reply(3, 3, Array.from(this.firmware, (ch) => ch.charCodeAt(0)));
       if (c === 6) return this.reply(3, 6, [71, ...u16(3_950)]);
       if (c === 7) return this.reply(3, 7, [1]);
       return;

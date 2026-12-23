@@ -54,6 +54,9 @@ export type LogLine = { at: number; dir: 'out' | 'in' | 'note'; text: string };
 export type Reply = { frame: Uint8Array; events: BandEvent[] };
 type Match = number[] | ((frame: Uint8Array) => boolean);
 
+/** The recorded minutes (MOOP firmware) come in dozens of frames, which would push everything else out of the log. */
+const unlogged = (frame: Uint8Array) => frame[4] === 0x20 && frame[5] === 1;
+
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Band {
@@ -84,7 +87,7 @@ export class Band {
       if (!f) return;
       const events = decodeAll(f, this.now());
       this.silent = 0;
-      this.log({ at: Date.now(), dir: 'in', text: `${f[4]}/${f[5]} ${toHex(f)}` });
+      if (!unlogged(f)) this.log({ at: Date.now(), dir: 'in', text: `${f[4]}/${f[5]} ${toHex(f)}` });
       const w = this.waiting;
       if (w && f[4] === w.group && f[5] === w.cmd && matches(w.match, f)) {
         this.waiting = null;
@@ -139,7 +142,7 @@ export class Band {
           this.waiting = { group: frame[4], cmd: frame[5], match, done: resolve };
           timer = setTimeout(() => resolve(null), timeoutMs);
         });
-        this.log({ at: Date.now(), dir: 'out', text: `${frame[4]}/${frame[5]} ${toHex(frame)}` });
+        if (!unlogged(frame)) this.log({ at: Date.now(), dir: 'out', text: `${frame[4]}/${frame[5]} ${toHex(frame)}` });
         await this.transport!.write(frame);
         const r = await reply;
         clearTimeout(timer);

@@ -1,6 +1,6 @@
 New:
-• Reworked connection: a lost band is found again without restarting the app or the band
+• Reworked connection: a lost band is found again without restarts
 • After a start only new days are read; before a firmware update, the data first; a false nap can be deleted
 • No new pairing after a firmware update; if the keys get lost, the band's button is enough; a measured value survives a lost connection
 • Band → Test all functions: one tap, the result can be shared
-• MOOP firmware updates by way of the original: the official firmware always stays on the band
+• MOOP firmware updates are faster and no longer file an earlier day's HRV as today's; such a day is corrected

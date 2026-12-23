@@ -85,8 +85,7 @@ export const frameLength = (b: Uint8Array) => (b.length < 4 ? 0 : ((b[2] & 1) <<
  * time whatever the phone's zone; done the same, so the history is stamped as the vendor app would stamp it.
  */
 export function setTime(now: Date): Uint8Array {
-  const wall = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
-  const epoch = Math.floor(wall / 1000) - 8 * 3600;
+  const epoch = toDeviceSeconds(now);
   return frame(CRP.SET, CRP.SET_TIME, [epoch & 0xff, (epoch >>> 8) & 0xff, (epoch >>> 16) & 0xff, (epoch >>> 24) & 0xff, 8]);
 }
 
@@ -115,6 +114,10 @@ export const querySleepSessions = () => frame(CRP.SLEEP_GROUP, CRP.SLEEP_SESSION
 export const querySleepDetails = (id: number) => frame(CRP.SLEEP_GROUP, CRP.SLEEP_DETAILS, [id]);
 export const querySleepStages = (id: number) => frame(CRP.SLEEP_GROUP, CRP.SLEEP_STAGES, [id]);
 
+/** An instant as the band's clock has it (see setTime). */
+export function toDeviceSeconds(at: Date): number {
+  return Math.floor(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes(), at.getSeconds()) / 1000) - 8 * 3600;
+}
 /** A time of the band (seconds of its wall clock written as GMT+8, see setTime) as an instant of the phone's local time. */
 export function fromDeviceSeconds(seconds: number): number {
   const w = new Date((seconds + 8 * 3600) * 1000);

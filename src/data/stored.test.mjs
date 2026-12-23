@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { emptyData, emptyDay, putSleep, SCHEMA } from './model.ts';
+import { addMoves, emptyData, emptyDay, putSleep, SCHEMA } from './model.ts';
 import { fromStored, storedChanges } from './stored.ts';
 
 const NOW = Date.parse('2026-12-22T10:00:00+01:00');
@@ -67,4 +67,29 @@ test('sleep the band reports with another start replaces what it covers, never a
   assert.deepEqual(putSleep([night], nap), [nap, night]);
   const longer = s('2026-12-21T23:10', '2026-12-22T07:05');
   assert.deepEqual(putSleep([nap, night], longer), [nap, longer], 'the same start: a night still growing');
+});
+
+test('an HRV day the official firmware gave again under the next one goes, what the band measured on that day stays', () => {
+  const night = Array.from({ length: 18 }, (_, i) => [4 + 6 * i, 40 + ((i * 7) % 30)]);
+  const old = dayWith('2026-12-21', (d) => { for (const [i, v] of night) d.hrv[i] = v; d.hrv[248] = 61; });
+  const copy = dayWith('2026-12-22', (d) => { for (const [i, v] of night) d.hrv[i] = v; d.hrv[173] = 55; d.hrv[179] = 48; });
+  const own = dayWith('2026-12-23', (d) => { for (const [i, v] of night) d.hrv[i] = i === 10 || i === 16 ? v : v + 3; });
+  const load = (schema) => fromStored(new Map([old, copy, own].map((d, i) => [`day:2026-12-2${i + 1}`, d]).concat([['band', { firmware: 'MOOP-I7W3-0.7.8', timing: {}, silent: {} }], ['schema', schema]])), Date.parse('2026-12-23T08:00:00+01:00')).data.days;
+  const days = load(3);
+  assert.deepEqual(days['2026-12-21'].hrv, old.hrv);
+  assert.deepEqual(days['2026-12-22'].hrv.flatMap((v, i) => (v ? [[i, v]] : [])), [[173, 55], [179, 48]]);
+  assert.deepEqual(days['2026-12-23'].hrv, own.hrv, 'two equal readings are chance');
+});
+
+test('the recorded minutes: a gap, the end of what is kept, a minute twice', () => {
+  const T = Date.parse('2026-12-23T01:00:00+01:00');
+  const m = (i, o = {}) => ({ at: T + i * 60_000, steps: 0, angle: 0, worn: true, charging: false, ...o });
+  const a = addMoves(undefined, [m(0), m(1, { angle: 5 }), m(2, { angle: 6 }), m(3, { angle: 95 }), m(4, { steps: 3, angle: 40 }), m(6, { charging: true, worn: false }), m(7, { worn: false })]);
+  assert.deepEqual(a, { from: T, marks: '..19+_c_' });
+  assert.deepEqual(addMoves(a, [m(7), m(8)]), { from: T, marks: '..19+_c_.' });
+  const later = addMoves(a, [m(48 * 60 + 2)]);
+  assert.equal(later.marks.length, 48 * 60);
+  assert.equal(later.from, T + 3 * 60_000);
+  assert.deepEqual(addMoves(a, [m(9 * 24 * 60)]), { from: T + 9 * 24 * 60 * 60_000, marks: '.' });
+  assert.equal(addMoves(undefined, []), undefined);
 });

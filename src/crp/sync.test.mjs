@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { Band } from './band.ts';
 import { cmd, decodeAll } from './extra.ts';
-import { frame, fromHex, toHex } from './protocol.ts';
+import { frame, fromHex, toDeviceSeconds, toHex } from './protocol.ts';
 import { SimBand } from './sim.ts';
 import { syncBand } from './sync.ts';
 import { dayKey, emptyData, fold, sleepDay } from '../data/model.ts';
@@ -182,4 +182,50 @@ test('a morning read closes a sleep the band holds open only in front, never in 
   assert.equal(await run(true), true, 'the app in front closes it, as the vendor app does');
   assert.equal(await run(false), false, 'a background read leaves the night alone');
   assert.equal(await run(undefined), false);
+});
+
+test('while an update goes through the official firmware only its version is read, and nothing counts as a read', async () => {
+  const c = await connect();
+  await syncBand(c.band, c.ctx, 'version');
+  assert.equal(c.data.band.firmware, 'MOY-I7W3-1.3.1');
+  assert.equal(c.data.band.battery, 71);
+  assert.equal(c.data.band.lastSync, emptyData().band.lastSync);
+  assert.deepEqual(c.data.days, {});
+  assert.deepEqual(c.data.sleep, []);
+  assert.deepEqual(c.sim.sent.map((f) => `${f[4]}/${f[5]}`), ['1/1', '3/3', '3/6']);
+});
+
+test('the recorded minutes of MOOP firmware: read on from the last one, the last two days kept, out of the log', async () => {
+  const c = await connect();
+  const last = Math.floor(toDeviceSeconds(NOW) / 60) - 1;
+  const asked = [];
+  const write = c.sim.write.bind(c.sim);
+  c.sim.write = async (f) => {
+    if (f[4] !== 0x20) return write(f);
+    const after = f[6] + f[7] * 256 + f[8] * 65536 + f[9] * 2 ** 24;
+    asked.push(after);
+    const n = Math.min(24, Math.max(0, last - after));
+    const items = Array.from({ length: n }, (_, i) => { const m = after + 1 + i; return [m & 255, (m >> 8) & 255, (m >> 16) & 255, m >>> 24, m % 60 === 0 ? 12 : 0, 60, m % 2 ? 2 : 34, 0, 1, 0, 0]; });
+    setTimeout(() => c.band.handlers.reply(frame(0x20, 1, [n, ...items.flat()])), 0);
+  };
+  const lines = [];
+  c.band.log = (l) => lines.push(l.text);
+  await syncBand(c.band, c.ctx, 'full');
+  assert.deepEqual(asked, [], 'the official firmware is not asked');
+  c.sim.firmware = 'MOOP-I7W3-0.7.9';
+  await syncBand(c.band, c.ctx, 'full');
+  assert.equal(asked.length, 91);
+  const { from, marks } = c.data.moves;
+  assert.equal(marks.length, 36 * 60 - 1);
+  assert.equal(new Date(from + (marks.length - 1) * 60_000).getHours(), 14);
+  assert.match(marks, /^[.3+]+$/);
+  assert.equal(marks.split('+').length - 1, 36);
+  assert.ok(!lines.some((l) => l.startsWith('32/1 ')));
+  asked.length = 0;
+  await syncBand(c.band, c.ctx, 'full');
+  assert.deepEqual(asked, [last], 'nothing new');
+  assert.equal(c.data.moves.marks.length, marks.length);
+  c.ctx.put((d) => ({ ...d, moves: { from: NOW.getTime() + 3_600_000, marks: '.' } }));
+  await syncBand(c.band, c.ctx, 'full');
+  assert.deepEqual(c.data.moves, { from, marks }, 'minutes past now are read anew');
 });

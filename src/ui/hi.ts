@@ -63,6 +63,7 @@ export const hi: Record<string, string> = {
   "Delete the data on this device": "इस डिवाइस का डेटा हटाएँ",
   "Demo with made-up data. Nothing is saved.": "काल्पनिक डेटा के साथ डेमो। कुछ भी सेव नहीं होता।",
   "Detected activities": "पहचानी गई गतिविधियाँ",
+  "Recorded minutes": "दर्ज किए गए मिनट",
   "Disconnect": "डिस्कनेक्ट करें",
   "Display brightness": "डिस्प्ले की चमक",
   "Display timeout": "डिस्प्ले टाइमआउट",

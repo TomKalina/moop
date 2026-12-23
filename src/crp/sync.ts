@@ -2,7 +2,7 @@
 // workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
 // then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
 // remembered and not asked again for a week.
-import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, putSleep, putWorkout, type Sleep } from '../data/model.ts';
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, putSleep, putWorkout, type Sleep, withoutCopiedHrv } from '../data/model.ts';
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
@@ -21,7 +21,8 @@ export type SyncContext = {
   endSleep?: boolean;
 };
 
-export type SyncMode = 'full' | 'light';
+/** `version`: only the clock, the version and the battery, for the moment an update goes through the official firmware. */
+export type SyncMode = 'full' | 'light' | 'version';
 
 const SILENT_MS = 7 * 86_400_000;
 /** The histories read with seriesDays: HRV, SpO2, stress, temperature, body energy. */
@@ -30,6 +31,8 @@ const CLOCK_EVERY_MS = 24 * 3_600_000;
 /** The hours when closing an open sleep session is allowed: the morning, when the owner opening the app is surely awake. */
 const SLEEP_END_HOURS = [5, 12] as const;
 const DAYS_BACK = 6;
+/** How far back the recorded minutes are read (MOOP firmware): the last night whole, also when the band is read in the evening. */
+const MINUTES_BACK_MS = 36 * 3_600_000;
 const key = (frame: Uint8Array) => `${frame[4]}/${frame[5]}${frame[4] === 9 || (frame[4] === 2 && frame[5] === 20) ? `/${frame[6] ?? ''}` : ''}`;
 const find = <T extends BandEvent['type']>(r: Reply | null, type: T) => r?.events.find((e) => e.type === type) as Extract<BandEvent, { type: T }> | undefined;
 
@@ -84,7 +87,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
    * the band measures it (read while the HRV history was wrongly skipped).
    */
   const noHrv = (k: string) => !!ctx.data().band.timing.hrv && !ctx.data().days[k]?.hrv.some(Boolean);
-  const days = mode === 'light' ? [0] : dayKeys.map((_, i) => i).filter((i) => i === 0 || !dayComplete(ctx.data().days[dayKeys[i]]) || noHrv(dayKeys[i]));
+  const days = mode !== 'full' ? [0] : dayKeys.map((_, i) => i).filter((i) => i === 0 || !dayComplete(ctx.data().days[dayKeys[i]]) || noHrv(dayKeys[i]));
 
   /** A day's values in parts: the next part is asked after the reply names it. */
   const paged = async (build: (part: number) => Uint8Array, day: number, first: 'must' | 'optional') => {
@@ -148,6 +151,10 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       await band.tell(cmd.setGoals(goals));
     }
   });
+  if (mode === 'version') {
+    await phases[0][1]();
+    return;
+  }
 
   if (mode === 'full') {
     phase('Workouts', async () => {
@@ -258,6 +265,12 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       await seriesDays((day, part) => queryHistory(kind, day, part));
     });
   series('HRV', 'hrv', queryTimingState(CRP.STATE_HRV));
+  phase('HRV', async () => {
+    for (const day of days) ctx.put((d) => {
+      const clean = withoutCopiedHrv(d.days, dayKeys[day]);
+      return clean ? { ...d, days: { ...d.days, [dayKeys[day]]: clean } } : d;
+    });
+  });
   phase('Blood oxygen', async () => {
     const type = mode === 'full' ? find(await optional(querySpo2Support()), 'spo2Type') : undefined;
     if (type?.mode === 0 || ctx.data().band.spo2Mode === 0) return;
@@ -293,6 +306,19 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         cmd.hrAlert(), cmd.goals(), cmd.reminder(), cmd.messageTypes(), cmd.sos(), cmd.rfPower(), cmd.shutter(), cmd.vibration(),
         cmd.autoLock(), cmd.brightness(), cmd.displaySupport(), cmd.display(), cmd.alarms(), cmd.trainingTypes(),
       ]) await optional(frame);
+    });
+    phase('Recorded minutes', async () => {
+      if (!isMoopFirmware(ctx.data().band.firmware)) return;
+      const end = ({ from: start, marks }: Moves) => start + (marks.length - 1) * 60_000;
+      // minutes past now (another time zone, a clock put right) would keep every new one out
+      if (ctx.data().moves && end(ctx.data().moves!) > at + 120_000) ctx.put((d) => ({ ...d, moves: undefined }));
+      const kept = ctx.data().moves;
+      let from = Math.max(at - MINUTES_BACK_MS, kept ? end(kept) : 0);
+      for (let n = 0; n < 150; n++) {
+        const last = find(await optional(cmd.minutes(from)), 'minutes')?.items.at(-1)?.at;
+        if (!last || last <= from) return;
+        from = last;
+      }
     });
   }
 

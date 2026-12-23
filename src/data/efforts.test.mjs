@@ -150,6 +150,12 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   assert.ok(text.includes('sleep: 00:30–06:30'));
   assert.ok(text.includes('asked about: 18:00–19:15 avg 140 max 140'));
   assert.ok(!/[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}/.test(text), 'no band address');
+  assert.ok(!text.includes('arm movement'));
+  const moves = { from: at(KEY, 5, 57), marks: `..3+${'_'.repeat(119)}.` };
+  assert.ok(!/arm movement|firmware/.test(heartRateText({ ...d, moves }, KEY, LATE, { version: '', sport: String }, 1)), 'not for the AI assistant');
+  const moved = heartRateText({ ...d, moves }, KEY, LATE, { version: '0.5.55', sport: String, band: true }, 1);
+  const day0 = Number(KEY.slice(8));
+  assert.ok(moved.endsWith(`_ not worn\n${day0}. 05 ${'_'.repeat(57)}..3\n${day0}. 06 +${'_'.repeat(59)}\n${day0}. 08 .`));
 });
 
 test('the owner sets how readily it asks', () => {

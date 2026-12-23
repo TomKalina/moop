@@ -266,7 +266,8 @@ const link = new BandLink({
     band = b;
     update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
     set({ error: null });
-    void sync(readMode(state.data, Date.now()));
+    // an update goes through the official firmware for a moment, which would give the days it last measured as today's
+    void sync(state.fwUpdate?.phase === 'switching' ? 'version' : readMode(state.data, Date.now()));
   },
   closed(b) {
     if (band !== b) return;
@@ -457,6 +458,7 @@ export async function sync(mode: SyncMode = 'full') {
       optionalMs: state.demo ? 300 : undefined,
       endSleep: AppState.currentState === 'active',
     }, mode);
+    if (mode === 'version') return;
     await restoreTiming(b);
     // the made-up data of the demo never goes to Health Connect, notifications or the widget
     if (!state.demo) {
@@ -477,7 +479,7 @@ export async function sync(mode: SyncMode = 'full') {
     set({ error: e instanceof Error ? e.message : String(e) });
   } finally {
     // felt only when the owner watches: not for a read in the background
-    if (AppState.currentState === 'active' && state.conn === 'on' && !state.error && Date.now() - started > 3000) success();
+    if (AppState.currentState === 'active' && state.conn === 'on' && !state.error && mode !== 'version' && Date.now() - started > 3000) success();
     busy('drawing the read data');
     set({ sync: null });
     void afterInteractions().then(() => done('drawing the read data'));

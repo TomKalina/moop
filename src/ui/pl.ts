@@ -63,6 +63,7 @@ export const pl: Record<string, string> = {
   "Delete the data on this device": "Usuń dane z tego urządzenia",
   "Demo with made-up data. Nothing is saved.": "Demo ze zmyślonymi danymi. Nic nie jest zapisywane.",
   "Detected activities": "Wykryte aktywności",
+  "Recorded minutes": "Zapisane minuty",
   "Disconnect": "Rozłącz",
   "Display brightness": "Jasność wyświetlacza",
   "Display timeout": "Czas podświetlenia wyświetlacza",

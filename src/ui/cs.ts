@@ -63,6 +63,7 @@ export const cs: Record<string, string> = {
   "Delete the data on this device": "Smazat data v tomto zařízení",
   "Demo with made-up data. Nothing is saved.": "Ukázka s vymyšlenými daty. Nic se neukládá.",
   "Detected activities": "Rozpoznané aktivity",
+  "Recorded minutes": "Zaznamenané minuty",
   "Disconnect": "Odpojit",
   "Display brightness": "Jas displeje",
   "Display timeout": "Doba svícení displeje",

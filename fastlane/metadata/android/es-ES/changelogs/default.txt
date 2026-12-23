@@ -1,5 +1,6 @@
 Novedades:
-• Conexión rehecha: la pulsera perdida se vuelve a encontrar sola, sin reiniciar la app ni la pulsera
+• Conexión rehecha: la pulsera perdida se encuentra sola, sin reinicios
 • Al iniciar solo se leen los días nuevos; antes de actualizar el firmware, los datos; una siesta falsa se puede borrar
-• Sin nuevo emparejamiento tras actualizar; si se pierden las claves, basta el botón de la pulsera; el valor medido no se pierde al cortarse la conexión
-• Pulsera → Probar todas las funciones: prueba la pulsera con un toque y el resultado se puede compartir
+• Sin nuevo emparejamiento tras actualizar; si se pierden las claves, basta el botón de la pulsera
+• Pulsera → Probar todas las funciones: el resultado se puede compartir
+• Actualización de MOOP más rápida; el HRV de otro día ya no se guarda como el de hoy
