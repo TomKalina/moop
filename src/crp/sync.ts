@@ -307,20 +307,21 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
         cmd.autoLock(), cmd.brightness(), cmd.displaySupport(), cmd.display(), cmd.alarms(), cmd.trainingTypes(),
       ]) await optional(frame);
     });
-    phase('Recorded minutes', async () => {
-      if (!isMoopFirmware(ctx.data().band.firmware)) return;
-      const end = ({ from: start, marks }: Moves) => start + (marks.length - 1) * 60_000;
-      // minutes past now (another time zone, a clock put right) would keep every new one out
-      if (ctx.data().moves && end(ctx.data().moves!) > at + 120_000) ctx.put((d) => ({ ...d, moves: undefined }));
-      const kept = ctx.data().moves;
-      let from = Math.max(at - MINUTES_BACK_MS, kept ? end(kept) : 0);
-      for (let n = 0; n < 150; n++) {
-        const last = find(await optional(cmd.minutes(from)), 'minutes')?.items.at(-1)?.at;
-        if (!last || last <= from) return;
-        from = last;
-      }
-    });
   }
+  // the light read too: the exported week must reach now, as the heart rate does
+  phase('Recorded minutes', async () => {
+    if (!isMoopFirmware(ctx.data().band.firmware)) return;
+    const end = ({ from: start, marks }: Moves) => start + (marks.length - 1) * 60_000;
+    // minutes past now (another time zone, a clock put right) would keep every new one out
+    if (ctx.data().moves && end(ctx.data().moves!) > at + 120_000) ctx.put((d) => ({ ...d, moves: undefined }));
+    const kept = ctx.data().moves;
+    let from = Math.max(at - MINUTES_BACK_MS, kept ? end(kept) : 0);
+    for (let n = 0; n < 150; n++) {
+      const last = find(await optional(cmd.minutes(from)), 'minutes')?.items.at(-1)?.at;
+      if (!last || last <= from) return;
+      from = last;
+    }
+  });
 
   for (let i = 0; i < phases.length && live(); i++) {
     ctx.progress(i, phases.length, phases[i][0]);

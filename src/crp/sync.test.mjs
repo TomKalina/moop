@@ -224,6 +224,10 @@ test('the recorded minutes of MOOP firmware: read on from the last one, the last
   asked.length = 0;
   await syncBand(c.band, c.ctx, 'full');
   assert.deepEqual(asked, [last], 'nothing new');
+  asked.length = 0;
+  c.ctx.put((d) => ({ ...d, moves: { from, marks: marks.slice(0, -30) } }));
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(asked, [last - 30, last - 6, last], 'a light read goes on to now');
   assert.equal(c.data.moves.marks.length, marks.length);
   c.ctx.put((d) => ({ ...d, moves: { from: NOW.getTime() + 3_600_000, marks: '.' } }));
   await syncBand(c.band, c.ctx, 'full');
