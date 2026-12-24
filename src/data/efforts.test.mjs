@@ -65,6 +65,21 @@ test('half hours judged together: a training of work and rest counts, a short bu
   assert.deepEqual(findEfforts(d, KEY, LATE), []);
 });
 
+test('readings left out in hard exercise: every second one is enough, one in three is not', () => {
+  const d = base();
+  // a CrossFit hour of a band that gives only the heart rates it is sure of
+  const every = (n) => (i) => (i >= 216 && i < 228 ? (i % n ? 0 : 135) : i >= 200 && i < 240 ? 0 : 70);
+  day(d, KEY, every(2));
+  d.days[KEY].restingHr = 42;
+  const [e, ...rest] = findEfforts(d, KEY, LATE);
+  assert.equal(rest.length, 0);
+  assert.equal(e.start, at(KEY, 18));
+  assert.equal(e.avgHr, 135);
+  day(d, KEY, every(3));
+  d.days[KEY].restingHr = 42;
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+});
+
 test('a workout, a detected walk or a night already explains the heart rate', () => {
   const d = base();
   day(d, KEY, hockeyHr);

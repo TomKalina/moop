@@ -1,6 +1,7 @@
 Novinky:
 • Nové připojení: ztracený náramek se najde sám, bez restartů
-• Po startu se čtou jen nové dny; před aktualizací firmwaru se data nejdřív uloží; falešné zdřímnutí jde smazat
+• Po startu se čtou jen nové dny; falešné zdřímnutí jde smazat
 • Po aktualizaci firmwaru bez nového párování; při ztrátě klíčů stačí tlačítko náramku; naměřená hodnota výpadek spojení přežije
 • Náramek → Otestovat všechny funkce: výsledek jde sdílet
 • Aktualizace firmwaru MOOP je rychlejší a nezapíše HRV z dřívějšího dne pod dnešek; takový den se opraví
+• Cvičení se nabídne i tehdy, když při něm část hodnot tepu chybí

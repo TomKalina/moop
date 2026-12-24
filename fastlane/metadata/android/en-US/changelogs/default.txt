@@ -1,6 +1,7 @@
 New:
 • Reworked connection: a lost band is found again without restarts
-• After a start only new days are read; before a firmware update, the data first; a false nap can be deleted
+• After a start only new days are read; a false nap can be deleted
 • No new pairing after a firmware update; if the keys get lost, the band's button is enough; a measured value survives a lost connection
 • Band → Test all functions: one tap, the result can be shared
-• MOOP firmware updates are faster and no longer file an earlier day's HRV as today's; such a day is corrected
+• MOOP firmware updates are faster and no longer file an earlier day's HRV as today's
+• A workout is offered even when some of its heart rates are missing

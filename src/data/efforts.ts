@@ -41,17 +41,18 @@ export function effortLimit(data: Pick<Data, 'days' | 'profile' | 'effortRules'>
 
 /**
  * The unexplained efforts of the day `key`, oldest first: every half hour (six readings) whose mean is at the effort limit or
- * above, with at least half of its readings there, outside workouts and sleep; overlapping half hours joined, the ends trimmed
- * to a reading at the limit, at least 30 minutes long. An effort still going on (its last reading within 15 minutes of `now`) is
- * left for later, and so is one the owner answered with "no" or whose workout they deleted.
+ * above, with at least half of its readings taken and half of those there, outside workouts and sleep; overlapping half hours
+ * joined, the ends trimmed to a reading at the limit, at least 30 minutes long. An effort still going on (its last reading within
+ * 15 minutes of `now`) is left for later, and so is one the owner answered with "no" or whose workout they deleted.
  */
 export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'> & Partial<Pick<Data, 'band'>>, key: string, now: number): Effort[] {
   const d = data.days[key];
   if (!d) return [];
   const to = dayEnd(key);
   const limit = effortLimit(data, key);
-  // a half hour needs two thirds of the readings the band takes in it: 4 of 6 every 5 minutes, 2 of 3 every 10, 1 every 30
-  const need = Math.max(1, Math.ceil(((WINDOW * 5) / readingMinutes(data.band)) * (2 / 3)));
+  // a half hour needs half of the readings the band takes in it: 3 of 6 every 5 minutes, 2 of 3 every 10, 1 every 30. A band that
+  // gives a heart rate only when it is sure of it leaves some out in hard exercise, a third of them with the arms at work
+  const need = Math.max(1, Math.ceil((WINDOW * 5) / readingMinutes(data.band) / 2));
   const busy = d.hr.map((_, i) => {
     const t = slotAt(key, i);
     return data.workouts.some((w) => overlaps(w, t, t + SLOT)) || data.sleep.some((s) => overlaps(s, t, t + SLOT));
