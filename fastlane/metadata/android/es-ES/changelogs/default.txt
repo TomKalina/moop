@@ -3,5 +3,5 @@ Novedades:
 • Al iniciar solo se leen los días nuevos; una siesta falsa se puede borrar
 • Sin nuevo emparejamiento tras actualizar; si se pierden las claves, basta el botón de la pulsera
 • Pulsera → Probar todas las funciones: el resultado se puede compartir
-• Actualización de MOOP más rápida; el HRV de otro día ya no se guarda como el de hoy
+• Actualización de MOOP más rápida; el pulso y el HRV de otro día ya no se guardan como los de hoy
 • Un entrenamiento se propone aunque falten algunos pulsos

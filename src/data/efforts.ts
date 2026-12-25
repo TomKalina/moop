@@ -227,10 +227,13 @@ const packed = (values: readonly number[]) => {
   return out.join(',');
 };
 
+/** A night's stages by the minute, run-length coded: `a12 l30 d20 r15` (awake, light, deep, REM). */
+const stageText = (stages: string) => (stages.match(/(.)\1*/g) ?? []).map((run) => `${run[0]}${run.length}`).join(' ');
+
 /**
  * The last `days` days of heart rate, steps, sleep and workouts as plain text, for the owner to paste where they like (to have
  * the effort rules checked against real days). No name, no band address, nothing the band did not measure. `band`: with the band's
- * firmware and the arm's movement by the minute, which only the owner's own export has, never the AI assistant's context.
+ * firmware, the nights' stages and the arm's movement by the minute, which only the owner's own export has, never the AI assistant's context.
  */
 export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'band' | 'effortRules' | 'moves'>, today: string, now: number,
   meta: { version: string; sport: (type: number) => string; workouts?: boolean; band?: boolean }, days = 7): string {
@@ -251,7 +254,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const ws = data.workouts.filter((w) => w.start < to && w.end > from);
     if (withWorkouts) lines.push(`workouts: ${ws.length ? ws.map((w) => `${hhmm(w.start)}–${hhmm(w.end)} ${meta.sport(w.type)} (${w.detected ? 'band detected' : w.fromHeartRate ? 'named from heart rate' : 'band workout'})`).join(' · ') : 'none'}`);
     const sl = data.sleep.filter((x) => x.start < to && x.end > from);
-    lines.push(`sleep: ${sl.length ? sl.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}${x.nap ? ' nap' : ''}`).join(' · ') : 'none'}`);
+    lines.push(`sleep: ${sl.length ? sl.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}${x.nap ? ' nap' : meta.band && x.end <= to ? ` [${stageText(x.stages)}]` : ''}`).join(' · ') : 'none'}`);
     const no = (data.dismissed ?? []).filter((x) => x.start < to && x.end > from);
     if (no.length) lines.push(`answered "not a workout": ${no.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}`).join(' · ')}`);
     const asked = findEfforts(data, key, now);

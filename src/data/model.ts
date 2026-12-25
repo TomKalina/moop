@@ -58,6 +58,8 @@ export type BandInfo = {
   seriesFix?: boolean;
   /** When a full read (every day not yet complete, workouts, settings) ended last; light reads in between take today only. */
   fullSyncAt?: number;
+  /** The MOOP firmware whose nights are stored: another version may work the stages out in another way, so all nights are read again. */
+  sleepFirmware?: string;
   /** When this app set the band's clock last, and the zone offset (minutes) it used. */
   clockSetAt?: number;
   clockZone?: number;
@@ -107,7 +109,7 @@ export type Data = {
    * connect. Until then a sync only sets the band's clock.
    */
   managed?: boolean;
-  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026), 3 without the official firmware's HRV fillers, 4 without its copied HRV days. */
+  /** The layout of the stored data; 2 since the day totals are scaled (10. 12. 2026), 3 without the official firmware's HRV fillers, 4 without its copied HRV days, 5 without its copied heart rates and overlapping sleep. */
   schema?: number;
   /**
    * Starts of the nights and workouts the owner deleted. The band keeps about a week of them and every sync reads them again,
@@ -154,7 +156,7 @@ export const KEEP_DAYS = 400;
 
 export const defaultProfile = (): Profile => ({ heightCm: 175, weightKg: 75, birthYear: new Date().getFullYear() - 35, male: true, strideCm: 75 });
 export const defaultGoals = (): Goals => ({ steps: 8000, kcal: 400, minutes: 30, distanceM: 6000 });
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 export const emptyData = (): Data => ({ days: {}, sleep: [], spots: [], workouts: [], tags: {}, band: { timing: {}, silent: {} }, profile: defaultProfile(), goals: defaultGoals(), schema: SCHEMA });
 
 /** The first day a band ran MOOP firmware: before it every HRV came from the official one. */
@@ -174,26 +176,69 @@ export function migrate(data: Data): Data {
     if (from < 3 && (!moop || k < FIRST_MOOP_DAY) && d.hrv.some((v) => v >= 25 && v < 30)) d = { ...d, hrv: d.hrv.map((v) => (v >= 25 && v < 30 ? 0 : v)) };
     return [k, d];
   }));
-  return { ...data, days: Object.fromEntries(Object.entries(days).map(([k, d]) => [k, withoutCopiedHrv(days, k) ?? d])), schema: SCHEMA };
+  return { ...data, days: Object.fromEntries(Object.entries(days).map(([k, d]) => [k, withoutCopies(days, k) ?? d])), sleep: withoutOverlaps(data.sleep), schema: SCHEMA };
 }
 
 /** How many equal readings in the same slots make a day's HRV a copy: two measured nights share one or two by chance. */
 const COPIED_HRV = 6;
-/**
- * The day `key` without HRV that belongs to a day of the week before it; null when it holds none. The official firmware,
- * started for the moment an update goes through it (22. 12. 2026), gave the last night it had measured as today's.
- */
-export function withoutCopiedHrv(days: Data['days'], key: string): Day | null {
-  const d = days[key];
-  if (!d?.hrv.some(Boolean)) return null;
-  for (let back = 1; back <= 7; back++) {
-    const old = days[addDays(key, -back)]?.hrv;
-    if (!old) continue;
-    const both = d.hrv.map((v, i) => (v && old[i] ? (v === old[i] ? 1 : -1) : 0));
-    const same = both.filter((x) => x > 0).length;
-    if (same >= COPIED_HRV && both.filter((x) => x < 0).length * 4 <= same) return { ...d, hrv: d.hrv.map((v, i) => (both[i] > 0 ? 0 : v)) };
+/** The same for the heart rate, which two still nights share more often: a stretch this long proves a copy, then shorter ones go too. */
+const COPIED_HR = 14;
+const COPIED_HR_TOO = 6;
+const DAY_SERIES = ['hr', 'hrv', 'spo2', 'stress', 'temp', 'strength'] as const;
+
+type Stretch = { from: number; to: number; count: number };
+
+/** Stretches in which `a` repeats `b`: an equal reading counts 1, a differing one (measured since) takes 2 away. */
+function repeats(a: readonly number[], b: readonly number[]): Stretch[] {
+  const found: Stretch[] = [];
+  let count = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (!a[i] || !b[i]) continue;
+    const before = count;
+    count = Math.max(0, count + (a[i] === b[i] ? 1 : -2));
+    if (!count) continue;
+    if (!before) found.push({ from: i, to: i, count });
+    else if (count > found[found.length - 1].count) Object.assign(found[found.length - 1], { to: i, count });
   }
-  return null;
+  return found;
+}
+
+/**
+ * The day `key` without readings that belong to a day of the week before it; null when it holds none. The official firmware,
+ * started for the moment an update goes through it (22. and 24. 12. 2026), gives the last day it measured as today's: it fills
+ * the slots MOOP firmware left empty.
+ */
+export function withoutCopies(days: Data['days'], key: string): Day | null {
+  let d = days[key];
+  if (!d) return null;
+  for (let back = 1; back <= 7; back++) {
+    const old = days[addDays(key, -back)];
+    if (!old) continue;
+    const both = d.hrv.map((v, i) => (v && old.hrv[i] ? (v === old.hrv[i] ? 1 : -1) : 0));
+    const same = both.filter((x) => x > 0).length;
+    if (same >= COPIED_HRV && both.filter((x) => x < 0).length * 4 <= same) d = { ...d, hrv: d.hrv.map((v, i) => (both[i] > 0 ? 0 : v)) };
+    const pieces = repeats(d.hr, old.hr);
+    if (!pieces.some((p) => p.count >= COPIED_HR)) continue;
+    const copied = pieces.filter((p) => p.count >= COPIED_HR_TOO);
+    // what else the day repeats at those times and half an hour around came with the heart rate; equal steps until its end are
+    // no chance either
+    const slots = (k: (typeof DAY_SERIES)[number]) => d![k].map((v, i) => (v && v === old[k][i] && copied.some((p) => i >= p.from - 6 && i <= p.to + 6) ? 0 : v));
+    const end = Math.max(...copied.map((p) => p.to)) / 6;
+    const walked = d.steps.map((v, i) => i <= end && v > 0 && v === old.steps[i]);
+    const halfHours = (k: 'steps' | 'kcal' | 'active') => d![k].map((v, i) => (walked[i] && v === old[k][i] ? 0 : v));
+    d = {
+      ...d, ...Object.fromEntries(DAY_SERIES.map((k) => [k, slots(k)])),
+      steps: halfHours('steps'), kcal: halfHours('kcal'), active: halfHours('active'),
+    };
+  }
+  return d === days[key] ? null : d;
+}
+
+/** Two sleeps cannot overlap: of two that do, the longer one stays (the band had worked the evening out in another way before). */
+export function withoutOverlaps(sleep: Sleep[]): Sleep[] {
+  const kept: Sleep[] = [];
+  for (const s of [...sleep].sort((a, b) => b.end - b.start - (a.end - a.start))) if (!kept.some((x) => overlap(x, s) > 0)) kept.push(s);
+  return kept.length === sleep.length ? sleep : kept.sort((a, b) => a.start - b.start);
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -338,16 +383,32 @@ export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number
   };
 }
 
+const overlap = (a: Pick<Sleep, 'start' | 'end'>, b: Pick<Sleep, 'start' | 'end'>) => Math.min(a.end, b.end) - Math.max(a.start, b.start);
+
 /**
  * Files a night or nap the band reports. The band may report the same sleep with another start later (MOOP firmware works it out
- * anew from its minutes), so a stored one covered by at least half goes. But one that lies mostly within a longer stored one is
- * left out: the band may hold only the end of that night any more.
+ * anew from its minutes), so a stored one goes when at least half of it is covered or the new one is longer. But one that lies
+ * mostly within a longer stored one is left out: the band may hold only the end of that night any more.
  */
 export function putSleep(sleep: readonly Sleep[], s: Sleep): Sleep[] {
-  const common = (x: Sleep) => Math.min(x.end, s.end) - Math.max(x.start, s.start);
-  const rest = sleep.filter((x) => x.start !== s.start && !(common(x) > 0 && common(x) >= (x.end - x.start) / 2));
-  if (rest.some((x) => common(x) > (s.end - s.start) / 2)) return [...sleep];
+  const length = (x: Sleep) => x.end - x.start;
+  const rest = sleep.filter((x) => x.start !== s.start && !(overlap(x, s) > 0 && (overlap(x, s) >= length(x) / 2 || length(x) < length(s))));
+  if (rest.some((x) => overlap(x, s) > length(s) / 2)) return [...sleep];
   return [...rest, s].sort((a, b) => a.start - b.start);
+}
+
+/**
+ * The stored sleep without what the band no longer takes for sleep: `listed` are all the sleeps it reports now, worked out anew
+ * from its minutes. Only a sleep whose minutes MOOP firmware recorded (`moves`) can go; one of the official firmware's stays.
+ */
+export function onlyListed(sleep: Sleep[], listed: readonly Pick<Sleep, 'start' | 'end'>[], moves?: Moves): Sleep[] {
+  const recorded = (s: Sleep) => {
+    if (!moves || s.start < moves.from) return false;
+    const marks = moves.marks.slice(Math.round((s.start - moves.from) / 60_000), Math.round((s.end - moves.from) / 60_000));
+    return marks.replaceAll('_', '').length * 60_000 >= (s.end - s.start) * 0.9;
+  };
+  const rest = sleep.filter((s) => listed.some((x) => overlap(x, s) > 0) || !recorded(s));
+  return rest.length === sleep.length ? sleep : rest;
 }
 
 /** Files a workout under another sport (a band's guess that was wrong, a stand-in kind). */

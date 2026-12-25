@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMoves, emptyData, emptyDay, putSleep, SCHEMA } from './model.ts';
+import { addMoves, emptyData, emptyDay, onlyListed, putSleep, SCHEMA, withoutCopies } from './model.ts';
 import { fromStored, storedChanges } from './stored.ts';
 
 const NOW = Date.parse('2026-12-22T10:00:00+01:00');
@@ -67,6 +67,52 @@ test('sleep the band reports with another start replaces what it covers, never a
   assert.deepEqual(putSleep([night], nap), [nap, night]);
   const longer = s('2026-12-21T23:10', '2026-12-22T07:05');
   assert.deepEqual(putSleep([nap, night], longer), [nap, longer], 'the same start: a night still growing');
+  const dozed = s('2026-12-21T20:07', '2026-12-21T23:15', true);
+  assert.deepEqual(putSleep([nap, dozed], night), [nap, night], 'an evening nap that reaches a little into the night');
+  // stored that way before
+  const stored = fromStored(new Map([['sleep', [nap, dozed, night]], ['schema', 4]]), NOW).data;
+  assert.deepEqual(stored.sleep, [nap, night]);
+});
+
+test('sleep the band no longer reports goes only when the band recorded its minutes', () => {
+  const at = (iso) => Date.parse(`${iso}:00+01:00`);
+  const s = (from, to, nap = false) => ({ start: at(from), end: at(to), stages: '', nap });
+  const night = s('2026-12-22T22:00', '2026-12-23T06:00');
+  const gone = s('2026-12-22T19:00', '2026-12-22T19:40', true);
+  const unrecorded = s('2026-12-22T14:00', '2026-12-22T14:40', true);
+  const before = s('2026-12-20T14:00', '2026-12-20T14:40', true);
+  const moves = { from: at('2026-12-22T12:00'), marks: '.'.repeat(120) + '_'.repeat(60) + '.'.repeat(15 * 60) };
+  const sleep = [before, unrecorded, gone, night];
+  assert.deepEqual(onlyListed(sleep, [night], moves), [before, unrecorded, night]);
+  assert.equal(onlyListed(sleep, [night], undefined), sleep);
+});
+
+test('a day the official firmware gave again under a later one: its heart rate goes, what was measured stays', () => {
+  const wave = (i) => 60 + ((i * 13) % 17);
+  const old = dayWith('2026-12-21', (d) => { for (let i = 60; i < 146; i++) d.hr[i] = wave(i); for (let i = 11; i < 24; i++) d.steps[i] = 100 + i; d.spo2[100] = 97; d.spo2[200] = 98; });
+  const day = dayWith('2026-12-24', (d) => {
+    for (let i = 0; i < 146; i++) d.hr[i] = i < 68 || (i > 78 && i < 98) || i === 110 || i === 120 ? 52 + (i % 3) : wave(i);
+    d.steps[15] = 115; d.steps[20] = 640; d.steps[40] = 77;
+    d.spo2[100] = 97; d.spo2[200] = 98;
+  });
+  const days = { '2026-12-21': old, '2026-12-24': day };
+  const clean = withoutCopies(days, '2026-12-24');
+  assert.deepEqual(clean.hr.flatMap((v, i) => (v ? [i] : [])), day.hr.flatMap((v, i) => (v && (i < 68 || (i > 78 && i < 98) || i === 110 || i === 120) ? [i] : [])));
+  assert.deepEqual(clean.steps.flatMap((v, i) => (v ? [[i, v]] : [])), [[20, 640], [40, 77]], 'also in the hours the heart rate was measured');
+  assert.equal(clean.spo2[100], 0);
+  assert.equal(clean.spo2[200], 98, 'outside the copied hours');
+  assert.equal(withoutCopies(days, '2026-12-21'), null);
+  assert.equal(withoutCopies({ ...days, '2026-12-24': clean }, '2026-12-24'), null, 'once is enough');
+  assert.equal(day.steps[15], 115, 'the stored day itself is not touched');
+});
+
+test('two still nights with many equal readings are no copy', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  for (let n = 0; n < 200; n++) {
+    const make = (key) => dayWith(key, (d) => { for (let i = 0; i < 288; i++) d.hr[i] = 50 + Math.floor(random() * 4); });
+    assert.equal(withoutCopies({ '2026-12-23': make('2026-12-23'), '2026-12-24': make('2026-12-24') }, '2026-12-24'), null);
+  }
 });
 
 test('an HRV day the official firmware gave again under the next one goes, what the band measured on that day stays', () => {

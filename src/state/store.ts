@@ -266,8 +266,9 @@ const link = new BandLink({
     band = b;
     update((d) => ({ ...d, band: { ...d.band, id: info.id, name: info.name } }));
     set({ error: null });
-    // an update goes through the official firmware for a moment, which would give the days it last measured as today's
-    void sync(state.fwUpdate?.phase === 'switching' ? 'version' : readMode(state.data, Date.now()));
+    // an update goes through the official firmware for a moment, which would give the days it last measured as today's: the
+    // days are read once the new firmware runs
+    void sync(updating() ? 'version' : readMode(state.data, Date.now()));
   },
   closed(b) {
     if (band !== b) return;
@@ -758,7 +759,10 @@ export async function installUpdate() {
     // the band restarts into the new firmware; the usual reconnect reads its version
     for (const until = Date.now() + 180_000; Date.now() < until;) {
       await wait(3_000);
-      if (state.data.band.firmware === offer.version) return set({ fwUpdate: { phase: 'done', offer } });
+      if (state.data.band.firmware === offer.version && !state.sync) {
+        set({ fwUpdate: { phase: 'done', offer } });
+        return void sync(readMode(state.data, Date.now()));
+      }
       if (state.conn === 'off') void autoConnect();
     }
     set({ fwUpdate: { phase: 'failed', offer, error: 'The band has not come back with the new version yet.' } });

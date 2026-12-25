@@ -3,5 +3,5 @@ Neu:
 • Nach dem Start werden nur neue Tage gelesen; falsche Nickerchen löschbar
 • Nach einem Firmware-Update ohne neues Koppeln; bei verlorenen Schlüsseln genügt die Taste am Armband
 • Armband → Alle Funktionen testen: Ergebnis lässt sich teilen
-• MOOP-Firmware-Update schneller; HRV eines früheren Tages wird nicht mehr als heutige gespeichert
+• MOOP-Firmware-Update schneller; Puls und HRV eines früheren Tages gelten nicht mehr als heutige
 • Ein Training wird auch vorgeschlagen, wenn Pulswerte fehlen

@@ -153,7 +153,7 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   const d = base();
   day(d, KEY, (i) => (i < 2 ? 0 : hockeyHr(i)), (i) => (i === 36 ? 900 : 0));
   d.workouts = [{ ...workout(at(KEY, 7, 30), 20, 252), detected: true }];
-  d.sleep = [{ start: at(KEY, 0, 30), end: at(KEY, 6, 30), stages: '', nap: false }];
+  d.sleep = [{ start: at(KEY, 0, 30), end: at(KEY, 6, 30), stages: `aa${'l'.repeat(300)}${'d'.repeat(58)}`, nap: false }];
   d.band.timing.hr = 5;
   const text = heartRateText(d, KEY, LATE, { version: '0.5.18', sport: (x) => `sport ${x}` }, 2);
   const lines = text.split('\n');
@@ -162,13 +162,14 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   assert.ok(text.includes('hr: _2,70,70,'));
   assert.ok(text.includes('steps: _36,900,_11'));
   assert.ok(text.includes('workouts: 07:30–07:50 sport 252 (band detected)'));
-  assert.ok(text.includes('sleep: 00:30–06:30'));
+  assert.ok(text.includes('sleep: 00:30–06:30\n'));
   assert.ok(text.includes('asked about: 18:00–19:15 avg 140 max 140'));
   assert.ok(!/[0-9A-F]{2}:[0-9A-F]{2}:[0-9A-F]{2}/.test(text), 'no band address');
   assert.ok(!text.includes('arm movement'));
   const moves = { from: at(KEY, 5, 57), marks: `..3+${'_'.repeat(119)}.` };
   assert.ok(!/arm movement|firmware/.test(heartRateText({ ...d, moves }, KEY, LATE, { version: '', sport: String }, 1)), 'not for the AI assistant');
   const moved = heartRateText({ ...d, moves }, KEY, LATE, { version: '0.5.55', sport: String, band: true }, 1);
+  assert.ok(moved.includes('sleep: 00:30–06:30 [a2 l300 d58]'));
   const day0 = Number(KEY.slice(8));
   assert.ok(moved.endsWith(`_ not worn\n${day0}. 05 ${'_'.repeat(57)}..3\n${day0}. 06 +${'_'.repeat(59)}\n${day0}. 08 .`));
 });

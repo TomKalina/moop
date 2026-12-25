@@ -2,7 +2,7 @@
 // workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
 // then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
 // remembered and not asked again for a week.
-import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, putSleep, putWorkout, type Sleep, withoutCopiedHrv } from '../data/model.ts';
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, onlyListed, putSleep, putWorkout, type Sleep, withoutCopies } from '../data/model.ts';
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
@@ -198,15 +198,21 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       if (mode === 'full') await optional(cmd.chronotype());
       const list = find(await optional(querySleepSessions()), 'sleepSessions');
       if (!list) return false;
+      const listed: { start: number; end: number }[] = [];
+      const fw = ctx.data().band.firmware;
+      const moop = isMoopFirmware(fw);
+      const anew = moop && ctx.data().band.sleepFirmware !== fw;
+      let whole = true;
       for (const id of [...list.ids].reverse()) {
         if (!live()) return true;
         const r = await must(querySleepDetails(id), [id]);
         const det = find(r, 'sleepDetails');
         if (!det || !r) continue;
+        listed.push({ start: det.start, end: det.end });
         if (det.start < at - (DAYS_BACK + 2) * 86_400_000) continue;
         const known = ctx.data().sleep.find((s) => s.start === det.start);
         // a session of the last 48 hours may still grow; an older one that is stored is done
-        if (known && det.end < at - 48 * 3_600_000) continue;
+        if (known && !anew && det.end < at - 48 * 3_600_000) continue;
         const more = sleepDetailsMore(r.frame);
         const meta = { nap: det.nap, bandScore: det.score, bandEfficiency: more.efficiency };
         if (det.nap) {
@@ -216,7 +222,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
           continue;
         }
         const stages = find(await must(querySleepStages(id), [id]), 'sleepStages');
-        if (!stages) continue;
+        if (!stages) { whole = false; continue; }
         const nights = sessionSleep(stages.records, det.start, det.end);
         const starts = new Set(nights.map((n) => (n.type === 'sleep' ? n.start : 0)));
         ctx.put((d) => {
@@ -224,6 +230,10 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
           return { ...next, sleep: next.sleep.map((s) => (starts.has(s.start) ? { ...s, ...meta } : s)) };
         });
       }
+      if (moop && live() && listed.length && listed.length === list.ids.length) ctx.put((d) => {
+        const sleep = onlyListed(d.sleep, listed, d.moves);
+        return sleep === d.sleep && !(anew && whole) ? d : { ...d, sleep, band: { ...d.band, ...(whole && { sleepFirmware: fw }) } };
+      });
       return true;
     };
     if (mode === 'full' && !silent('7/0')) await optional(cmd.gomore());
@@ -265,12 +275,6 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       await seriesDays((day, part) => queryHistory(kind, day, part));
     });
   series('HRV', 'hrv', queryTimingState(CRP.STATE_HRV));
-  phase('HRV', async () => {
-    for (const day of days) ctx.put((d) => {
-      const clean = withoutCopiedHrv(d.days, dayKeys[day]);
-      return clean ? { ...d, days: { ...d.days, [dayKeys[day]]: clean } } : d;
-    });
-  });
   phase('Blood oxygen', async () => {
     const type = mode === 'full' ? find(await optional(querySpo2Support()), 'spo2Type') : undefined;
     if (type?.mode === 0 || ctx.data().band.spo2Mode === 0) return;
@@ -283,6 +287,11 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     // Da Halo has the temperature off for the Vital in the vendor's config; the band is asked anyway, it may keep the values
     await seriesDays((day, part) => cmd.temp(day, part));
     await seriesDays((day, part) => cmd.strength(day, part));
+    // every history of the day is in: what the official firmware gave of an earlier day goes
+    for (const day of days) ctx.put((d) => {
+      const clean = withoutCopies(d.days, dayKeys[day]);
+      return clean ? { ...d, days: { ...d.days, [dayKeys[day]]: clean } } : d;
+    });
   });
 
   if (mode === 'full') {

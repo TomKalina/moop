@@ -195,6 +195,35 @@ test('while an update goes through the official firmware only its version is rea
   assert.deepEqual(c.sim.sent.map((f) => `${f[4]}/${f[5]}`), ['1/1', '3/3', '3/6']);
 });
 
+test('readings of an earlier day that the official firmware gave as today\'s are gone after a read', async () => {
+  const c = await connect();
+  await syncBand(c.band, c.ctx, 'full');
+  const key = dayKey(NOW.getTime());
+  const today = c.data.days[key];
+  // as if the band had measured the same two days ago
+  c.ctx.put((d) => { const old = dayKey(NOW.getTime() - 2 * 86_400_000); return { ...d, days: { ...d.days, [old]: { ...d.days[old], hr: today.hr } } }; });
+  await syncBand(c.band, c.ctx, 'light');
+  assert.equal(c.data.days[key].hr.filter(Boolean).length, 0);
+});
+
+test('another version of MOOP firmware: the stored nights are read again once', async () => {
+  const c = await connect();
+  c.sim.firmware = 'MOOP-I7W3-0.7.11';
+  await syncBand(c.band, c.ctx, 'full');
+  const nights = c.data.sleep;
+  const old = () => c.ctx.put((d) => ({ ...d, sleep: d.sleep.map((s) => (s.nap ? s : { ...s, stages: 'a'.repeat(s.stages.length) })) }));
+  old();
+  await syncBand(c.band, c.ctx, 'light');
+  assert.ok(/^a+$/.test(c.data.sleep.find((s) => !s.nap).stages), 'the same version: an older night is done');
+  c.sim.firmware = 'MOOP-I7W3-0.7.12';
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(c.data.sleep, nights);
+  assert.equal(c.data.band.sleepFirmware, 'MOOP-I7W3-0.7.12');
+  old();
+  await syncBand(c.band, c.ctx, 'light');
+  assert.ok(/^a+$/.test(c.data.sleep.find((s) => !s.nap).stages), 'only once');
+});
+
 test('the recorded minutes of MOOP firmware: read on from the last one, the last two days kept, out of the log', async () => {
   const c = await connect();
   const last = Math.floor(toDeviceSeconds(NOW) / 60) - 1;
