@@ -26,6 +26,7 @@ import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.t
 import type { Workout } from '../data/model.ts';
 import { markLogged, noneOfThem, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
+import { disconnectIntervals, intervalsAfterSync, intervalsBusy, loadIntervals } from './intervals.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
@@ -339,8 +340,8 @@ const waitFor = async (ok: () => boolean, ms: number) => { for (const end = Date
  * The sync itself hands the data on to Health Connect when that is on.
  */
 export async function backgroundSync(): Promise<'read' | 'skipped'> {
-  // without a screen the root layout never ran: load the Health Connect choice here
-  await Promise.all([init(), loadHealth(), loadNotify()]);
+  // without a screen the root layout never ran: load the Health Connect and Intervals.icu choices here
+  await Promise.all([init(), loadHealth(), loadIntervals(), loadNotify()]);
   const id = state.data.band.id;
   if (state.demo || !id || id === 'sim') return 'skipped';
   // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
@@ -353,7 +354,7 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
     if (state.conn !== 'on' && !read()) return 'skipped';
     await waitFor(() => read() || state.conn === 'off', 180_000);
     await extras;
-    await waitFor(() => !healthBusy(), 60_000);
+    await waitFor(() => !healthBusy() && !intervalsBusy(), 60_000);
     await flushSave();
     return read() ? 'read' : 'skipped';
   } finally {
@@ -461,7 +462,7 @@ export async function sync(mode: SyncMode = 'full') {
     }, mode);
     if (mode === 'version') return;
     await restoreTiming(b);
-    // the made-up data of the demo never goes to Health Connect, notifications or the widget
+    // the made-up data of the demo never goes to Health Connect, Intervals.icu, notifications or the widget
     if (!state.demo) {
       // after the screens have drawn the new data, and one after the other, so that none of it lands in the same moment
       const data = state.data;
@@ -474,6 +475,7 @@ export async function sync(mode: SyncMode = 'full') {
           await afterInteractions();
         }
         afterSync(data);
+        intervalsAfterSync(data);
       })();
     }
   } catch (e) {
@@ -1093,6 +1095,8 @@ export function restoreBackup(text: string) {
 
 export async function deleteAllData() {
   disconnect();
+  // the key lies in the keystore, outside the app's storage cleared below
+  await disconnectIntervals(true);
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
   await AsyncStorage.multiRemove(keys).catch(() => {});
   const data = emptyData();
