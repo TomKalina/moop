@@ -27,7 +27,12 @@ export type OtaEvent =
   /** 4/0x11, MOOP firmware only: 0 switched (the band restarts), 1 no intact image there, 2 the switch failed. */
   | { type: 'otaSwitch'; result: number }
   /** 4/0x12, MOOP firmware only: the firmware knows the phone talks to it, so it stays (1). */
-  | { type: 'otaConfirmed'; ok: boolean };
+  | { type: 'otaConfirmed'; ok: boolean }
+  /**
+   * 4/0x13, MOOP firmware only: whether it sleeps deeply between its work, and since 0.7.13 how that goes: failures, seconds since
+   * its start, of them in deep sleep, and how often it woke.
+   */
+  | { type: 'power'; deep: boolean; fails: number | null; upS: number | null; deepS: number | null; wakes: number | null };
 
 const HEADER = 6;
 
@@ -39,6 +44,10 @@ export function decodeOta(fr: Uint8Array): OtaEvent | null {
   if (fr[5] === 0x10 && p.length >= 1) return { type: 'otaOther', valid: p[0] === 1, version: String.fromCharCode(...p.subarray(1)) };
   if (fr[5] === 0x11 && p.length >= 1) return { type: 'otaSwitch', result: p[0] };
   if (fr[5] === 0x12 && p.length >= 1) return { type: 'otaConfirmed', ok: p[0] === 1 };
+  if (fr[5] === 0x13 && p.length >= 15) {
+    const u32 = (i: number) => (p.length >= 28 ? (p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24)) >>> 0 : null);
+    return { type: 'power', deep: p[1] === 1, fails: p.length >= 28 ? p[15] : null, upS: u32(16), deepS: u32(20), wakes: u32(24) };
+  }
   if (fr[5] !== 1) return null;
   if (p.length >= 4 && p[0] === 0xff && p[1] === 0xff) return { type: 'otaEnd', crc: (p[2] << 8) | p[3] };
   if (p.length >= 2) return { type: 'otaRequest', index: (p[0] << 8) | p[1] };
@@ -59,6 +68,8 @@ export const otaFrames = {
   switchBank: () => frame(4, 0x11, [0x53, 0x57]),
   /** MOOP firmware: "this phone talks to you": a new MOOP firmware stays only once it has heard this. */
   confirm: () => frame(4, 0x12, [0x4f, 0x4b]),
+  /** MOOP firmware: how it saves the battery. */
+  power: () => frame(4, 0x13),
 };
 
 /** CRC-16/CCITT (polynomial 0x1021) from the band's start value 0xFDDA, as the band computes it over what it received. */

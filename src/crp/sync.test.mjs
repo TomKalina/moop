@@ -195,6 +195,16 @@ test('while an update goes through the official firmware only its version is rea
   assert.deepEqual(c.sim.sent.map((f) => `${f[4]}/${f[5]}`), ['1/1', '3/3', '3/6']);
 });
 
+test('the battery readings of a week are kept: each new percent, else one in half an hour', () => {
+  const t0 = NOW.getTime();
+  const read = (d, min, percent) => fold(d, [{ type: 'battery', percent, mv: 3900 }], t0 + min * 60_000);
+  let d = emptyData();
+  for (const [min, percent] of [[0, 60], [10, 60], [20, 59], [45, 59], [50, 59], [60, 59], [90, 58]]) d = read(d, min, percent);
+  assert.deepEqual(d.band.batteryLog.map((r) => [(r.at - t0) / 60_000, r.percent]), [[0, 60], [20, 59], [50, 59], [90, 58]]);
+  assert.deepEqual(read(d, 7 * 1440 + 30, 90).band.batteryLog.map((r) => r.percent), [59, 58, 90], 'older than a week goes');
+  assert.deepEqual(read(d, 55, 70).band.batteryLog.map((r) => r.percent), [60, 59, 59, 70], 'a clock put back');
+});
+
 test('readings of an earlier day that the official firmware gave as today\'s are gone after a read', async () => {
   const c = await connect();
   await syncBand(c.band, c.ctx, 'full');

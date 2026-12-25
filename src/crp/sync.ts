@@ -7,6 +7,7 @@ import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
 import { isMoopFirmware } from '../data/firmware.ts';
+import { otaFrames } from './ota.ts';
 
 export type SyncContext = {
   data(): Data;
@@ -145,6 +146,7 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     await must(queryFirmware());
     await band.readDirect();
     await optional(cmd.battery());
+    if (isMoopFirmware(ctx.data().band.firmware)) await optional(otaFrames.power());
     if (ctx.data().managed) {
       const { profile, goals } = ctx.data();
       await band.tell(setUserInfo({ heightCm: profile.heightCm, weightKg: profile.weightKg, age: Math.max(1, now.getFullYear() - profile.birthYear), male: profile.male, strideCm: profile.strideCm }));

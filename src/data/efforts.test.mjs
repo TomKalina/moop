@@ -174,6 +174,19 @@ test('the copied text: a day\'s readings packed, its workouts, sleep, answers an
   assert.ok(moved.endsWith(`_ not worn\n${day0}. 05 ${'_'.repeat(57)}..3\n${day0}. 06 +${'_'.repeat(59)}\n${day0}. 08 .`));
 });
 
+test('the copied text: how the battery runs down and whether the firmware sleeps deeply', () => {
+  const d = base();
+  const y = addDays(KEY, -1);
+  d.band.batteryLog = [{ at: at(y, 21, 50), percent: 152, mv: 3950 }, { at: at(KEY, 7, 5), percent: 44, mv: null }];
+  const text = () => heartRateText(d, KEY, LATE, { version: '0.5.59', sport: String, band: true }, 1);
+  assert.ok(text().endsWith(`## battery, over 100 % while charging\n${y}: 21:50 152% 3950mV\n${KEY}: 07:05 44%`));
+  d.band.power = { at: LATE - 5 * 60_000, deep: true, fails: 0, upS: 36_000, deepS: 27_000, wakes: 1234 };
+  assert.ok(text().endsWith('\ndeep sleep on, 7.5 h of the 10.0 h since its start, woke 1234×, failures 0 (5 min ago)'));
+  d.band.power = { at: LATE - 60_000, deep: false, fails: null, upS: null, deepS: null, wakes: null };
+  assert.ok(text().endsWith('\ndeep sleep off (1 min ago)'), 'before 0.7.13');
+  assert.ok(!/battery|deep sleep/.test(heartRateText(d, KEY, LATE, { version: '', sport: String }, 1)), 'not for the AI assistant');
+});
+
 test('the owner sets how readily it asks', () => {
   const d = base();
   day(d, KEY, (i) => (i >= 216 && i < 222 ? 110 : 65));

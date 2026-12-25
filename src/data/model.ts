@@ -45,6 +45,9 @@ export type Profile = { heightCm: number; weightKg: number; birthYear: number; m
 /** `asked`: filled in from the question of the day, i.e. only because the morning after looked bad; left out of the habit analysis. */
 export type DailyTag = { mood: number; tags: string[]; note: string; asked?: boolean };
 
+/** `percent` as the band gives it: over 100 while it charges. */
+export type BatteryReading = { at: number; percent: number; mv: number | null };
+
 export type BandInfo = {
   id?: string;
   name?: string;
@@ -52,6 +55,10 @@ export type BandInfo = {
   battery?: number;
   batteryMv?: number | null;
   batteryAt?: number;
+  /** The readings of the last week, for the export: how fast the battery runs down. */
+  batteryLog?: BatteryReading[];
+  /** How the MOOP firmware saves the battery (crp/ota.ts), as of `at`. */
+  power?: { at: number; deep: boolean; fails: number | null; upS: number | null; deepS: number | null; wakes: number | null };
   worn?: boolean;
   lastSync?: number;
   /** Set once the wrongly remembered silences of the day histories were cleared (crp/sync.ts, 0.5.26). */
@@ -275,6 +282,15 @@ function putSpot(spots: Spot[], s: Spot): Spot[] {
   return [...spots, s].sort((a, b) => a.at - b.at);
 }
 
+const BATTERY_KEPT_MS = 7 * 86_400_000;
+const BATTERY_EVERY_MS = 30 * 60_000;
+/** A reading is added when the percent changed or half an hour has passed since the last one. */
+function putBattery(log: BatteryReading[], r: BatteryReading): BatteryReading[] {
+  const last = log.at(-1);
+  if (last && last.percent === r.percent && r.at >= last.at && r.at - last.at < BATTERY_EVERY_MS) return log;
+  return [...log.filter((x) => x.at > r.at - BATTERY_KEPT_MS && x.at < r.at), r];
+}
+
 /**
  * The events of a sync or of a live notification folded into `data` (a new reading of a slot replaces the old one). `now` dates
  * what the band sends without a time.
@@ -321,7 +337,11 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       case 'spots': for (const i of e.items) spots = putSpot(spots, { kind: e.kind, at: i.at, value: i.value }); break;
       case 'minutes': moves = addMoves(moves, e.items); break;
       case 'firmware': band.firmware = e.version; break;
-      case 'battery': band.battery = e.percent; band.batteryMv = e.mv; band.batteryAt = now; break;
+      case 'battery':
+        band.battery = e.percent; band.batteryMv = e.mv; band.batteryAt = now;
+        band.batteryLog = putBattery(band.batteryLog ?? [], { at: now, percent: e.percent, mv: e.mv });
+        break;
+      case 'power': band.power = { at: now, deep: e.deep, fails: e.fails, upS: e.upS, deepS: e.deepS, wakes: e.wakes }; break;
       case 'worn': band.worn = e.worn; break;
       case 'timing': band.timing[e.kind] = e.n; break;
       case 'spo2Type': band.spo2Mode = e.mode; break;

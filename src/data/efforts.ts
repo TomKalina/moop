@@ -1,7 +1,7 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate. The app asks
 // about them; it never files one by itself. Pure, so efforts.test.mjs runs it under node.
-import { addDays, type Data, dayEnd, dayKey, dayStart, type Moves, slotAt, slotOfTime, type Workout } from './model.ts';
+import { addDays, type BandInfo, type Data, dayEnd, dayKey, dayStart, type Moves, slotAt, slotOfTime, type Workout } from './model.ts';
 import { hrMax, hrZones } from './scores.ts';
 import { readingMinutes } from './strain.ts';
 
@@ -260,8 +260,27 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const asked = findEfforts(data, key, now);
     lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} avg ${e.avgHr} max ${e.maxHr}${e.guess !== null && withWorkouts ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
   }
+  if (meta.band) lines.push(...batteryText(data.band, now));
   if (meta.band && data.moves) lines.push(...movesText(data.moves));
   return lines.join('\n');
+}
+
+/** The battery's readings, a day a line, and how the firmware saves it. */
+function batteryText({ batteryLog = [], power }: BandInfo, now: number): string[] {
+  const lines: string[] = [];
+  const byDay = new Map<string, string[]>();
+  for (const r of batteryLog) {
+    const key = dayKey(r.at);
+    byDay.set(key, [...(byDay.get(key) ?? []), `${hhmm(r.at)} ${r.percent}%${r.mv ? ` ${r.mv}mV` : ''}`]);
+  }
+  if (byDay.size) lines.push('', '## battery, over 100 % while charging');
+  for (const [key, readings] of byDay) lines.push(`${key}: ${readings.join(' · ')}`);
+  if (power) {
+    const hours = (s: number) => `${(s / 3600).toFixed(1)} h`;
+    const how = power.upS === null || power.deepS === null ? '' : `, ${hours(power.deepS)} of the ${hours(power.upS)} since its start, woke ${power.wakes}×, failures ${power.fails}`;
+    lines.push(`deep sleep ${power.deep ? 'on' : 'off'}${how} (${Math.round((now - power.at) / 60_000)} min ago)`);
+  }
+  return lines;
 }
 
 /** The recorded minutes, an hour a line; hours without a recorded minute are left out. */
