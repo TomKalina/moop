@@ -30,6 +30,7 @@ import { markLogged, noneOfThem, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
 import { autoUpdate, changeAuto, loadAuto } from './autoUpdate.ts';
 import { enableShare, forgetShare, loadShare, sendShare, shareWanted } from './share.ts';
+import { disconnectIntervals, intervalsAfterSync, intervalsBusy, loadIntervals } from './intervals.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
@@ -346,8 +347,8 @@ const waitFor = async (ok: () => boolean, ms: number) => { for (const end = Date
  * The sync itself hands the data on to Health Connect when that is on.
  */
 export async function backgroundSync(): Promise<'read' | 'skipped'> {
-  // without a screen the root layout never ran: load the Health Connect choice here
-  await Promise.all([init(), loadHealth(), loadNotify()]);
+  // without a screen the root layout never ran: load the Health Connect and Intervals.icu choices here
+  await Promise.all([init(), loadHealth(), loadIntervals(), loadNotify()]);
   const id = state.data.band.id;
   if (state.demo || !id || id === 'sim' || updating()) return 'skipped';
   // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
@@ -358,7 +359,7 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   const ended = () => reads !== n && (read() || cutShort(autoUpdate(), state.data.band.firmware));
   const settle = async () => {
     await extras;
-    await waitFor(() => !healthBusy(), 60_000);
+    await waitFor(() => !healthBusy() && !intervalsBusy(), 60_000);
     await flushSave();
   };
   try {
@@ -495,7 +496,7 @@ export async function sync(mode: SyncMode = 'full') {
       tellAuto();
     }
     await restoreTiming(b);
-    // the made-up data of the demo never goes to Health Connect, notifications or the widget
+    // the made-up data of the demo never goes to Health Connect, Intervals.icu, notifications or the widget
     if (!state.demo) {
       // after the screens have drawn the new data, and one after the other, so that none of it lands in the same moment
       const data = state.data;
@@ -508,6 +509,7 @@ export async function sync(mode: SyncMode = 'full') {
           await afterInteractions();
         }
         afterSync(data);
+        intervalsAfterSync(data);
         if (shareWanted(Date.now())) await sendShare(weekReport).catch(() => {});
       })();
     }
@@ -1213,6 +1215,8 @@ export function restoreBackup(text: string) {
 
 export async function deleteAllData() {
   disconnect();
+  // the key lies in the keystore, outside the app's storage cleared below
+  await disconnectIntervals(true);
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
   await AsyncStorage.multiRemove(keys).catch(() => {});
   await Promise.all([forgetShare(), changeAuto(() => ({ on: false }))]);

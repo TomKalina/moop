@@ -4,8 +4,9 @@
 
 - **Stays on the device.** Days, sleep, workouts, measurements, profile and goals are kept in the app's local storage
   (AsyncStorage: app-private storage on the phone, the browser's storage for the page on the web).
-- **No account, no telemetry; the network only for what you ask for.** That is the band's firmware, the AI assistant and, with
-  MOOP firmware on the band, two switches that are off until you turn them on.
+- **No account, no telemetry; the network only for what you ask for.** That is the band's firmware, the AI assistant,
+  Intervals.icu once you connect it (below) and, with MOOP firmware on the band, two switches that are off until you turn them
+  on.
   *Band firmware* (Band → Firmware update): only when you tap *Look for an update*, MOOP asks the band maker's server
   (api.moyoung.com) whether a newer firmware exists, with the band's model and firmware version and a placeholder instead of
   the band's address; *Update* then downloads the file from the maker's own download server (*.moyoung.com), checks its MD5
@@ -36,6 +37,9 @@
   not your identity. The shared survey cuts the band's Bluetooth address to its maker's part and leaves out the band's system
   id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
   cannot see the address at all (the browser hides it).
+- **Intervals.icu (phone, off by default).** With your own API key in *Me → Intervals.icu*, MOOP sends the last 7 days (sleep
+  duration, sleep score, resting heart rate, heart rate and blood oxygen in sleep, steps) over HTTPS to your Intervals.icu account after each
+  read of the band. The key stays in the phone's keystore. *Disconnect* forgets it; what was sent stays in your account.
 - **Health Connect (Android, off by default).** With *Me → Health Connect* on, MOOP writes the last 7 days (steps, distance,
   energy, heart rate, blood oxygen, sleep, workouts) to Health Connect after each read of the band.
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
