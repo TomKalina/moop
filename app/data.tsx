@@ -1,18 +1,22 @@
-// My data, opened from Me: export, backup and restore, copying as text, and deleting everything on this device.
+// My data, opened from Me: export, backup and restore, copying as text, sending to a server of the owner's own, and deleting
+// everything on this device.
 import Constants from 'expo-constants';
 import { setStringAsync } from 'expo-clipboard';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Text, TextInput, View } from 'react-native';
 
 import { ALL_SHARE, dataSummary } from '@/src/ai/context';
 import { daysCsv } from '@/src/data/csv';
 import { heartRateText } from '@/src/data/efforts';
+import { isMoopFirmware } from '@/src/data/firmware';
 import { dayKey } from '@/src/data/model';
+import { shareHost } from '@/src/data/share';
 import { pickFile, saveFile, shareText } from '@/src/state/files';
-import { deleteAllData, exportData, restoreBackup, useApp } from '@/src/state/store';
+import { forgetShare, useShare } from '@/src/state/share';
+import { deleteAllData, exportData, restoreBackup, shareNow, shareTo, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { Btn, Card, Item, num, Screen, Section, sport } from '@/src/ui/kit';
+import { ago, Btn, Card, dateTime, Item, num, Screen, Section, sport } from '@/src/ui/kit';
 import { useTheme } from '@/src/ui/theme';
 
 const VERSION = Constants.expoConfig?.version ?? '';
@@ -43,10 +47,49 @@ async function restore(show: (text: string) => void) {
   }
 }
 
+/** The week to a server of the owner's own after a read (state/share.ts); off until the address is pasted. */
+function SendByItself() {
+  const { C, S } = useTheme();
+  const s = useShare();
+  const [address, setAddress] = useState('');
+  return (
+    <>
+      <Section>{t('Send by itself')}</Section>
+      <Card>
+        <Text style={S.text}>{t('For the author of the band\'s firmware or your own server: after a read, at most every three hours, MOOP sends the last 7 days there by itself, so that faults can be found.')}</Text>
+        <Text style={[S.dim, { marginTop: 6 }]}>{t('It sends heart rate and the band\'s other readings, steps, sleep, workouts, battery, your age and the communication log with the band. No name and no band address.')}</Text>
+        {s.on && s.url ? (
+          <>
+            <Text style={[S.text, { marginTop: 10 }]}>{t('Sending to {host}. Last sent: {when}.', { host: shareHost(s.url), when: ago(s.lastAt) })}</Text>
+            {s.note ? (
+              <View style={{ marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
+                <Text style={S.dim}>{t('Message from the server, {when}', { when: dateTime(s.note.at) })}</Text>
+                <Text selectable style={[S.text, { marginTop: 4 }]}>{s.note.text}</Text>
+              </View>
+            ) : null}
+            <View style={[S.row, { marginTop: 12 }]}>
+              <Btn style={{ flex: 1 }} label={t(s.busy ? 'Sending…' : 'Send now')} disabled={s.busy} onPress={() => void shareNow()} />
+              <Btn style={{ flex: 1 }} label={t('Stop sending')} disabled={s.busy} onPress={() => void forgetShare()} />
+            </View>
+          </>
+        ) : (
+          <>
+            <TextInput accessibilityLabel={t('Address with the key')} style={[S.input, { marginTop: 10 }]} value={address} onChangeText={setAddress} placeholder="https://…/#…" placeholderTextColor={C.faint}
+              autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Btn primary style={{ marginTop: 10 }} label={t(s.busy ? 'Sending…' : 'Turn on and send')} disabled={s.busy || !address.trim()} onPress={() => void shareTo(address)} />
+          </>
+        )}
+        {s.error ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t(s.error)}</Text> : null}
+      </Card>
+    </>
+  );
+}
+
 export default function MyData() {
   const { C, S } = useTheme();
   const data = useData();
   const demo = useApp((s) => s.demo);
+  const sharing = useShare().on;
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState('');
   const copy = (text: string, done: string) => void setStringAsync(text).then(() => setNote(done)).catch(() => setNote(t('Copying failed.')));
@@ -58,7 +101,7 @@ export default function MyData() {
   const stamp = new Date().toISOString().slice(0, 10);
   return (
     <Screen title={t('My data')} back>
-      <Text style={[S.dim, { marginBottom: 4 }]}>{t('On this device: {d} days, {s} sleep records and {w} workouts. Nothing is sent to any server unless you use the AI assistant.', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })}</Text>
+      <Text style={[S.dim, { marginBottom: 4 }]}>{t('On this device: {d} days, {s} sleep records and {w} workouts. Nothing is sent to any server unless you use the AI assistant or turn on sending to your own server.', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })}</Text>
       {note ? <View style={[S.banner, { borderColor: C.ok, backgroundColor: C.okBg }]}><Text style={S.text}>{note}</Text></View> : null}
 
       <Section>{t('Backup')}</Section>
@@ -81,6 +124,8 @@ export default function MyData() {
         <Item title={t('Copy all data')} sub={t('Everything MOOP keeps, as text')} onPress={() => { const text = all();
           copy(text, t('Copied: everything MOOP keeps ({n} characters): profile, goals, every day, MOOP\'s estimates, workouts and the band\'s readings, as text to paste where you want. No name and no band address.', { n: num(text.length) })); }} />
       </View>
+
+      {Platform.OS !== 'web' && !demo && (sharing || isMoopFirmware(data.band.firmware)) ? <SendByItself /> : null}
 
       <Card style={{ marginTop: 18 }}>
         <Text style={S.h2}>{t('Delete the data on this device')}</Text>

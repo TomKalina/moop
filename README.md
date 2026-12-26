@@ -69,7 +69,7 @@ Early. The protocol and the app were developed against one **WOWME Vital** (firm
 | **Workouts** | Start, pause and end a workout on the band, follow it live; records with heart rate and zones; activities the band recognised by itself. A stretch of raised heart rate without a workout comes up on Today as a question ("Hockey?", from your own habits), so a match or a gym hour counts too. Your favourite sports (Me → Sports) are offered first wherever you pick one. |
 | **Band** | Connect, battery, find the band, alarms (8), heart rate alert, move reminder, vibration, restart, power off, factory reset. On Android the band is also read in the background every few hours (on by default, can be turned off). |
 | **Survey of functions** | 84 read-only questions that show what your band's firmware answers. The way to add support for a new model. |
-| **Firmware update** | Band → Firmware update: looks for a newer official firmware on the band maker's server when you tap, and installs it over Bluetooth. The new image goes to the bank the band does not run and is confirmed only when the band's checksum matches, so a broken transfer leaves the band as it was. Android app only. |
+| **Firmware update** | Band → Firmware update: looks for a newer official firmware on the band maker's server when you tap, and installs it over Bluetooth. The new image goes to the bank the band does not run and is confirmed only when the band's checksum matches, so a broken transfer leaves the band as it was. A band on MOOP's own firmware can take newer versions of it by itself, once you allow it. Android app only. |
 | **Communication log** | Every command and reply, for debugging. |
 | **Me** | Profile and goals (written to the band), colour scheme, Health Connect on Android (write only, off by default), a backup file and restoring from it (merged with what the phone holds), CSV for Excel, morning summary and bedtime reminder notifications, a home screen widget (Android), delete everything. |
 
@@ -90,7 +90,7 @@ band ──Bluetooth──▶ src/ble (phone: react-native-ble-manager · browse
                  app/ + src/ui (Expo Router screens, react-native-svg charts)
 ```
 
-Every arrow stays on your device. MOOP has no server and makes no network request, except a firmware update you start (the band maker's server, with the band's model and version) and the optional AI assistant: with your own key (OpenRouter or any OpenAI-style API) it sends a summary of the last 14 days to that provider when you tap.
+Every arrow stays on your device. MOOP goes online only for the band's firmware (the band maker's server, with the band's model and version, or MOOP's own), for sending the last week to a server of your own, if you turn that on, and for the optional AI assistant: with your own key (OpenRouter or any OpenAI-style API) it sends a summary of the last 14 days to that provider when you tap.
 
 ## Quickstart
 

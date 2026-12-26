@@ -10,11 +10,16 @@ const latest = { I7W3: { version: 'MOOP-I7W3-0.6.8', file: 'MOOP-I7W3-0.6.8.zip'
 test('the newest MOOP firmware of the band\'s model is offered, with its notes, from vendor firmware and from an older MOOP one', async () => {
   const want = { version: 'MOOP-I7W3-0.6.8', url: `${FEED}/MOOP-I7W3-0.6.8.zip`, md5: 'd41d8cd98f00b204e9800998ecf8427e', size: 305388 };
   const notes = { cs: 'Zkušební.', en: 'A test build.' };
-  assert.deepEqual(await findMoop('MOY-I7W3-1.3.2', answer(200, latest)), { offer: want, notes, installed: false });
-  assert.deepEqual(await findMoop('MOOP-I7W3-0.6.7', answer(200, latest)), { offer: want, notes, installed: false });
+  assert.deepEqual(await findMoop('MOY-I7W3-1.3.2', answer(200, latest)), { offer: want, notes, installed: false, auto: false });
+  assert.deepEqual(await findMoop('MOOP-I7W3-0.6.7', answer(200, latest)), { offer: want, notes, installed: false, auto: false });
   assert.equal((await findMoop('MOOP-I7W3-0.6.8', answer(200, latest))).installed, true);
   const bare = await findMoop('MOY-I7W3-1.3.2', answer(200, { I7W3: { ...latest.I7W3, notes: undefined } }));
   assert.deepEqual(bare.notes, {});
+});
+
+test('only a version the server marks for it may be installed by itself', async () => {
+  const auto = async (v) => (await findMoop('MOOP-I7W3-0.6.7', answer(200, { I7W3: { ...latest.I7W3, auto: v } }))).auto;
+  assert.deepEqual([await auto(true), await auto(false), await auto('true'), await auto(undefined)], [true, false, false, false]);
 });
 
 test('another model gets nothing; a server error or a strange answer is an error', async () => {

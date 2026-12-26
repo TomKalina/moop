@@ -1,7 +1,8 @@
 Novedades:
+• El firmware MOOP puede actualizarse solo, si lo permites
+• Los últimos 7 días pueden enviarse solos a tu propio servidor (desactivado hasta que pegues la dirección)
 • Conexión rehecha: la pulsera perdida se encuentra sola, sin reinicios
 • Al iniciar solo se leen los días nuevos; una siesta falsa se puede borrar
-• Sin nuevo emparejamiento tras actualizar; si se pierden las claves, basta el botón de la pulsera
-• Pulsera → Probar todas las funciones: el resultado se puede compartir
-• Actualización de MOOP más rápida; el pulso y el HRV de otro día ya no se guardan como los de hoy
+• Sin nuevo emparejamiento tras actualizar
+• Pulsera → Probar todas las funciones
 • Un entrenamiento se propone sin pulso, tras horas de movimiento

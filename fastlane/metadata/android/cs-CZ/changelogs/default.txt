@@ -1,7 +1,8 @@
 Novinky:
+• Firmware MOOP se může aktualizovat sám, když to povolíte
+• Posledních 7 dní se může samo posílat na váš vlastní server (vypnuté, dokud nevložíte adresu)
 • Nové připojení: ztracený náramek se najde sám, bez restartů
 • Po startu se čtou jen nové dny; falešné zdřímnutí jde smazat
-• Po aktualizaci firmwaru bez nového párování; při ztrátě klíčů stačí tlačítko náramku
+• Po aktualizaci firmwaru bez nového párování
 • Náramek → Otestovat všechny funkce: výsledek jde sdílet
-• Aktualizace firmwaru MOOP je rychlejší a nezapíše tep ani HRV z dřívějšího dne pod dnešek; takový den se opraví
 • Cvičení se nabídne, i když tep chybí; po hodinách pohybu i úplně bez tepu

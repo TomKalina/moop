@@ -4,12 +4,21 @@
 
 - **Stays on the device.** Days, sleep, workouts, measurements, profile and goals are kept in the app's local storage
   (AsyncStorage: app-private storage on the phone, the browser's storage for the page on the web).
-- **No network, except two things you tap.** MOOP has no server, no account, no telemetry and no automatic update check.
+- **No account, no telemetry; the network only for what you ask for.** That is the band's firmware, the AI assistant and, with
+  MOOP firmware on the band, two switches that are off until you turn them on.
   *Band firmware* (Band → Firmware update): only when you tap *Look for an update*, MOOP asks the band maker's server
   (api.moyoung.com) whether a newer firmware exists, with the band's model and firmware version and a placeholder instead of
   the band's address; *Update* then downloads the file from the maker's own download server (*.moyoung.com), checks its MD5
-  and sends it to the band over Bluetooth. Nothing else is sent. The other exception
-  is the optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
+  and sends it to the band over Bluetooth. Nothing else is sent. *Look for MOOP firmware* downloads the list of MOOP's own
+  firmware, and then the file, from moop-fw.kaln.cz (static files at Cloudflare); the request says nothing about you or the
+  band. *Update by itself* on the same page (off by default, only on MOOP firmware) lets MOOP ask that server every few hours
+  after a read in the background, and install.
+  *Send by itself* (Me → My data, Android, off by default, only on MOOP firmware): once you paste the address of a server with
+  its key, MOOP sends there after a read, at most every three hours, the same text as *Share 7 days* (heart rate and the other
+  readings, steps, sleep, workouts, battery, age) with the newest part of the communication log, without a name and without the
+  band's address. The key stays in the phone's keystore. The server may answer with a message, which MOOP shows as plain text.
+  *Stop sending* forgets the address, the key and the message.
+  The optional *AI assistant* (Me → AI assistant): only after you enter your own key for an AI provider (OpenRouter by default,
   any OpenAI-style API), and only when you tap a button, it sends a text summary, by default of your last 14 days (profile without name,
   daily sleep, resting heart rate, steps, strain, workouts, the habit journal and, once you log one, migraine days and their level; no band name or address) to that provider. *What is
   sent* shows the exact text first. *AI settings → What the assistant gets* picks the parts: the profile, goals, estimates,
@@ -32,8 +41,8 @@
   Health Connect is a store on the phone, not a network service; you choose there which other apps may read the data. MOOP only
   writes, it asks for no read permission. Every record has a fixed id, so sending the same day again replaces it.
 - **Background reading (Android, on by default).** Every few hours Android lets MOOP connect to your band and read it while the
-  app is closed. It talks only to the band over Bluetooth; nothing goes to the internet. *Band → Read in the background* turns it
-  off.
+  app is closed. It talks only to the band over Bluetooth; nothing goes to the internet unless you turned on *Send by itself* or
+  *Update by itself*. *Band → Read in the background* turns it off.
 - **Notifications and widget.** The morning summary and the bedtime reminder are local notifications made on the phone; the
   widget draws numbers saved on the phone. On Android they come from MOOP's own small module (`modules/moop-notify`), so the
   app contains no Firebase and no Google Play Services library at all; no push service, no push token.
@@ -44,8 +53,10 @@
 - **Delete.** *Me → My data → Delete the data on this device* removes everything MOOP stored. What was sent to Health Connect stays there
   until you delete it in Health Connect.
 
-- **Firmware.** MOOP never updates the band's firmware and asks no server about it. Each release of the app carries the newest
-  firmware known for each model; when your band has an older one, Today says so and points to the band's official app.
+- **Firmware.** Each release of the app carries the newest official firmware known for each model; when your band has an older
+  one, Today says so without asking any server. The official firmware is installed only when you tap. MOOP's own firmware too,
+  unless you turn on *Update by itself*: then newer versions of it go in by day, with the band charged and no effort going on.
+  An update goes to the bank the band does not run, by way of the official firmware, which stays on the band.
 
 ## What MOOP writes to the band
 

@@ -1,7 +1,8 @@
 Nowości:
+• Firmware MOOP może aktualizować się sam, jeśli na to pozwolisz
+• Ostatnie 7 dni może samo trafiać na twój własny serwer (wyłączone, dopóki nie wkleisz adresu)
 • Nowe łączenie: zgubiona opaska odnajduje się sama, bez restartów
 • Po starcie tylko nowe dni; fałszywą drzemkę można usunąć
-• Bez ponownego parowania po aktualizacji; po utracie kluczy wystarczy przycisk opaski
+• Bez ponownego parowania po aktualizacji
 • Opaska → Przetestuj wszystkie funkcje: wynik można udostępnić
-• Szybsza aktualizacja MOOP; tętno i HRV z innego dnia nie trafiają do dzisiejszego
 • Trening jest proponowany mimo braku tętna, też po godzinach ruchu

@@ -1,5 +1,6 @@
-// Whether a band's firmware is older than the newest one known for its model. MOOP asks no server (it promises no request to a
-// vendor): the newest versions come with each release of the app. MOOP never updates firmware itself. Pure.
+// Whether a band's firmware is older than the newest official one known for its model. This asks no server: the newest versions
+// come with each release of the app. The vendor's server is asked only on a tap (crp/vendorUpdate.ts), and only MOOP's own
+// firmware may update by itself, where the owner allowed it (data/autoUpdate.ts). Pure.
 
 /** The newest firmware known for each model code (the three letters after "MOY-"), and when it was last checked. */
 export const NEWEST_FIRMWARE: Record<string, string> = { I7W: '1.3.2' };

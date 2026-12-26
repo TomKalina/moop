@@ -25,7 +25,9 @@ Play Console → App content → Health apps / Health Connect asks why each perm
 
 > MOOP is a companion app for the owner's own screenless fitness band. It reads <data> from the band over Bluetooth and, only
 > if the user turns on "Send to Health Connect", writes it to Health Connect so the user can see it in other health and fitness
-> apps of their choice. MOOP does not read from Health Connect, has no server and sends nothing to the internet.
+> apps of their choice. MOOP does not read from Health Connect and sends nothing of it to the internet.
 
-Data safety: MOOP sends nothing off the phone, so "no data collected" should stay true; Health Connect is a store on the device.
+Data safety: Health Connect is a store on the device. Since 0.5.61 the owner can turn on sending the last week to a server they
+name (*Send by itself*), and the AI assistant sends a summary to the owner's provider: the form must be gone through with both in
+mind before a release to production.
 Check the form's current help text when filling it, because Google's rules for Health Connect apps change.

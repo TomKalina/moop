@@ -19,13 +19,17 @@ import { findMoop, holdsVersion } from '../crp/moopFeed.ts';
 import { isMoopFirmware } from '../data/firmware.ts';
 import { syncBand, type SyncMode } from '../crp/sync.ts';
 import { type DailyTag, type Data, dayKey, emptyData, readMode, fold, type Profile, putWorkout, type RelaxSession, removeEntry, toggleSport, setWorkoutSport, addCustomSport, removeSport, restoreSport } from '../data/model.ts';
-import { bandKind } from '../data/sportNames.ts';
+import { bandKind, sportName } from '../data/sportNames.ts';
 import type { TodayLayout } from '../data/today.ts';
 import { actionStart, type AiAction, resolveSport } from '../ai/actions.ts';
-import { type Effort, effortWorkout, saveManualWorkout } from '../data/efforts.ts';
+import { type Effort, effortWorkout, heartRateText, saveManualWorkout } from '../data/efforts.ts';
+import { calm, chosenOfficial, cutShort, decide, failed, givenUp, looks, seen, tried, underWay } from '../data/autoUpdate.ts';
+import { withoutAddress } from '../data/share.ts';
 import type { Workout } from '../data/model.ts';
 import { markLogged, noneOfThem, toggleHabit } from '../data/habits.ts';
 import { afterSync, healthBusy, loadHealth } from './health.ts';
+import { autoUpdate, changeAuto, loadAuto } from './autoUpdate.ts';
+import { enableShare, forgetShare, loadShare, sendShare, shareWanted } from './share.ts';
 import { success } from '../ui/haptics.ts';
 import { loadNotify, notifyAfterSync } from './notify';
 import { updateWidget } from '../widget';
@@ -167,6 +171,7 @@ export async function init() {
     } catch (e) {
       console.warn('load failed', e);
     }
+    await Promise.all([loadShare(), loadAuto()]);
   }
   busy('first draw of the screens');
   set({ data, ready: true, demo });
@@ -176,11 +181,13 @@ export async function init() {
   if (!demo) setTimeout(() => void afterInteractions().then(() => { busy('widget'); return updateWidget(state.data); }).finally(() => done('widget')).catch(() => {}), 8_000);
   if (demo) await connectDemo();
   else {
+    tellAuto();
     // the screens first: the band is reached once the first screen has drawn and settled, so the menu answers at once
     setTimeout(() => void afterInteractions().then(() => autoConnect()), 1_200);
     // the vendor's app reconnects when it comes to the foreground; so does this one
     AppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
+      tellAuto();
       // as at the start: the screens come back and answer first, the band is reached after that
       busy('back from the background');
       setTimeout(() => void afterInteractions().then(() => { done('back from the background'); return autoConnect(); }), 1_200);
@@ -342,19 +349,31 @@ export async function backgroundSync(): Promise<'read' | 'skipped'> {
   // without a screen the root layout never ran: load the Health Connect choice here
   await Promise.all([init(), loadHealth(), loadNotify()]);
   const id = state.data.band.id;
-  if (state.demo || !id || id === 'sim') return 'skipped';
+  if (state.demo || !id || id === 'sim' || updating()) return 'skipped';
   // a finished read stamps `lastSync`; the connect below starts one by itself, an open connection gets one asked for
+  const began = Date.now();
   const before = state.data.band.lastSync;
+  const n = reads;
   const read = () => state.data.band.lastSync !== before;
+  const ended = () => reads !== n && (read() || cutShort(autoUpdate(), state.data.band.firmware));
+  const settle = async () => {
+    await extras;
+    await waitFor(() => !healthBusy(), 60_000);
+    await flushSave();
+  };
   try {
     if (state.conn === 'on') void sync('full');
     else void autoConnect();
     await waitFor(() => state.conn === 'on' || read(), 90_000);
     if (state.conn !== 'on' && !read()) return 'skipped';
-    await waitFor(() => read() || state.conn === 'off', 180_000);
-    await extras;
-    await waitFor(() => !healthBusy(), 60_000);
-    await flushSave();
+    await waitFor(() => ended() || state.conn === 'off', 180_000);
+    await settle();
+    // Android ends the work after some 10 minutes, and an update takes about 4
+    if (Date.now() - began < UPDATE_START_MS) {
+      await updateByItself();
+      await waitFor(() => !state.sync, 120_000);
+      await settle();
+    }
     return read() ? 'read' : 'skipped';
   } finally {
     // the band holds one connection: it is let go however this ended, also an attempt still under way
@@ -422,6 +441,8 @@ export function disconnect() {
 
 /** The notification and widget work of the last sync; a background read waits for it before the app is put away. */
 let extras: Promise<unknown> = Promise.resolve();
+/** Counts the reads that ended, however they did. */
+let reads = 0;
 /** Resolves when the screen has a moment free (at most a second later; without a screen, as in a background read, by then). */
 const afterInteractions = () =>
   new Promise<void>((r) => {
@@ -450,16 +471,29 @@ export async function sync(mode: SyncMode = 'full') {
   stopSync = false;
   set({ sync: { done: 0, total: 1, label: 'Starting' }, error: null });
   const started = Date.now();
+  const read = (what: SyncMode) => syncBand(b, {
+    data: () => state.data,
+    put: update,
+    progress: (n, total, label) => { busy(`reading the band: ${label}`); set({ sync: { done: n, total, label } }); },
+    stopped: () => stopSync,
+    optionalMs: state.demo ? 300 : undefined,
+    endSleep: AppState.currentState === 'active',
+  }, what);
+  let cut = false;
   try {
-    await syncBand(b, {
-      data: () => state.data,
-      put: update,
-      progress: (n, total, label) => { busy(`reading the band: ${label}`); set({ sync: { done: n, total, label } }); },
-      stopped: () => stopSync,
-      optionalMs: state.demo ? 300 : undefined,
-      endSleep: AppState.currentState === 'active',
-    }, mode);
+    // an update cut short left the band on the official firmware: what that one holds is not the owner's last days
+    const under = state.demo ? undefined : autoUpdate().started;
+    if (mode !== 'version' && under && !under.sent) {
+      await read('version');
+      cut = cutShort(autoUpdate(), state.data.band.firmware);
+      if (cut) return note('an update was cut short: the days are read once it is finished');
+    }
+    await read(mode);
     if (mode === 'version') return;
+    if (!state.demo) {
+      void changeAuto((a) => seen(a, state.data.band.firmware, Date.now()));
+      tellAuto();
+    }
     await restoreTiming(b);
     // the made-up data of the demo never goes to Health Connect, notifications or the widget
     if (!state.demo) {
@@ -474,6 +508,7 @@ export async function sync(mode: SyncMode = 'full') {
           await afterInteractions();
         }
         afterSync(data);
+        if (shareWanted(Date.now())) await sendShare(weekReport).catch(() => {});
       })();
     }
   } catch (e) {
@@ -487,8 +522,23 @@ export async function sync(mode: SyncMode = 'full') {
     note(`read took ${Date.now() - started} ms`);
     // the last questions got no answer: whether the band is still there is found out now, not at the next tap
     if (b.connected && b.silent >= 3) void link.check();
+    if (mode !== 'version') reads++;
+    // in the background the read that asked for this one goes on with it
+    if (cut && AppState.currentState === 'active') void updateByItself();
   }
 }
+
+/** The log's newest part that goes to the owner's server with the week. */
+const LOG_SENT = 60_000;
+/** What goes to the owner's own server (state/share.ts): the week's export and the communication log, no name and no band address. */
+const weekReport = () => withoutAddress([
+  heartRateText(state.data, today(), Date.now(), { version: Constants.expoConfig?.version ?? '?', sport: (x) => sportName(x, state.data.customSports), band: true }),
+  '',
+  '# log',
+  bandLog(LOG_SENT),
+].join('\n'), state.data.band.id);
+export const shareTo = (address: string) => enableShare(address, weekReport);
+export const shareNow = () => sendShare(weekReport);
 
 /** A full sync that also asks again what the band left unanswered before. */
 export async function resync() {
@@ -665,6 +715,10 @@ async function act(run: (b: Band) => Promise<void>) {
 
 /** The least battery an update may start with: the band must not switch off while it rewrites its start record. */
 export const UPDATE_BATTERY = 50;
+/** The least for finishing one that was cut short: the band is on the official firmware, which nobody chose. */
+const FINISH_BATTERY = 30;
+/** A read in the background starts an update only this soon after its own start. */
+const UPDATE_START_MS = 180_000;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -681,7 +735,7 @@ export async function lookForUpdate() {
   }
 }
 
-/** Asks the MOOP firmware server for its newest firmware for this band (only on a tap). */
+/** Asks the MOOP firmware server for its newest firmware for this band (on a tap; by itself see updateByItself). */
 export async function lookForMoop() {
   set({ fwUpdate: { phase: 'looking', from: 'moop' } });
   try {
@@ -701,6 +755,7 @@ export async function lookForMoop() {
 export async function installUpdate() {
   const offer = state.fwUpdate?.offer;
   if (!offer || !band?.canUpdate) return set({ fwUpdate: { phase: 'failed', offer, error: 'Connect the band first.' } });
+  const cut = cutShort(autoUpdate(), state.data.band.firmware);
   // The offer may have waited here for hours, and the server keeps only the newest firmware: a newer one is offered instead.
   // The files come first of all, so that a failed download leaves the band as it was.
   let files: Record<string, Uint8Array>;
@@ -716,8 +771,9 @@ export async function installUpdate() {
     note(`firmware update stopped: ${message(e)}`);
     return set({ fwUpdate: { phase: 'failed', offer, error: message(e) } });
   }
-  // An update may erase what the band holds, so what was not read yet (the night, in the morning) is read first.
-  if (!state.demo) {
+  // An update may erase what the band holds, so what was not read yet (the night, in the morning) is read first. Not where an
+  // earlier one was cut short: the days were read before that one.
+  if (!state.demo && !cut) {
     set({ fwUpdate: { phase: 'reading', offer } });
     for (const until = Date.now() + 120_000; state.sync && Date.now() < until;) await wait(1_000);
     const before = state.data.band.fullSyncAt;
@@ -726,7 +782,8 @@ export async function installUpdate() {
   }
   await band.readDirect().catch(() => {});
   const battery = state.data.band.battery;
-  if (battery === undefined || battery < UPDATE_BATTERY) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
+  if (battery === undefined || battery < (cut ? FINISH_BATTERY : UPDATE_BATTERY)) return set({ fwUpdate: { phase: 'ready', offer, error: 'battery' } });
+  if (byItself) await changeAuto((a) => tried(a, offer.version));
   // MOOP firmware over MOOP firmware: an update goes into the bank the band does not run, and that is where the official
   // firmware waits. So the band first goes back to the official one for a moment and the update is installed from there, into
   // the bank MOOP firmware had: the official firmware stays on the band, the way back always there.
@@ -734,6 +791,8 @@ export async function installUpdate() {
     const other = await otherBank();
     if (other?.valid && other.version.startsWith('MOY-')) {
       set({ fwUpdate: { phase: 'switching', offer } });
+      // stored before the band leaves its firmware: whatever ends this update, the next read knows about it
+      if (!state.demo) await changeAuto((a) => underWay(a, offer.version));
       if (!(await restartInto(other.version))) return set({ fwUpdate: { phase: 'failed', offer, error: 'The band did not go back to the official firmware first; nothing was changed.' } });
       // the read that follows a reconnect first: the update needs the band to itself
       for (const until = Date.now() + 120_000; state.sync && Date.now() < until;) await wait(1_000);
@@ -756,6 +815,7 @@ export async function installUpdate() {
     }
     note(`firmware sent to bank ${r.bank}; the band restarts`);
     set({ fwUpdate: { phase: 'restarting', offer } });
+    if (!state.demo) await changeAuto((a) => (isMoopFirmware(offer.version) ? underWay(a, offer.version, true) : chosenOfficial(a)));
     // the band restarts into the new firmware; the usual reconnect reads its version
     for (const until = Date.now() + 180_000; Date.now() < until;) {
       await wait(3_000);
@@ -774,6 +834,61 @@ export async function installUpdate() {
   }
 }
 export const closeUpdate = () => set({ fwUpdate: null });
+
+/** MOOP installs a firmware by itself now. */
+let byItself = false;
+const BY_ITSELF = 'MOOP is updating the band\'s firmware by itself. Keep the phone near the band for a few minutes.';
+
+/** Tells the owner, once the app is on screen, what became of an update that ran by itself, or that one is under way. */
+function tellAuto() {
+  if (AppState.currentState !== 'active') return;
+  const { tell } = autoUpdate();
+  if (byItself && updating()) set({ notice: BY_ITSELF });
+  else if (tell) {
+    set({ notice: tell });
+    void changeAuto(({ tell: _told, ...a }) => a);
+  }
+}
+
+/**
+ * Installs a newer MOOP firmware by itself where the owner allowed it (data/autoUpdate.ts): after a read in the background, and
+ * also with the app on screen when an earlier update was cut short and left the band on the official firmware.
+ */
+async function updateByItself() {
+  const fw = state.data.band.firmware;
+  const cut = cutShort(autoUpdate(), fw);
+  const watched = () => AppState.currentState === 'active';
+  const taken = () => updating() || state.fwUpdate?.phase === 'looking' || state.selftest.running || state.probe.running || !band?.canUpdate || state.data.band.firmware !== fw;
+  if (state.demo || byItself || !fw || !looks(autoUpdate(), fw, Date.now()) || (watched() && !cut) || taken()) return;
+  byItself = true;
+  try {
+    const found = await findMoop(fw);
+    if (taken() || (watched() && !cut)) return;
+    const version = found?.offer.version ?? '';
+    const free = cut || (!state.training && !state.measure && calm(state.data.days[today()]?.hr, Date.now()));
+    const what = found ? decide(autoUpdate(), fw, { version, auto: found.auto }, { battery: state.data.band.battery, least: cut ? FINISH_BATTERY : UPDATE_BATTERY, free }) : 'no';
+    note(`firmware by itself: the server has ${version || 'none'}, ${what}`);
+    if (what === 'no') return await changeAuto((a) => (cut ? givenUp(a) : { ...a, waits: undefined, lookedAt: Date.now() }));
+    if (what === 'wait') return;
+    if (what === 'install' && found) {
+      set({ fwUpdate: { phase: 'ready', offer: { ...found.offer, moop: true, notes: found.notes }, from: 'moop' }, ...(watched() ? { notice: BY_ITSELF } : {}) });
+      await installUpdate();
+      const phase = getState().fwUpdate?.phase;
+      if (phase === 'done') return;
+      if (phase !== 'ready' && phase !== 'latest') return await changeAuto((a) => failed(a, version));
+    }
+    // the battery is too low
+    await changeAuto((a) => ({ ...a, waits: version }));
+    if (cut && watched()) set({ notice: 'An update of the band\'s firmware was cut short. Charge the band to at least 30 %; MOOP finishes it at the next read.' });
+  } catch (e) {
+    note(`firmware by itself: ${message(e)}`);
+    if (cut && watched()) set({ notice: 'An update of the band\'s firmware was cut short, and the MOOP firmware server cannot be reached now. MOOP finishes it at the next read.' });
+  } finally {
+    byItself = false;
+    if (!watched() && !updating()) closeUpdate();
+    tellAuto();
+  }
+}
 
 /** The images of the firmware zip the owner picked, kept until it is installed. */
 let pickedFirmware: Record<string, Uint8Array> | null = null;
@@ -820,6 +935,7 @@ export async function switchBank(version: string) {
   if (!band?.connected) return set({ fwUpdate: { phase: 'failed', error: 'Connect the band first.' } });
   const offer = { version, url: '', md5: '', size: 0 };
   set({ fwUpdate: { phase: 'restarting', offer } });
+  if (!state.demo && !isMoopFirmware(version)) await changeAuto(chosenOfficial);
   if (await restartInto(version)) return set({ fwUpdate: { phase: 'done', offer } });
   set({ fwUpdate: { phase: 'failed', offer, error: state.data.band.firmware === version ? 'The band has not come back with the new version yet.' : 'The band could not switch.' } });
 }
@@ -1096,6 +1212,7 @@ export async function deleteAllData() {
   disconnect();
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
   await AsyncStorage.multiRemove(keys).catch(() => {});
+  await Promise.all([forgetShare(), changeAuto(() => ({ on: false }))]);
   const data = emptyData();
   saved = { ...data, schema: undefined };
   set({ data, demo: false });

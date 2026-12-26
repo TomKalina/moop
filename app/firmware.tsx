@@ -1,20 +1,64 @@
 // The band's firmware, opened from the Band page and the update card on Today: the official firmware from the vendor's server,
 // MOOP's own (experimental, from its server, installed only after the owner accepts a disclaimer) or a zip from a file, installed
 // over Bluetooth (src/crp/ota.ts) into the bank the band does not run, with the checks and the progress on one screen. On MOOP
-// firmware the screen also shows the other bank and starts it on a tap.
-import { useEffect, useState } from 'react';
+// firmware the screen also shows the other bank and starts it on a tap, and the owner can let newer MOOP firmware install by
+// itself (off until the same disclaimer is accepted; rules in src/data/autoUpdate.ts).
+import { type ReactNode, useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
+import { turned } from '@/src/data/autoUpdate';
 import { isMoopFirmware, parseFirmware } from '@/src/data/firmware';
+import { changeAuto, useAutoUpdate } from '@/src/state/autoUpdate';
+import { backgroundAvailable, backgroundWanted } from '@/src/state/background';
 import { pickBinary } from '@/src/state/files';
 import { closeUpdate, installUpdate, lookForMoop, lookForUpdate, otherBank, pickFirmwareFile, switchBank, UPDATE_BATTERY, useApp } from '@/src/state/store';
 import { useData } from '@/src/state/useData';
 import { LANG, t } from '@/src/ui/i18n';
-import { Btn, Card, Kicker, Screen, Toggle } from '@/src/ui/kit';
+import { Btn, Card, dateTime, Kicker, Screen, Toggle } from '@/src/ui/kit';
 import { useTheme } from '@/src/ui/theme';
 
 /** The band reports its own restart timeout separately: then it did switch, it is only slow to come back. */
 const SLOW_RESTART = 'The band has not come back with the new version yet.';
+
+/** What the owner accepts before MOOP firmware goes into the band; `children`: how. */
+function Risk({ children }: { children: ReactNode }) {
+  const { C, S } = useTheme();
+  return (
+    <View style={{ marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.warn }}>
+      <Text style={[S.text, { fontWeight: '600' }]}>{t('Alternative firmware MOOP (experimental)')}</Text>
+      <Text style={[S.text, { marginTop: 6 }]}>{t('This firmware is not from the band\'s maker. It may damage the band or stop it working, erase the data in the band and void its warranty. You install it at your own risk. The author of MOOP gives no warranty and accepts no liability for any damage.')}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** Lets newer MOOP firmware install by itself, and says what waits and what was installed. */
+function ByItself({ firmware }: { firmware: string | undefined }) {
+  const { C, S } = useTheme();
+  const auto = useAutoUpdate();
+  const [asking, setAsking] = useState(false);
+  const [reads, setReads] = useState(true);
+  useEffect(() => { void backgroundWanted().then(setReads).catch(() => {}); }, []);
+  const turn = (on: boolean) => { setAsking(false); void changeAuto((a) => turned(a, on, firmware)); };
+  return (
+    <Card>
+      <View style={S.between}>
+        <Text style={[S.h2, { flex: 1 }]}>{t('Update by itself')}</Text>
+        <Toggle label={t('Update by itself')} value={auto.on || asking} onChange={(on) => (on ? setAsking(true) : turn(false))} />
+      </View>
+      <Text style={S.dim}>{t('After a read in the background MOOP asks its firmware server and installs a newer MOOP firmware: by day, with the band charged to at least {p} % and no effort going on. It takes a few minutes; the band restarts and does not measure meanwhile.', { p: UPDATE_BATTERY })}</Text>
+      {asking && !auto.on ? (
+        <Risk>
+          <Btn primary style={{ marginTop: 10 }} label={t('I understand and install at my own risk')} onPress={() => turn(true)} />
+          <Btn style={{ marginTop: 8 }} label={t('No')} onPress={() => setAsking(false)} />
+        </Risk>
+      ) : null}
+      {auto.on && !reads ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Reading in the background is off, so nothing is installed by itself. Turn it on on the Band page.')}</Text> : null}
+      {auto.on && auto.waits ? <Text style={[S.text, { marginTop: 8 }]}>{t('{v} waits until the band is charged to at least {p} %.', { v: auto.waits, p: UPDATE_BATTERY })}</Text> : null}
+      {auto.last ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Last installed by itself: {v}, {when}', { v: auto.last.version, when: dateTime(auto.last.at) })}</Text> : null}
+    </Card>
+  );
+}
 
 export default function Firmware() {
   const { C, S } = useTheme();
@@ -26,6 +70,8 @@ export default function Firmware() {
   const percent = u?.phase === 'sending' && u.total ? Math.floor(((u.sent ?? 0) / u.total) * 100) : null;
   const connected = conn === 'on';
   const moop = isMoopFirmware(data.band.firmware);
+  const demo = useApp((s) => s.demo);
+  const allowed = useAutoUpdate().on;
   // MOOP firmware tells what its other bank holds: the firmware a tap starts again
   const [other, setOther] = useState<{ valid: boolean; version: string } | null>(null);
   useEffect(() => { if (moop && connected) void otherBank().then(setOther); }, [moop, connected, data.band.firmware]);
@@ -45,6 +91,8 @@ export default function Firmware() {
         <Text style={[S.big, { marginTop: 4 }]}>{current}</Text>
         <Text style={[S.dim, { marginTop: 6 }]}>{t(moop ? 'MOOP firmware.' : 'Source: the official firmware of the band\'s maker (MoYoung), from its own server.')}</Text>
       </Card>
+
+      {backgroundAvailable && !demo && (moop || allowed) ? <ByItself firmware={data.band.firmware} /> : null}
 
       {moop && other?.valid && (!u || u.phase === 'latest') ? (
         <Card>
@@ -81,14 +129,12 @@ export default function Firmware() {
               <Text style={[S.text, { marginTop: 6 }]}>{t('Before you start: the band charged to at least {p} %, the phone next to it, and MOOP open until the end (a few minutes). At the end the band restarts.', { p: UPDATE_BATTERY })}</Text>
               {u.error === 'battery' ? <Text style={[S.text, { color: C.warn, marginTop: 8 }]}>{t('Charge the band to at least {p} % first (now {n} %).', { p: UPDATE_BATTERY, n: data.band.battery ?? '?' })}</Text> : null}
               {offerIsMoop ? (
-                <View style={{ marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.warn }}>
-                  <Text style={[S.text, { fontWeight: '600' }]}>{t('Alternative firmware MOOP (experimental)')}</Text>
-                  <Text style={[S.text, { marginTop: 6 }]}>{t('This firmware is not from the band\'s maker. It may damage the band or stop it working, erase the data in the band and void its warranty. You install it at your own risk. The author of MOOP gives no warranty and accepts no liability for any damage.')}</Text>
+                <Risk>
                   <View style={[S.between, { marginTop: 10, gap: 12 }]}>
                     <Text style={[S.text, { flex: 1 }]}>{t('I understand and install at my own risk')}</Text>
                     <Toggle label={t('I understand and install at my own risk')} value={accepted} onChange={setAccepted} />
                   </View>
-                </View>
+                </Risk>
               ) : null}
               <Btn primary style={{ marginTop: 12 }} label={t('Update to {v}', { v: next ?? '' })} onPress={() => void installUpdate()} disabled={!connected || (offerIsMoop && !accepted)} />
               {!connected ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Connect the band first.')}</Text> : null}

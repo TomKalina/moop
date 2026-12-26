@@ -22,7 +22,7 @@ const T = {
     shots: ['Today: recovery, sleep and activity', 'Trends over 30 days', 'Sleep stages and score'],
     why: 'Why MOOP',
     whys: [
-      ['No account, no cloud', 'Nothing is uploaded. MOOP has no server and makes no network request (only the optional AI assistant does, with your own key and when you tap). Your heart rate, sleep and temperature stay on your phone or in your browser.'],
+      ['No account, no cloud', 'Your heart rate, sleep and temperature stay on your phone or in your browser. They leave it only if you ask for it: to the optional AI assistant with your own key, or to a server of your own. Otherwise MOOP goes online only for the band\'s firmware.'],
       ['It shows what the vendor hides', 'The WOWME Vital measures skin temperature every night. The vendor\'s app does not show it. MOOP does, with the difference from your usual value.'],
       ['Math you can read', 'Recovery, sleep score and heart rate zones are computed on your device from documented formulas. Every number says where it comes from.'],
     ],
@@ -45,7 +45,7 @@ const T = {
     privHead: ['', 'MOOP', 'Vendor\'s app'],
     privRows: [
       ['Account', 'none', 'optional, with cloud services'],
-      ['Health data sent to a server', 'never by itself; to your own AI provider only if you set one up and tap', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
+      ['Health data sent to a server', 'only if you turn it on: to your own AI provider when you tap, or to a server of your own', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
       ['Permissions on Android', 'nearby devices; optional: notifications, Health Connect (write only)', 'SMS, contacts, call log, background location, all notifications'],
       ['Skin temperature on the Vital', 'shown', 'hidden'],
       ['Source code', 'open (MIT)', 'closed'],
@@ -59,7 +59,7 @@ const T = {
       ['Tap Connect', 'Pick your band. The first reading takes about a minute.'],
     ],
     support: 'Help MOOP come to iPhone', supportText: 'MOOP is free: no ads, no subscription, no account. The iPhone version is written, but publishing it costs 99 USD a year for Apple\'s developer program. If MOOP is useful to you, a small gift pays for it; anything beyond the goal pays the next year.', supportBtn: 'Support on GitHub Sponsors', sponsorNav: 'Support',
-    status: 'Where MOOP stands', statusText: 'The Android app on Google Play and the web app work with a real WOWME Vital, read it in the background and pass the data on to Health Connect. The iOS app (with Apple Health) is written but not published yet. MOOP does not update firmware and does not forward calls and messages to the band yet.',
+    status: 'Where MOOP stands', statusText: 'The Android app on Google Play and the web app work with a real WOWME Vital, read it in the background and pass the data on to Health Connect. The iOS app (with Apple Health) is written but not published yet. MOOP does not forward calls and messages to the band yet.',
     foot: 'MOOP is an independent, unofficial project. It is not affiliated with MoYoung, Alza or any seller of these bands. It is not a medical device: all values are approximate and are no medical advice.',
     footLinks: [['Privacy policy', '/privacy/'], ['GitHub', REPO], ['Protocol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Privacy notes', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Disclaimer', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -72,7 +72,7 @@ const T = {
     shots: ['Dnes: zotavení, spánek a aktivita', 'Trendy za 30 dní', 'Fáze spánku a skóre'],
     why: 'Proč MOOP',
     whys: [
-      ['Bez účtu, bez cloudu', 'Nic se nikam neposílá. MOOP nemá server a nedělá žádný síťový dotaz (jen volitelný AI asistent, s vaším vlastním klíčem a když klepnete). Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči.'],
+      ['Bez účtu, bez cloudu', 'Tep, spánek i teplota zůstávají ve vašem telefonu nebo prohlížeči. Ven jdou, jen když si o to řeknete: volitelnému AI asistentovi s vaším vlastním klíčem, nebo na váš vlastní server. Jinak MOOP chodí na internet jen kvůli firmwaru náramku.'],
       ['Ukáže, co výrobce skrývá', 'WOWME Vital měří každou noc teplotu kůže. Aplikace výrobce ji neukazuje. MOOP ano, i s odchylkou od vaší obvyklé hodnoty.'],
       ['Výpočty, které si můžete přečíst', 'Zotavení, skóre spánku a zóny tepu se počítají ve vašem zařízení podle popsaných vzorců. U každého čísla je uvedeno, odkud je.'],
     ],
@@ -95,7 +95,7 @@ const T = {
     privHead: ['', 'MOOP', 'Aplikace výrobce'],
     privRows: [
       ['Účet', 'žádný', 'volitelný, s cloudovými službami'],
-      ['Zdravotní data na server', 'sám nikdy; vašemu poskytovateli AI jen když ho nastavíte a klepnete', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
+      ['Zdravotní data na server', 'jen když to zapnete: vašemu poskytovateli AI po klepnutí, nebo na váš vlastní server', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
       ['Oprávnění na Androidu', 'zařízení v okolí; volitelně oznámení a Health Connect (jen zápis)', 'SMS, kontakty, výpis hovorů, poloha na pozadí, všechna oznámení'],
       ['Teplota kůže u Vitalu', 'ukazuje', 'skrývá'],
       ['Zdrojový kód', 'otevřený (MIT)', 'uzavřený'],
@@ -109,7 +109,7 @@ const T = {
       ['Klepněte na Připojit', 'Vyberte svůj náramek. První načtení trvá asi minutu.'],
     ],
     support: 'Pomozte MOOP na iPhone', supportText: 'MOOP je zdarma: bez reklam, bez předplatného, bez účtu. Verze pro iPhone je napsaná, ale její vydání stojí 99 USD ročně za vývojářský program Applu. Pokud vám MOOP pomáhá, malý dar to zaplatí; co bude nad cíl, pokryje další rok.', supportBtn: 'Podpořit na GitHub Sponsors', sponsorNav: 'Podpořit',
-    status: 'Kde MOOP je', statusText: 'Aplikace pro Android na Google Play i webová aplikace fungují se skutečným náramkem WOWME Vital, načítají ho na pozadí a posílají data do Health Connect. Aplikace pro iOS (s Apple Zdraví) je napsaná, ale zatím nevyšla. MOOP neaktualizuje firmware a zatím nepředává hovory a zprávy do náramku.',
+    status: 'Kde MOOP je', statusText: 'Aplikace pro Android na Google Play i webová aplikace fungují se skutečným náramkem WOWME Vital, načítají ho na pozadí a posílají data do Health Connect. Aplikace pro iOS (s Apple Zdraví) je napsaná, ale zatím nevyšla. MOOP zatím nepředává hovory a zprávy do náramku.',
     foot: 'MOOP je nezávislý, neoficiální projekt. Není spojený s firmou MoYoung, s Alzou ani s žádným prodejcem těchto náramků. Není to zdravotnický prostředek: všechny hodnoty jsou orientační a nejsou lékařskou radou.',
     footLinks: [['Zásady ochrany soukromí', '/cs/privacy/'], ['GitHub', REPO], ['Protokol', `${REPO}/blob/main/docs/PROTOCOL.md`], ['Poznámky k soukromí', `${REPO}/blob/main/docs/PRIVACY_SECURITY.md`], ['Upozornění', `${REPO}/blob/main/DISCLAIMER.md`]],
   },
@@ -175,18 +175,20 @@ ${alternates('')}
 
 const P = {
   en: {
-    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 12 December 2026 (AI assistant)',
+    lang: 'en', home: '/', other: ['Česky', '/cs/privacy/'], title: 'Privacy policy · MOOP', updated: 'Last updated: 26 December 2026 (band firmware, sending to your own server)',
     h1: 'Privacy policy',
     intro: 'MOOP is an app for reading your own fitness band. This policy covers the MOOP app for Android and iOS, the web app at app-moop.kaln.cz and this website.',
     sections: [
-      ['The short version', ['MOOP collects nothing. It has no server, no account, no analytics and no advertising. Everything the app reads from your band stays on your device.']],
+      ['The short version', ['The author of MOOP collects none of your data. There is no account, no analytics and no advertising. Everything the app reads from your band stays on your device unless you send it somewhere yourself.']],
       ['What the app handles', [
         'From your band, over Bluetooth: steps, energy, distance, heart rate, heart rate variability, blood oxygen, skin temperature, stress, sleep stages, workouts, alarms, battery level, firmware version and the band\'s settings.',
         'From you: sex, year of birth, height, weight, stride length and daily goals, if you enter them. The band uses them to count distance and energy.',
         'All of it is health-related personal data. It is stored only in the app\'s private storage on your phone, or in your browser\'s storage for the web app.',
       ]],
       ['What leaves your device', [
-        'Nothing, unless you send it yourself. The app makes no network request, with one exception you choose yourself:',
+        'None of your data, unless you turn it on or send it yourself. The app goes online only for these:',
+        'Band firmware: when you tap Look for an update, the app asks the band maker\'s server (api.moyoung.com) with the band\'s model and firmware version and no address of the band. When you tap Look for MOOP firmware, it downloads the list of MOOP firmware from moop-fw.kaln.cz, served by Cloudflare, without anything about you or the band. With Update by itself on (off until you turn it on, only for a band with MOOP firmware) the app asks that server every few hours. As with any web request, the server sees your IP address.',
+        'Send by itself (Android, off until you paste the address of a server with its key, offered only for a band with MOOP firmware): after a read of the band, at most every three hours, the app sends the last 7 days (heart rate and the band\'s other readings, steps, sleep, workouts, battery), your age and the communication log with the band to that server. No name and no band address. Whoever runs that server handles the data; Stop sending ends it and forgets the address.',
         'AI assistant (optional, off until you enter your own key): when you tap a report or ask a question, the app sends a text summary of your last 14 days (sex, age, height, weight, daily sleep, resting heart rate, HRV, steps, skin temperature, workouts; no name, no band address) to the AI provider whose key you entered (OpenRouter by default). That provider processes it under its own terms; MOOP has no access to it. The app shows the exact text before you send. Remove the key to stop.',
         'When you tap Export, Share or Copy, the app hands a text (your data, a survey of your band\'s functions, or a communication log) to the app or person you choose.',
         'Your profile and goals are written to your own band when you save them.',
@@ -200,7 +202,7 @@ const P = {
       ]],
       ['Keeping and deleting', [
         'Data stays until you delete it. Me → Delete the data on this device removes everything the app stored; uninstalling the app or clearing the site\'s data in the browser does the same.',
-        'Because nothing is collected, there is nothing for us to give you, correct or delete on request.',
+        'Because the author collects nothing, there is nothing to give you, correct or delete on request. For data you sent to an AI provider or a server you chose, ask whoever runs it.',
       ]],
       ['This website', ['moop.kaln.cz and app-moop.kaln.cz are static files served by Cloudflare. They set no cookies and use no analytics. Cloudflare, as the host, processes your IP address and request to deliver the pages and to protect the service.']],
       ['Children', ['MOOP is not aimed at children under 13.']],
@@ -210,18 +212,20 @@ const P = {
     ],
   },
   cs: {
-    lang: 'cs', home: '/cs/', other: ['English', '/privacy/'], title: 'Zásady ochrany soukromí · MOOP', updated: 'Poslední změna: 12. prosince 2026',
+    lang: 'cs', home: '/cs/', other: ['English', '/privacy/'], title: 'Zásady ochrany soukromí · MOOP', updated: 'Poslední změna: 26. prosince 2026 (firmware náramku, posílání na vlastní server)',
     h1: 'Zásady ochrany soukromí',
     intro: 'MOOP je aplikace, kterou čtete svůj vlastní fitness náramek. Tyto zásady platí pro aplikaci MOOP pro Android a iOS, pro webovou aplikaci na app-moop.kaln.cz a pro tento web.',
     sections: [
-      ['Ve zkratce', ['MOOP nic nesbírá. Nemá server, účet, analytiku ani reklamu. Všechno, co aplikace z náramku přečte, zůstává ve vašem zařízení.']],
+      ['Ve zkratce', ['Autor aplikace MOOP žádná vaše data nesbírá. Není tu účet, analytika ani reklama. Všechno, co aplikace z náramku přečte, zůstává ve vašem zařízení, pokud to sami někam nepošlete.']],
       ['S čím aplikace pracuje', [
         'Z náramku přes Bluetooth: kroky, energie, vzdálenost, tep, variabilita tepu, kyslík v krvi, teplota kůže, stres, fáze spánku, cvičení, budíky, stav baterie, verze firmwaru a nastavení náramku.',
         'Od vás: pohlaví, rok narození, výška, hmotnost, délka kroku a denní cíle, pokud je zadáte. Náramek z nich počítá vzdálenost a energii.',
         'Jsou to osobní údaje o zdraví. Ukládají se jen do soukromého úložiště aplikace v telefonu, u webové aplikace do úložiště prohlížeče.',
       ]],
       ['Co opouští vaše zařízení', [
-        'Nic, pokud to sami neodešlete. Aplikace nedělá žádný síťový dotaz, s jedinou výjimkou, kterou si zvolíte sami:',
+        'Žádná vaše data, pokud to sami nezapnete nebo neodešlete. Na internet chodí aplikace jen v těchto případech:',
+        'Firmware náramku: když klepnete na hledání aktualizace, aplikace se zeptá serveru výrobce náramku (api.moyoung.com) s modelem a verzí firmwaru, bez adresy náramku. Když klepnete na hledání firmwaru MOOP, stáhne si seznam firmwarů z moop-fw.kaln.cz, který poskytuje Cloudflare, a neposílá přitom nic o vás ani o náramku. Se zapnutou volbou Aktualizovat samo (vypnutá, dokud ji nezapnete, jen pro náramek s firmwarem MOOP) se toho serveru ptá každých pár hodin. Jako u každého webového dotazu server vidí vaši IP adresu.',
+        'Posílat samo (Android, vypnuté, dokud nevložíte adresu serveru s klíčem, nabízí se jen pro náramek s firmwarem MOOP): po načtení náramku, nejvýš každé tři hodiny, aplikace na ten server pošle posledních 7 dní (tep a další měření náramku, kroky, spánek, cvičení, baterii), váš věk a záznam komunikace s náramkem. Žádné jméno ani adresa náramku. S daty dál nakládá ten, kdo server provozuje; volba Přestat posílat to ukončí a adresu zapomene.',
         'AI asistent (volitelný, vypnutý, dokud nezadáte vlastní klíč): když klepnete na zprávu nebo položíte otázku, aplikace pošle textové shrnutí vašich posledních 14 dní (pohlaví, věk, výška, hmotnost, denní spánek, klidový tep, HRV, kroky, teplota kůže, cvičení; žádné jméno ani adresa náramku) poskytovateli AI, jehož klíč jste zadali (výchozí je OpenRouter). Ten je zpracuje podle svých podmínek; MOOP k nim přístup nemá. Aplikace vám přesný text ukáže před odesláním. Odebráním klíče posílání skončí.',
         'Když klepnete na Export, Sdílet nebo Kopírovat, aplikace předá text (vaše data, průzkum funkcí náramku nebo záznam komunikace) aplikaci nebo člověku, kterého si vyberete.',
         'Profil a cíle se po uložení zapíšou do vašeho náramku.',
@@ -235,7 +239,7 @@ const P = {
       ]],
       ['Uchování a mazání', [
         'Data zůstávají, dokud je nesmažete. Já → Smazat data v tomto zařízení odstraní vše, co aplikace uložila; totéž udělá odinstalování aplikace nebo vymazání dat webu v prohlížeči.',
-        'Protože nic nesbíráme, nemáme vám na žádost co vydat, opravit ani smazat.',
+        'Protože autor nic nesbírá, nemá vám na žádost co vydat, opravit ani smazat. U dat, která jste poslali poskytovateli AI nebo na zvolený server, se obraťte na jejich provozovatele.',
       ]],
       ['Tento web', ['moop.kaln.cz a app-moop.kaln.cz jsou statické soubory, které poskytuje Cloudflare. Neukládají cookies a nepoužívají analytiku. Cloudflare jako poskytovatel zpracovává vaši IP adresu a požadavek, aby stránky doručil a službu chránil.']],
       ['Děti', ['MOOP není určený dětem do 13 let.']],
