@@ -1,11 +1,13 @@
+import { getStringAsync } from 'expo-clipboard';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { healthAvailable, healthName, openHealthSettings } from '@/src/health/connect';
 import { setAppearance, useAppearance } from '@/src/state/appearance';
 import { disableHealth, enableHealth, sendToHealth, useHealth } from '@/src/state/health';
+import { connectIntervals, disconnectIntervals, intervalsOn, sendToIntervals, useIntervals } from '@/src/state/intervals';
 import { reminderTime } from '@/src/data/digest';
 import { notifyAvailable, setBedtime, setMorning, setStressReminder, setWeekly, useNotify } from '@/src/state/notify';
 import { widgetAvailable } from '@/src/widget';
@@ -54,6 +56,39 @@ function HealthCard() {
           <Btn small style={{ flex: 1 }} label={t('Open Health Connect')} onPress={openHealthSettings} />
         </View>
       ) : null}
+    </Card>
+  );
+}
+
+/** The owner's own Intervals.icu account: their key, a test when it is entered, and the days sent after each read of the band. */
+function IntervalsCard() {
+  const { C, S } = useTheme();
+  const data = useData();
+  const demo = useApp((s) => s.demo);
+  const s = useIntervals();
+  const [key, setKey] = useState('');
+  const connect = () => void connectIntervals(key, data).then(() => { if (intervalsOn()) setKey(''); });
+  return (
+    <Card>
+      <Text style={S.h2}>Intervals.icu</Text>
+      <Text style={S.dim}>{t('Sends sleep, sleep score, resting heart rate, heart rate and blood oxygen in sleep and steps of the last 7 days to your own Intervals.icu account over the internet, after each read of the band. Values you entered there yourself stay.')}</Text>
+      {s.on && s.lastAt ? <Text style={[S.dim, { marginTop: 8 }]}>{t('Last sent {when}: {n} days changed', { when: ago(s.lastAt), n: s.lastDays ?? 0 })}</Text> : null}
+      {s.error ? <Text style={[S.dim, { marginTop: 8, color: C.danger }]}>{t(s.error)}</Text> : null}
+      {s.on ? (
+        <View style={[S.row, { marginTop: 10 }]}>
+          <Btn small style={{ flex: 1 }} label={s.busy ? t('Sending…') : t('Send now')} disabled={s.busy || demo} onPress={() => void sendToIntervals(data)} />
+          <Btn small style={{ flex: 1 }} label={t('Disconnect and forget the key')} disabled={s.busy} onPress={() => void disconnectIntervals()} />
+        </View>
+      ) : (
+        <>
+          <Text style={[S.dim, { marginTop: 8 }]}>{t('Your API key is in Intervals.icu under Settings → Developer Settings. It stays in this device\'s keystore.')}</Text>
+          <TextInput accessibilityLabel={t('API key')} style={[S.input, { marginTop: 8 }]} value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder={t('API key')} placeholderTextColor={C.faint} />
+          <View style={[S.row, { marginTop: 8 }]}>
+            <Btn small style={{ flex: 1 }} label={t('Paste from clipboard')} onPress={() => void getStringAsync().then((v) => setKey(v.trim())).catch(() => {})} />
+            <Btn small primary style={{ flex: 1 }} label={s.busy ? t('Sending…') : t('Connect and send')} disabled={!key.trim() || s.busy || demo} onPress={connect} />
+          </View>
+        </>
+      )}
     </Card>
   );
 }
@@ -171,6 +206,7 @@ export default function Me() {
         <Item first icon="lock" title={t('Backup, export and copying')} sub={t('{d} days · {s} nights · {w} workouts · only on this device', { d: Object.keys(data.days).length, s: data.sleep.length, w: data.workouts.length })} onPress={() => router.push('/data')} />
       </View>
       {healthAvailable ? <HealthCard /> : null}
+      {Platform.OS !== 'web' ? <IntervalsCard /> : null}
       {notifyAvailable ? <NotifyCard /> : null}
 
       <Section>{t('About the app')}</Section>

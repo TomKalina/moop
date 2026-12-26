@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadTheme, useAppearance, useSteadyScheme } from '@/src/state/appearance';
 import { loadHealth } from '@/src/state/health';
+import { loadIntervals } from '@/src/state/intervals';
 import { listenTaps, loadNotify } from '@/src/state/notify';
 import { startWorkoutNotice } from '@/src/state/workoutNotice';
 import { init, notify } from '@/src/state/store';
@@ -32,7 +33,7 @@ function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
 
 export default function RootLayout() {
   useEffect(() => {
-    void loadTheme(); void loadHealth(); void loadNotify(); void init();
+    void loadTheme(); void loadHealth(); void loadIntervals(); void loadNotify(); void init();
     startWorkoutNotice();
     // a tap on a reminder (the calm-down one) opens its screen
     listenTaps((url) => router.push(url as never));
