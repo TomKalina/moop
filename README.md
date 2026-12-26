@@ -108,6 +108,9 @@ Deploy (static files on Cloudflare Workers): `pnpm export:web && wrangler deploy
 The Android build is kept small on purpose (`expo-build-properties` in `app.json`): 64-bit ARM only (every phone since about
 2017), minified code, shrunk resources and compressed native libraries. A build for all four processor types is about 100 MB.
 
+`MOOP_APP_ID=com.example.moop pnpm android` builds an app with its own id (and the name *MOOP dev*, or `MOOP_APP_NAME`), which
+installs beside the one from Google Play instead of asking to remove it. The band talks to one app at a time.
+
 Before connecting, **force-stop the vendor's app**: it holds the band and nothing else can reach it.
 Web Bluetooth needs HTTPS (or localhost) and Chrome or Edge.
 

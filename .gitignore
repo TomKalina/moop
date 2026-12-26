@@ -3,6 +3,7 @@ dist
 .expo
 /android
 /ios
+/modules/*/android/build
 *.log
 fastlane/report.xml
 fastlane/README.md
