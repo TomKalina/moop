@@ -240,7 +240,7 @@ test('the recorded minutes of MOOP firmware: read on from the last one, the last
   const asked = [];
   const write = c.sim.write.bind(c.sim);
   c.sim.write = async (f) => {
-    if (f[4] !== 0x20) return write(f);
+    if (f[4] !== 0x20 || f[5] !== 1) return write(f);
     const after = f[6] + f[7] * 256 + f[8] * 65536 + f[9] * 2 ** 24;
     asked.push(after);
     const n = Math.min(24, Math.max(0, last - after));
@@ -271,4 +271,68 @@ test('the recorded minutes of MOOP firmware: read on from the last one, the last
   c.ctx.put((d) => ({ ...d, moves: { from: NOW.getTime() + 3_600_000, marks: '.' } }));
   await syncBand(c.band, c.ctx, 'full');
   assert.deepEqual(c.data.moves, { from, marks }, 'minutes past now are read anew');
+});
+
+test('the recordings of MOOP firmware: read in parts, oldest first, only the new ones, out of the log', async () => {
+  const c = await connect();
+  const now = toDeviceSeconds(NOW);
+  // three the band holds: 500, 224 (one whole part) and 10 bytes
+  let held = [[now - 3000, 500], [now - 2400, 224], [now - 600, 10]].map(([end, n], k) => ({ end, bytes: Array.from({ length: n }, (_, i) => (i * 7 + k) & 255) }));
+  const asked = [];
+  const write = c.sim.write.bind(c.sim);
+  c.sim.write = async (f) => {
+    if (f[4] !== 0x20 || f[5] !== 4) return write(f);
+    const after = f[6] + f[7] * 256 + f[8] * 65536 + f[9] * 2 ** 24;
+    const from = f[10] + f[11] * 256;
+    asked.push([after, from]);
+    const r = held.find((x) => x.end > after);
+    const at = r?.end ?? 0;
+    const total = r?.bytes.length ?? 0;
+    setTimeout(() => c.band.handlers.reply(frame(0x20, 4, [at & 255, (at >> 8) & 255, (at >> 16) & 255, at >>> 24, total & 255, total >> 8, from & 255, from >> 8, ...(r?.bytes.slice(from, from + 224) ?? [])])), 0);
+  };
+  const lines = [];
+  c.band.log = (l) => lines.push(l.text);
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(asked, [], 'the official firmware is not asked');
+  c.sim.firmware = 'MOOP-I7W3-0.7.14';
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(asked, [[0, 0], [0, 224], [0, 448], [now - 3000, 0], [now - 2400, 0], [now - 600, 0]]);
+  const bytesOf = (r) => [...Buffer.from(r.data, 'base64')];
+  assert.deepEqual(c.data.recordings.map((r) => [toDeviceSeconds(new Date(r.at)), bytesOf(r)]), held.map((r) => [r.end, r.bytes]));
+  assert.ok(!lines.some((l) => l.startsWith('32/4 ')));
+  // a new one, and only that
+  held = [...held.slice(1), { end: now - 60, bytes: [1, 2, 3] }];
+  asked.length = 0;
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(asked, [[now - 600, 0], [now - 60, 0]]);
+  assert.equal(c.data.recordings.length, 4);
+  // one after now (the band's clock was wrong): all are read again and it goes
+  c.ctx.put((d) => ({ ...d, recordings: [{ at: NOW.getTime() + 3_600_000, data: 'AA==' }] }));
+  await syncBand(c.band, c.ctx, 'light');
+  assert.deepEqual(c.data.recordings.map((r) => toDeviceSeconds(new Date(r.at))), held.map((r) => r.end));
+});
+
+test('the starts of MOOP firmware: each kept once with its notes, and a new version is asked what the old one did not know', async () => {
+  const c = await connect();
+  let up = 3600;
+  let notes = false;
+  const write = c.sim.write.bind(c.sim);
+  c.sim.write = async (f) => {
+    if (f[4] !== 4 || ![0x13, 0x15].includes(f[5])) return write(f);
+    if (f[5] === 0x13) return void setTimeout(() => c.band.handlers.reply(frame(4, 0x13, [2, 1, 0x34, 0x12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, up & 255, up >> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])), 0);
+    if (notes) setTimeout(() => c.band.handlers.reply(frame(4, 0x15, [f[6], ...Array(16).fill(f[6] + 1)])), 0);
+  };
+  c.sim.firmware = 'MOOP-I7W3-0.7.13';
+  await syncBand(c.band, c.ctx, 'light');
+  assert.ok('4/21' in c.data.band.silent);
+  up += 20;
+  await syncBand(c.band, c.ctx, 'light');
+  const first = { at: NOW.getTime() - 3_620_000, firmware: 'MOOP-I7W3-0.7.13', reason: 2, pc: 0x1234 };
+  assert.deepEqual(c.data.band.restarts, [first]);
+  c.sim.firmware = 'MOOP-I7W3-0.7.14';
+  notes = true;
+  up = 60;
+  await syncBand(c.band, c.ctx, 'light');
+  assert.ok(!('4/21' in c.data.band.silent));
+  assert.deepEqual(c.data.band.restarts, [first, { at: NOW.getTime() - 60_000, firmware: 'MOOP-I7W3-0.7.14', reason: 2, pc: 0x1234, notes: ['01'.repeat(16), '02'.repeat(16)] }]);
 });

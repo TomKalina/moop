@@ -30,9 +30,11 @@ export type OtaEvent =
   | { type: 'otaConfirmed'; ok: boolean }
   /**
    * 4/0x13, MOOP firmware only: whether it sleeps deeply between its work, and since 0.7.13 how that goes: failures, seconds since
-   * its start, of them in deep sleep, and how often it woke.
+   * its start, of them in deep sleep, and how often it woke. `reason`, `pc`: why the run before ended, and where.
    */
-  | { type: 'power'; deep: boolean; fails: number | null; upS: number | null; deepS: number | null; wakes: number | null };
+  | { type: 'power'; deep: boolean; fails: number | null; upS: number | null; deepS: number | null; wakes: number | null; reason: number; pc: number }
+  /** 4/0x15, MOOP firmware from 0.7.14: its own note about how a run ended (0 the last one, then the failures), kept as it came. */
+  | { type: 'runNote'; index: number; data: string };
 
 const HEADER = 6;
 
@@ -45,9 +47,11 @@ export function decodeOta(fr: Uint8Array): OtaEvent | null {
   if (fr[5] === 0x11 && p.length >= 1) return { type: 'otaSwitch', result: p[0] };
   if (fr[5] === 0x12 && p.length >= 1) return { type: 'otaConfirmed', ok: p[0] === 1 };
   if (fr[5] === 0x13 && p.length >= 15) {
-    const u32 = (i: number) => (p.length >= 28 ? (p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24)) >>> 0 : null);
-    return { type: 'power', deep: p[1] === 1, fails: p.length >= 28 ? p[15] : null, upS: u32(16), deepS: u32(20), wakes: u32(24) };
+    const word = (i: number) => (p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24)) >>> 0;
+    const u32 = (i: number) => (p.length >= 28 ? word(i) : null);
+    return { type: 'power', deep: p[1] === 1, fails: p.length >= 28 ? p[15] : null, upS: u32(16), deepS: u32(20), wakes: u32(24), reason: p[0], pc: word(2) };
   }
+  if (fr[5] === 0x15 && p.length >= 2) return { type: 'runNote', index: p[0], data: Array.from(p.subarray(1), (b) => b.toString(16).padStart(2, '0')).join('') };
   if (fr[5] !== 1) return null;
   if (p.length >= 4 && p[0] === 0xff && p[1] === 0xff) return { type: 'otaEnd', crc: (p[2] << 8) | p[3] };
   if (p.length >= 2) return { type: 'otaRequest', index: (p[0] << 8) | p[1] };
@@ -70,6 +74,8 @@ export const otaFrames = {
   confirm: () => frame(4, 0x12, [0x4f, 0x4b]),
   /** MOOP firmware: how it saves the battery. */
   power: () => frame(4, 0x13),
+  /** MOOP firmware from 0.7.14: its note about how a run ended. */
+  runNote: (index: number) => frame(4, 0x15, [index]),
 };
 
 /** CRC-16/CCITT (polynomial 0x1021) from the band's start value 0xFDDA, as the band computes it over what it received. */

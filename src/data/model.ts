@@ -35,8 +35,8 @@ export type Sleep = { start: number; end: number; stages: string; nap: boolean; 
 export type Spot = { kind: 'hr' | 'hrv' | 'spo2' | 'stress' | 'temp' | 'bp'; at: number; value: number; value2?: number };
 
 /**
- * `detected`: the band found it by itself; `fromHeartRate`: the owner named a stretch of raised heart rate; `manual`: the owner
- * added it by hand (both data/efforts.ts, from the all-day readings).
+ * `detected`: the band found it by itself; `fromHeartRate`: the owner named a stretch of raised heart rate or long movement;
+ * `manual`: the owner added it by hand (both data/efforts.ts, from the all-day readings).
  */
 export type Workout = Omit<Training, 'id'> & { hr: number[]; detected?: boolean; fromHeartRate?: boolean; manual?: boolean; zones?: number[]; avgHr?: number | null };
 
@@ -47,6 +47,9 @@ export type DailyTag = { mood: number; tags: string[]; note: string; asked?: boo
 
 /** `percent` as the band gives it: over 100 while it charges. */
 export type BatteryReading = { at: number; percent: number; mv: number | null };
+
+/** A start of the band `at`: why the run before it ended, and where; `notes` the firmware's own (4/0x15), as they came. */
+export type Restart = { at: number; firmware?: string; reason: number; pc: number; notes?: string[] };
 
 export type BandInfo = {
   id?: string;
@@ -59,6 +62,8 @@ export type BandInfo = {
   batteryLog?: BatteryReading[];
   /** How the MOOP firmware saves the battery (crp/ota.ts), as of `at`. */
   power?: { at: number; deep: boolean; fails: number | null; upS: number | null; deepS: number | null; wakes: number | null };
+  /** The last starts of the MOOP firmware, for the export: a restart nobody asked for says where to look. */
+  restarts?: Restart[];
   worn?: boolean;
   lastSync?: number;
   /** Set once the wrongly remembered silences of the day histories were cleared (crp/sync.ts, 0.5.26). */
@@ -145,6 +150,9 @@ export type Data = {
   migraine?: Record<string, number>;
   /** How the arm moved, minute by minute, over the last two days (MOOP firmware): what the band tells sleep by; in the week's export. */
   moves?: Moves;
+  /** What the band's sensors saw in the last movements (MOOP firmware), base64: only for the owner's own export, to find out why a
+   * heart rate came out wrong. */
+  recordings?: Recording[];
   /** The question of the day: how often to ask, what was answered (data/questions.ts). */
   questions?: QuestionState;
   /** Stretches of raised heart rate the owner said were no workout (data/efforts.ts): not asked about again; pruned after a month. */
@@ -158,6 +166,8 @@ export type RelaxSession = { at: number; rhythm: string; seconds: number; hrBefo
  * `+` steps, `c` charging, `_` not worn or not recorded.
  */
 export type Moves = { from: number; marks: string };
+
+export type Recording = { at: number; data: string };
 
 export const KEEP_DAYS = 400;
 
@@ -291,6 +301,18 @@ function putBattery(log: BatteryReading[], r: BatteryReading): BatteryReading[] 
   return [...log.filter((x) => x.at > r.at - BATTERY_KEPT_MS && x.at < r.at), r];
 }
 
+const RESTARTS_KEPT = 8;
+/** The same run read again has the same start, but for the drift of the band's clock. */
+const SAME_START_MS = 3 * 60_000;
+function putRestart(log: Restart[], r: Restart): Restart[] {
+  const last = log.at(-1);
+  return last && Math.abs(last.at - r.at) < SAME_START_MS ? [...log.slice(0, -1), { ...last, at: r.at }] : [...log, r].slice(-RESTARTS_KEPT);
+}
+
+const RECORDINGS_KEPT = 24;
+/** A recording added; those after it are of a clock put right since. */
+export const putRecording = (data: Data, r: Recording): Data => ({ ...data, recordings: [...(data.recordings ?? []).filter((x) => x.at < r.at), r].slice(-RECORDINGS_KEPT) });
+
 /**
  * The events of a sync or of a live notification folded into `data` (a new reading of a slot replaces the old one). `now` dates
  * what the band sends without a time.
@@ -336,12 +358,24 @@ export function fold(data: Data, events: readonly BandEvent[], now: number): Dat
       case 'spot2': spots = putSpot(spots, e.kind === 'bp' ? { kind: 'bp', at: now, value: e.value, value2: e.value2 } : { kind: 'temp', at: now, value: e.value }); break;
       case 'spots': for (const i of e.items) spots = putSpot(spots, { kind: e.kind, at: i.at, value: i.value }); break;
       case 'minutes': moves = addMoves(moves, e.items); break;
-      case 'firmware': band.firmware = e.version; break;
+      case 'firmware':
+        // another firmware may answer what the one before did not
+        if (band.firmware !== e.version) band.silent = {};
+        band.firmware = e.version;
+        break;
       case 'battery':
         band.battery = e.percent; band.batteryMv = e.mv; band.batteryAt = now;
         band.batteryLog = putBattery(band.batteryLog ?? [], { at: now, percent: e.percent, mv: e.mv });
         break;
-      case 'power': band.power = { at: now, deep: e.deep, fails: e.fails, upS: e.upS, deepS: e.deepS, wakes: e.wakes }; break;
+      case 'power':
+        band.power = { at: now, deep: e.deep, fails: e.fails, upS: e.upS, deepS: e.deepS, wakes: e.wakes };
+        if (e.upS !== null) band.restarts = putRestart(band.restarts ?? [], { at: now - e.upS * 1000, firmware: band.firmware, reason: e.reason, pc: e.pc });
+        break;
+      case 'runNote': {
+        const last = band.restarts?.at(-1);
+        if (last) band.restarts = [...band.restarts!.slice(0, -1), { ...last, notes: [...(last.notes ?? []).slice(0, e.index), e.data, ...(last.notes ?? []).slice(e.index + 1)] }];
+        break;
+      }
       case 'worn': band.worn = e.worn; break;
       case 'timing': band.timing[e.kind] = e.n; break;
       case 'spo2Type': band.spo2Mode = e.mode; break;

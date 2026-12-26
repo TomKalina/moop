@@ -126,9 +126,11 @@ test('MOOP firmware: the other bank and the switch', () => {
 });
 
 test('how the MOOP firmware saves the battery: the longer answer since 0.7.13 and the one before', () => {
-  const head = [0, 1, 0, 0, 0, 0, 1, 2, 3, 4, 0x6e, 0x0f, 0xfa, 0x00, 0];
+  const head = [2, 1, 0x34, 0x12, 0, 0, 1, 2, 3, 4, 0x6e, 0x0f, 0xfa, 0x00, 0];
   const say = (p) => decodeOta(Uint8Array.from([0xfd, 0xda, 0x10, 6 + p.length, 4, 0x13, ...p]));
-  assert.deepEqual(say([...head, 1, 0x10, 0x0e, 0, 0, 0x84, 3, 0, 0, 0xff, 0xff, 0xff, 0xff]), { type: 'power', deep: true, fails: 1, upS: 3600, deepS: 900, wakes: 0xffffffff });
-  assert.deepEqual(say(head.with(1, 0)), { type: 'power', deep: false, fails: null, upS: null, deepS: null, wakes: null });
+  assert.deepEqual(say([...head, 1, 0x10, 0x0e, 0, 0, 0x84, 3, 0, 0, 0xff, 0xff, 0xff, 0xff]), { type: 'power', deep: true, fails: 1, upS: 3600, deepS: 900, wakes: 0xffffffff, reason: 2, pc: 0x1234 });
+  assert.deepEqual(say(head.with(1, 0)), { type: 'power', deep: false, fails: null, upS: null, deepS: null, wakes: null, reason: 2, pc: 0x1234 });
   assert.equal(say(head.slice(0, 14)), null);
+  assert.deepEqual(Array.from(otaFrames.runNote(1)), [0xfd, 0xda, 0x10, 7, 4, 0x15, 1]);
+  assert.deepEqual(decodeOta(Uint8Array.from([0xfd, 0xda, 0x10, 10, 4, 0x15, 1, 0, 0x0a, 0xff])), { type: 'runNote', index: 1, data: '000aff' });
 });

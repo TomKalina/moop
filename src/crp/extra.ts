@@ -85,6 +85,9 @@ export type ExtraEvent =
   | { type: 'pairing'; needed: boolean; encrypted: boolean; waiting: boolean; bonded?: boolean }
   /** MOOP firmware's 0x20/1: minutes it recorded, oldest first, with the arm's largest angle change in degrees. */
   | { type: 'minutes'; items: { at: number; steps: number; angle: number; worn: boolean; charging: boolean }[] }
+  /** MOOP firmware's 0x20/4 (0.7.14): a part of one recording of the light and the arm; `at` when it ended (0: there is none),
+   * `total` its whole length in bytes. */
+  | { type: 'recording'; at: number; total: number; from: number; bytes: number[] }
   | { type: 'sleepState'; asleep: boolean }
   | { type: 'sleepEnd'; ok: boolean }
   | { type: 'chronotype'; state: number; chronotype: number; confident: boolean; bedtime: number }
@@ -129,8 +132,8 @@ export const X = {
   DAY_TOTALS: [2, 13], KCAL: [2, 55], ACTIVE: [2, 56],
   MEASURING: [2, 24],
   SLEEP_STATE: [2, 48], RESTING_SUPPORT: [2, 51], RESTING: [2, 52],
-  /** MOOP firmware's own: the recorded minutes, the pairing state (0.7.0). */
-  MINUTES: [0x20, 1], PAIRING: [0x20, 8],
+  /** MOOP firmware's own: the recorded minutes, the recordings of the light and the arm (0.7.14), the pairing state (0.7.0). */
+  MINUTES: [0x20, 1], RECORDING: [0x20, 4], PAIRING: [0x20, 8],
   RESET: [3, 0], SHUTDOWN: [3, 1], HASH: [3, 4], BATTERY: [3, 6], GOAL_REACHED: [3, 9], SEDENTARY: [3, 10], RESTART: [3, 14],
   GOMORE: [7, 0], GOMORE_KEY: [7, 1], CHRONOTYPE: [7, 7], DETECTED_LIST: [7, 8], DETECTED: [7, 9], SLEEP_STATE_G: [7, 10],
   SLEEP_END: [7, 11], STRENGTH: [7, 14], BREATHS: [7, 16], DETECTED_HR: [7, 20], DETECTED_ZONES: [7, 21],
@@ -180,6 +183,8 @@ export const cmd = {
   pairingState: () => f(X.PAIRING),
   /** The minutes recorded after the minute of `at`, up to 24 in one reply. */
   minutes: (at: number) => f(X.MINUTES, u32(Math.floor(toDeviceSeconds(new Date(at)) / 60))),
+  /** The oldest recording that ended after `after` (0: of all), from its byte `from` on. */
+  recording: (after: number, from: number) => f(X.RECORDING, [...u32(after ? toDeviceSeconds(new Date(after)) : 0), ...u16(from)]),
   sleepState: () => f(X.SLEEP_STATE_G),
   sleepStateOld: () => f(X.SLEEP_STATE),
   sleepEnd: () => f(X.SLEEP_END),
@@ -291,6 +296,7 @@ export function decodeExtra(fr: Uint8Array, now: Date = new Date()): ExtraEvent[
       return { at: fromDeviceSeconds(le32(p, r) * 60), steps: p[r + 4], angle: p[r + 6], worn: (p[r + 8] & 1) > 0, charging: (p[r + 8] & 2) > 0 };
     }) });
   }
+  if (is(g, c, X.RECORDING) && p.length >= 8) return one({ type: 'recording', at: le32(p, 0) && fromDeviceSeconds(le32(p, 0)), total: le16(p, 4), from: le16(p, 6), bytes: [...p.subarray(8)] });
   if (g === 1) {
     if (c === 12 && p.length) return one({ type: 'trainingState', state: p[0], trainingType: null });
     if (c === 32 && p.length >= 2) { const v = le16(p, 0) / 10; return v >= 28 && v <= 50 ? one({ type: 'spot2', kind: 'temp', value: v }) : []; }

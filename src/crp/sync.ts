@@ -2,7 +2,7 @@
 // workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
 // then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
 // remembered and not asked again for a week.
-import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, onlyListed, putSleep, putWorkout, type Sleep, withoutCopies } from '../data/model.ts';
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, onlyListed, putRecording, putSleep, putWorkout, type Sleep, withoutCopies } from '../data/model.ts';
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
@@ -146,7 +146,10 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
     await must(queryFirmware());
     await band.readDirect();
     await optional(cmd.battery());
-    if (isMoopFirmware(ctx.data().band.firmware)) await optional(otaFrames.power());
+    if (isMoopFirmware(ctx.data().band.firmware)) {
+      const fails = find(await optional(otaFrames.power()), 'power')?.fails ?? null;
+      if (fails !== null) for (let i = 0; i <= Math.min(fails, 4); i++) await optional(otaFrames.runNote(i), [i]);
+    }
     if (ctx.data().managed) {
       const { profile, goals } = ctx.data();
       await band.tell(setUserInfo({ heightCm: profile.heightCm, weightKg: profile.weightKg, age: Math.max(1, now.getFullYear() - profile.birthYear), male: profile.male, strideCm: profile.strideCm }));
@@ -319,9 +322,28 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       ]) await optional(frame);
     });
   }
+  /** The recordings the band holds and the app does not, oldest first; one the band drops in the middle is left out. */
+  const recordings = async () => {
+    for (let n = 0; n < 8; n++) {
+      const last = ctx.data().recordings?.at(-1)?.at ?? 0;
+      const after = last > at + 120_000 ? 0 : last;
+      const bytes: number[] = [];
+      let ended = 0;
+      do {
+        const r = find(await optional(cmd.recording(after, bytes.length)), 'recording');
+        if (!r?.at || r.at <= after || r.from !== bytes.length || !r.bytes.length || (ended && r.at !== ended)) return;
+        ended = r.at;
+        bytes.push(...r.bytes);
+        if (bytes.length >= r.total) break;
+      } while (live());
+      if (!live()) return;
+      ctx.put((d) => putRecording(d, { at: ended, data: btoa(String.fromCharCode(...bytes)) }));
+    }
+  };
   // the light read too: the exported week must reach now, as the heart rate does
   phase('Recorded minutes', async () => {
     if (!isMoopFirmware(ctx.data().band.firmware)) return;
+    await recordings();
     const end = ({ from: start, marks }: Moves) => start + (marks.length - 1) * 60_000;
     // minutes past now (another time zone, a clock put right) would keep every new one out
     if (ctx.data().moves && end(ctx.data().moves!) > at + 120_000) ctx.put((d) => ({ ...d, moves: undefined }));

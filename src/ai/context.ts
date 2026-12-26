@@ -112,7 +112,7 @@ export function dataSummary(data: Data, today: string, now: number, share: AiSha
     if (workouts.length) {
       lines.push(`Workouts in the last ${days} days:`);
       for (const w of workouts) {
-        const how = w.detected ? ', recognised by the band' : w.fromHeartRate ? ', named by the owner from raised heart rate' : '';
+        const how = w.detected ? ', recognised by the band' : w.fromHeartRate ? `, named by the owner from ${w.avgHr ? 'raised heart rate' : 'hours of movement, heart rate not measured'}` : '';
         const at = new Date(w.start);
         lines.push(`- ${dayKey(w.start)} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} ${sportName(w.type, data.customSports).toLowerCase()} ${Math.round(w.seconds / 60)} min${w.avgHr ? `, avg HR ${w.avgHr}` : ''}${how}`);
       }

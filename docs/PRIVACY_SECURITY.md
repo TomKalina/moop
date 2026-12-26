@@ -22,7 +22,8 @@
   note (*Forget* under the answer takes it back); the notes are listed under *What the assistant remembers*, kept on the device,
   sent with every question, and deleted with ×.
 - **Leaves only when you say so.** *Me → My data* exports days for Excel, saves a backup file, or copies the
-  heart rate of 7 days or all data as text to the clipboard. *Survey of functions* and *Communication log* can be shared too; they contain what your band answered,
+  heart rate of 7 days or all data as text to the clipboard. With MOOP firmware the 7 days also hold the band's
+  battery and starts and a few recordings of its light and movement sensors. *Survey of functions* and *Communication log* can be shared too; they contain what your band answered,
   not your identity. The shared survey cuts the band's Bluetooth address to its maker's part and leaves out the band's system
   id and serial number, so it can go into a public issue; the screen still shows them in full. On the web the survey usually
   cannot see the address at all (the browser hides it).

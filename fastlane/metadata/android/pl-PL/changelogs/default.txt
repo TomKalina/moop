@@ -1,7 +1,7 @@
 Nowości:
 • Nowe łączenie: zgubiona opaska odnajduje się sama, bez restartów
 • Po starcie tylko nowe dni; fałszywą drzemkę można usunąć
-• Bez ponownego parowania po aktualizacji; po utracie kluczy wystarczy przycisk opaski; zmierzona wartość nie ginie przy zerwaniu połączenia
+• Bez ponownego parowania po aktualizacji; po utracie kluczy wystarczy przycisk opaski
 • Opaska → Przetestuj wszystkie funkcje: wynik można udostępnić
 • Szybsza aktualizacja MOOP; tętno i HRV z innego dnia nie trafiają do dzisiejszego
-• Trening jest proponowany, nawet gdy brakuje części pomiarów tętna
+• Trening jest proponowany mimo braku tętna, też po godzinach ruchu

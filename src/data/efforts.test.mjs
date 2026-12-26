@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Prague';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { effortLimit, effortWorkout, findEfforts, guessSport, heartRateText, ownSports } from './efforts.ts';
+import { effortLimit, effortWorkout, findEfforts, guessSport, heartRateText, ownSports, slotWorkout } from './efforts.ts';
 import { addDays, dayStart, emptyData } from './model.ts';
 import { strainOf } from './strain.ts';
 
@@ -184,7 +184,9 @@ test('the copied text: how the battery runs down and whether the firmware sleeps
   assert.ok(text().endsWith('\ndeep sleep on, 7.5 h of the 10.0 h since its start, woke 1234×, failures 0 (5 min ago)'));
   d.band.power = { at: LATE - 60_000, deep: false, fails: null, upS: null, deepS: null, wakes: null };
   assert.ok(text().endsWith('\ndeep sleep off (1 min ago)'), 'before 0.7.13');
-  assert.ok(!/battery|deep sleep/.test(heartRateText(d, KEY, LATE, { version: '', sport: String }, 1)), 'not for the AI assistant');
+  d.band.restarts = [{ at: at(y, 21), firmware: 'A', reason: 0, pc: 0 }, { at: at(KEY, 6, 5), firmware: 'B', reason: 2, pc: 0x1234, notes: ['00', '0a'] }];
+  assert.ok(text().endsWith(`\nstarts: ${y} 21:00 A reason 0 at 0x0 · ${KEY} 06:05 B reason 2 at 0x1234 [00 0a]`));
+  assert.ok(!/battery|deep sleep|starts/.test(heartRateText(d, KEY, LATE, { version: '', sport: String }, 1)), 'not for the AI assistant');
 });
 
 test('the owner sets how readily it asks', () => {
@@ -266,4 +268,65 @@ test('a recognised walk at a training heart rate is asked about, and naming it r
   assert.deepEqual(findEfforts(named, KEY, LATE), []);
   // "not a workout" keeps it a walk and stops the question
   assert.deepEqual(findEfforts({ ...d, dismissed: [{ start: at(KEY, 2), end: at(KEY, 2, 20) }] }, KEY, LATE), []);
+});
+
+/** A tournament 9:00–13:00: steps in every half-hour, and of the heart rate every fourth reading, wrong (60 bpm). */
+const tournament = (d, reading = 60) => day(d, KEY, (i) => (i >= 108 && i < 156 ? (i % 4 ? 0 : reading) : 65), (i) => (i >= 18 && i < 26 ? 800 : 100));
+
+test('hours of movement whose heart rate the band could not take are asked about, with the energy from the steps', () => {
+  const d = base();
+  Object.assign(d.profile, { weightKg: 80, strideCm: 75 });
+  tournament(d);
+  // a short walk the band recognised inside does not explain them
+  d.workouts = [{ ...workout(at(KEY, 10), 15, 252), detected: true }];
+  const [e, ...rest] = findEfforts(d, KEY, LATE);
+  assert.equal(rest.length, 0);
+  // 6400 steps are 4.8 km: 0.5 × 80 × 4.8, and 80 an hour for 4 hours
+  assert.deepEqual(e, { start: at(KEY, 9), end: at(KEY, 13), avgHr: null, maxHr: null, steps: 6400, kcal: 512, guess: null });
+  const w = effortWorkout(d, e, 101);
+  assert.equal(w.avgHr, null);
+  assert.equal(w.kcal, 512);
+  assert.ok(w.hr.length === 48 && !w.hr.some(Boolean) && !w.zones.some(Boolean));
+  assert.ok(heartRateText(d, KEY, LATE, { version: '', sport: String }, 1).includes('asked about: 09:00–13:00 6400 steps, no heart rate'));
+  d.workouts.push(w);
+  assert.deepEqual(findEfforts(d, KEY, LATE), [], 'named');
+});
+
+test('movement is not asked about when the heart rate explains it, it is short, still going on or answered', () => {
+  const d = base();
+  tournament(d);
+  const found = (now = LATE) => findEfforts(d, KEY, now).length;
+  assert.equal(found(at(KEY, 13, 20)), 0, 'the next half-hour may go on');
+  assert.equal(found(at(KEY, 13, 30)), 1);
+  d.dismissed = [{ start: at(KEY, 9), end: at(KEY, 13) }];
+  assert.equal(found(), 0);
+  d.dismissed = [];
+  d.workouts = [{ ...workout(at(KEY, 9, 10), 200, 252), detected: true }];
+  assert.equal(found(), 0, 'a long walk the band recognised');
+  d.workouts = [];
+  d.days[KEY].steps[21] = 200;
+  assert.equal(found(), 0, 'no five half-hours in a row');
+  // a calm walk with its heart rate measured
+  day(d, KEY, () => 90, (i) => (i >= 18 && i < 26 ? 800 : 100));
+  d.days[KEY].restingHr = 50;
+  assert.equal(found(), 0);
+});
+
+test('few readings at the heart rate of an effort are kept, and so are those of a time without steps', () => {
+  const d = base();
+  tournament(d, 150);
+  assert.equal(slotWorkout(d, 1, at(KEY, 9), at(KEY, 13)).avgHr, 150);
+  tournament(d);
+  d.days[KEY].steps = slots(48, () => 100);
+  assert.equal(slotWorkout(d, 1, at(KEY, 9), at(KEY, 13)).avgHr, 60);
+});
+
+test('the copied text: a few recordings of the last day, only in the owner\'s own export', () => {
+  const d = base();
+  day(d, KEY, () => 70);
+  const now = at(KEY, 22);
+  d.recordings = Array.from({ length: 10 }, (_, i) => ({ at: now - (30 - i * 3) * 3_600_000, data: `r${i}==` }));
+  const text = (band) => heartRateText(d, KEY, now, { version: '', sport: String, band }, 1);
+  assert.deepEqual(text(true).split('(base64), ')[1].split('\n').map((l) => l.split(' ').at(-1)), ['7', 'r3==', 'r5==', 'r7==', 'r9==']);
+  assert.ok(!text(false).includes('=='));
 });

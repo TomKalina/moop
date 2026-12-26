@@ -215,7 +215,7 @@ earlier values, and why it leaves the band's HRV and temperature out of every es
 
 ## "Was it a workout?" (effort detection)
 
-- **Code:** `src/data/efforts.ts` → `effortLimit`, `findEfforts`, `restingOf`, `guessSport`; settings in `app/sports.tsx`.
+- **Code:** `src/data/efforts.ts` → `effortLimit`, `findEfforts`, `longMoves`, `restingOf`, `guessSport`; settings in `app/sports.tsx`.
 - **Used on:** the "Was it a workout?" card on Today (`src/ui/dayCards.tsx` → `EffortCard`).
 - **What it does:** effort limit = resting heart rate + 40 % × (maximum − resting), rounded: the Karvonen heart-rate
   reserve. Half-hour windows (six slots, at least four with a reading) outside workouts and sleep whose mean is at the limit
@@ -223,23 +223,32 @@ earlier values, and why it leaves the band's HRV and temperature out of every es
   counts, once it ended at least 15 minutes ago. A walk or run the band recognised itself is asked about when its average heart
   rate is 15 bpm or more above the limit. The percentage and the minutes can be changed under Me → Sports. The sport is
   guessed from one's workouts within 8 weeks at a similar time of day (`guessSport`).
+  Hours of movement without a usable heart rate are asked about too (`longMoves`): at least five half-hours in a row with 500 or
+  more steps each, outside sleep and workouts, in which the band took less than half of its readings, once the next half-hour is
+  over. The question says that the heart rate is missing.
 - **Why this way:** 40 % of heart-rate reserve is exactly where the ACSM's "moderate intensity" begins
   ([Garber 2011](https://doi.org/10.1249/MSS.0b013e318213fefb)). Half-hour windows let a training of work and rest count. MOOP asks
-  instead of guessing, because a raised heart rate can also be stress, heat or coffee.
+  instead of guessing, because a raised heart rate can also be stress, heat or coffee. A band on the wrist loses the heart rate
+  when the arms work hard, so a whole tournament could pass without a question; the steps are still there.
 - **What the evidence says:** the threshold is sound. Acute stress, food, nicotine and illness also raise heart rate, and no
-  study gives false alarm rates for everyday wrist data. `restingOf` uses a different resting heart rate than recovery.
+  study gives false alarm rates for everyday wrist data. The 500 steps and the five half-hours are MOOP's own choice, not from a
+  study: they leave out ordinary mornings with errands. `restingOf` uses a different resting heart rate than recovery.
 - **Planned changes:** the night's resting heart rate as the anchor; a window with almost no steps shown as "raised heart
   rate, maybe not exercise".
 
 ## Energy of a workout from heart rate
 
-- **Code:** `src/data/efforts.ts` → `heartRateKcal`, `slotWorkout`, `refreshEnergy`.
+- **Code:** `src/data/efforts.ts` → `heartRateKcal`, `stepKcal`, `slotWorkout`, `refreshEnergy`.
 - **Used on:** workouts the band gave 0 kcal (added by hand, named from a raised heart rate, CrossFit and other own sports).
   The day's energy always comes from the band.
 - **What it does:** Keytel's equation without VO2max: kJ per minute from the average heart rate, weight, age and sex
   ([Keytel 2005](https://doi.org/10.1080/02640410470001730089)), ÷ 4.184 to kcal, never below 0, times the minutes. The
   band's own half-hour energy comes first where it has some; only workouts added by hand or named from heart rate with 0 kcal
   are worked out again (`refreshEnergy`).
+  Where the band took less than half of its readings in a time full of steps (500 or more per half-hour) and those it took
+  average below the effort limit, they are left out as wrong and the energy comes from the steps: 0.5 kcal per kg and km, the
+  distance from the steps and the stride, plus 1 kcal per kg and hour at rest (the ACSM's walking equation on level ground).
+  For a game with sprints that is a low estimate.
 - **Why this way:** it needs only what MOOP has (heart rate and the profile) and is the most widely used published equation.
 - **What the evidence says:** it was derived from 115 people (of 127) aged 19–45 in steady running or cycling at 57, 77 and
   90 % of maximum heart rate, and checked in 17 others (r = 0.77 without VO2max). Those were the test levels, not proven limits;

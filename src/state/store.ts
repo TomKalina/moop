@@ -1079,7 +1079,8 @@ export const today = () => dayKey(Date.now());
 
 /** Everything the app keeps, as JSON text (for the owner's own copy). */
 export function exportData(): string {
-  const { band: b, ...rest } = state.data;
+  // the recordings only help to find out why a heart rate came out wrong; a backup has no use for them
+  const { band: b, recordings: _r, ...rest } = state.data;
   return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'moop', band: { ...b, silent: undefined }, ...rest }, null, 1);
 }
 

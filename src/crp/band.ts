@@ -54,8 +54,8 @@ export type LogLine = { at: number; dir: 'out' | 'in' | 'note'; text: string };
 export type Reply = { frame: Uint8Array; events: BandEvent[] };
 type Match = number[] | ((frame: Uint8Array) => boolean);
 
-/** The recorded minutes (MOOP firmware) come in dozens of frames, which would push everything else out of the log. */
-const unlogged = (frame: Uint8Array) => frame[4] === 0x20 && frame[5] === 1;
+/** The recorded minutes and the recordings (MOOP firmware) come in dozens of frames, which would push everything else out of the log. */
+const unlogged = (frame: Uint8Array) => frame[4] === 0x20 && (frame[5] === 1 || frame[5] === 4);
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
