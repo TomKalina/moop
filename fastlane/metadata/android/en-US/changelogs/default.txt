@@ -5,4 +5,4 @@ New:
 • After a start only new days are read; a false nap can be deleted
 • No new pairing after a firmware update
 • Band → Test all functions: one tap, the result can be shared
-• A workout is offered with heart rates missing; after hours of movement even without any
+• A workout is offered without a heart rate too, and after time without the band, as at a pool

@@ -60,11 +60,12 @@ export function StrainCard({ data, day, today }: { data: Data; day: string; toda
 
 /** Sports offered first when the owner has none of their own yet. */
 const COMMON_SPORTS = [1, 2, 13, 65, 6, 101];
+const SWIMMING = 7;
 /** Only the last week is asked about: older stretches are hard to remember. */
 const ASK_DAYS = 7;
 
 /**
- * A stretch of raised heart rate, or hours of movement, that no workout explains (data/efforts.ts), as a question: "Hockey?" when the owner's own
+ * A stretch of raised heart rate, hours of movement, or time without the band, that no workout explains (data/efforts.ts), as a question: "Hockey?" when the owner's own
  * workouts suggest one, else "What was it?". The answer makes it a workout; "not a workout" keeps it from being asked again.
  */
 export function EffortCard({ data, day, today }: { data: Data; day: string; today: string }) {
@@ -75,18 +76,20 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
   useEffect(() => setPicking(false), [e?.start]);
   if (!e) return null;
   const own = ownSports(data.workouts, Date.now());
-  const offered = [...own, ...COMMON_SPORTS.filter((x) => !own.includes(x))].slice(0, 6);
+  // most often the band comes off for water
+  const offered = [...new Set([...(e.off ? [SWIMMING] : []), ...own, ...COMMON_SPORTS])].slice(0, 6);
   // a recognised walk is renamed; any other stretch becomes a workout of its own
   const name = (type: number) => { success(); if (e.workoutStart !== undefined) changeWorkoutSport(e.workoutStart, type); else confirmEffort(e, type); };
   const asking = e.guess === null || picking;
   return (
     <Card>
       <Kicker>{efforts.length > 1 ? t('Was it a workout? ({n} to answer)', { n: efforts.length }) : t('Was it a workout?')}</Kicker>
-      <Text style={S.text}>{e.avgHr === null || e.maxHr === null ? t('{from}–{to}: hours of movement, but the band could not measure your heart rate.', { from: clock(e.start), to: clock(e.end) })
+      <Text style={S.text}>{e.off ? t('{from}–{to}: you were not wearing the band.', { from: clock(e.start), to: clock(e.end) })
+        : e.avgHr === null || e.maxHr === null ? t('{from}–{to}: hours of movement, but the band could not measure your heart rate.', { from: clock(e.start), to: clock(e.end) })
         : e.workoutStart !== undefined ? t('{from}–{to} the band filed as walking, but your heart rate averaged {avg}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr }) : t('{from}–{to}: heart rate {avg} on average, up to {max}.', { from: clock(e.start), to: clock(e.end), avg: e.avgHr, max: e.maxHr })}{e.steps >= 100 ? ` ${t('{n} steps.', { n: num(e.steps) })}` : ''}</Text>
       {asking ? (
         <>
-          <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{t('What was it?')}</Text>
+          <Text style={[S.h2, { marginTop: 10, marginBottom: 6 }]}>{e.off ? t('What did you do?') : t('What was it?')}</Text>
           <SportPicker value={undefined} onChange={name} favourites={data.sports} fallback={offered} />
         </>
       ) : (
@@ -99,7 +102,7 @@ export function EffortCard({ data, day, today }: { data: Data; day: string; toda
         </>
       )}
       <Btn small style={{ marginTop: 8 }} label={t('Not a workout')} onPress={() => { tick(); dismissEffort(e); }} />
-      <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{e.avgHr === null ? t('You can change its start and end afterwards. Its energy is worked out from the steps.') : t('A raised heart rate can also be stress, heat or coffee, so MOOP asks instead of guessing.')}</Text>
+      <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{e.off ? t('You can change its start and end afterwards. Without the band it has no heart rate and no energy.') : e.avgHr === null ? t('You can change its start and end afterwards. Its energy is worked out from the steps.') : t('A raised heart rate can also be stress, heat or coffee, so MOOP asks instead of guessing.')}</Text>
     </Card>
   );
 }

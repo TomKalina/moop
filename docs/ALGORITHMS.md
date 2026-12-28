@@ -216,6 +216,9 @@ earlier values, and why it leaves the band's HRV and temperature out of every es
 ## "Was it a workout?" (effort detection)
 
 - **Code:** `src/data/efforts.ts` → `effortLimit`, `findEfforts`, `longMoves`, `restingOf`, `guessSport`; settings in `app/sports.tsx`.
+- **Without the band:** with MOOP firmware, whose recorded minutes tell when it was worn, time off the wrist is asked about too
+  ("What did you do?"): 30 minutes to 4 hours, begun between 6:00 and 22:00, not charging, no heart rate inside. The band notices late
+  that it was taken off, so still minutes without a heart rate right before belong to it (at most an hour).
 - **Used on:** the "Was it a workout?" card on Today (`src/ui/dayCards.tsx` → `EffortCard`).
 - **What it does:** effort limit = resting heart rate + 40 % × (maximum − resting), rounded: the Karvonen heart-rate
   reserve. Half-hour windows (six slots, at least four with a reading) outside workouts and sleep whose mean is at the limit

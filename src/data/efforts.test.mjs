@@ -292,6 +292,41 @@ test('hours of movement whose heart rate the band could not take are asked about
   assert.deepEqual(findEfforts(d, KEY, LATE), [], 'named');
 });
 
+/** A swim: the band off 14:07–15:21, "worn" by its own word until 14:41, no heart rate in between. */
+const swim = (d, { off = '.'.repeat(34) + '_'.repeat(40), after = '+'.repeat(39) } = {}) => {
+  day(d, KEY, (i) => (i >= 169 && i < 184 ? 0 : 65), () => 300);
+  d.moves = { from: at(KEY, 12), marks: '+'.repeat(127) + off + after };
+  return d;
+};
+
+test('time without the band is asked about from the moment it was taken off, and has no heart rate, steps or energy', () => {
+  const d = swim(base());
+  const [e, ...rest] = findEfforts(d, KEY, LATE);
+  assert.equal(rest.length, 0);
+  assert.deepEqual(e, { start: at(KEY, 14, 7), end: at(KEY, 15, 21), avgHr: null, maxHr: null, steps: 0, kcal: 0, guess: null, off: true });
+  assert.deepEqual(findEfforts(d, '2026-12-14', LATE), [], 'only on its own day');
+  assert.ok(heartRateText(d, KEY, LATE, { version: '', sport: String }, 1).includes('asked about: 14:07–15:21 band off'));
+  const w = effortWorkout(d, e, 7);
+  assert.ok(w.type === 7 && w.steps === 0 && w.kcal === 0 && w.avgHr === null && !w.hr.some(Boolean));
+  assert.deepEqual(findEfforts({ ...d, workouts: [w] }, KEY, LATE), [], 'named');
+  assert.deepEqual(findEfforts({ ...d, dismissed: [{ start: e.start, end: e.end }] }, KEY, LATE), [], 'answered');
+});
+
+test('time without the band is not asked about when short, long, charging, not over yet, or the heart rate says it was worn', () => {
+  const found = (o) => findEfforts(swim(base(), o), KEY, LATE).length;
+  assert.equal(found({ off: '+'.repeat(54) + '_'.repeat(20) }), 0, 'a shower');
+  assert.equal(found({ off: '_'.repeat(241) }), 0, 'most of a day');
+  assert.equal(found({ off: 'c' + '_'.repeat(73) }), 0, 'after charging');
+  assert.equal(found({ off: '_'.repeat(73) + 'c' }), 0, 'before charging');
+  assert.equal(found({ after: '' }), 0, 'still off');
+  const d = swim(base());
+  d.days[KEY].hr[178] = 60;
+  assert.deepEqual(findEfforts(d, KEY, LATE), []);
+  const night = swim(base());
+  night.moves.from = at(KEY, 21);
+  assert.deepEqual(findEfforts(night, KEY, LATE), []);
+});
+
 test('movement is not asked about when the heart rate explains it, it is short, still going on or answered', () => {
   const d = base();
   tournament(d);

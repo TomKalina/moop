@@ -5,4 +5,4 @@ Novinky:
 • Po startu se čtou jen nové dny; falešné zdřímnutí jde smazat
 • Po aktualizaci firmwaru bez nového párování
 • Náramek → Otestovat všechny funkce: výsledek jde sdílet
-• Cvičení se nabídne, i když tep chybí; po hodinách pohybu i úplně bez tepu
+• Cvičení se nabídne i bez tepu a po čase bez náramku, třeba v bazénu

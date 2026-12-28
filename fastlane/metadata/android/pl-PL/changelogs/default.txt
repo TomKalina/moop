@@ -5,4 +5,4 @@ Nowości:
 • Po starcie tylko nowe dni; fałszywą drzemkę można usunąć
 • Bez ponownego parowania po aktualizacji
 • Opaska → Przetestuj wszystkie funkcje: wynik można udostępnić
-• Trening jest proponowany mimo braku tętna, też po godzinach ruchu
+• Trening jest proponowany też bez tętna i po czasie bez opaski

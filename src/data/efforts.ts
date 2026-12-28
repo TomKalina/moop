@@ -1,6 +1,6 @@
 // Stretches of raised heart rate that no workout or sleep explains, and a guess what they were. The band finds walks and runs
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate, and a match whose
-// heart rate the band could not take only as hours of steps. The app asks about them; it never files one by itself. Pure, so
+// heart rate the band could not take only as hours of steps, and a swim not at all, the band being off. The app asks about them; it never files one by itself. Pure, so
 // efforts.test.mjs runs it under node.
 import { addDays, type BandInfo, type Data, dayEnd, dayKey, dayStart, type Moves, type Recording, slotAt, slotOfTime, type Workout } from './model.ts';
 import { hrMax, hrZones } from './scores.ts';
@@ -18,14 +18,18 @@ const WINDOW = 6;
 const WALK_MARGIN = 15;
 /** Movement long enough to ask about without a heart rate: this many half-hours in a row, each with this many steps. */
 const MOVE = { halves: 5, steps: 500 };
+/** Time without the band worth asking about: a shower is shorter, a day or a night without it longer. */
+const OFF = { from: 30, to: 240 };
+/** How long the band may take to notice that it was taken off: still minutes without a heart rate before that belong to it. */
+const OFF_LATE = 60;
 /** The band's own guesses (running, walking, activity) say nothing about what the owner does. */
 const DETECTED = new Set([251, 252, 255]);
 
 /**
  * `avgHr`, `maxHr`: null for a long movement the band could not take the heart rate of. `workoutStart`: an activity the band
- * recognised (a walk, a run) whose heart rate says it was more; naming it renames that record.
+ * recognised (a walk, a run) whose heart rate says it was more; naming it renames that record. `off`: the band was not worn.
  */
-export type Effort = { start: number; end: number; avgHr: number | null; maxHr: number | null; steps: number; kcal: number; guess: number | null; workoutStart?: number };
+export type Effort = { start: number; end: number; avgHr: number | null; maxHr: number | null; steps: number; kcal: number; guess: number | null; workoutStart?: number; off?: boolean };
 
 const ageOn = (data: Pick<Data, 'profile'>, key: string) => Number(key.slice(0, 4)) - data.profile.birthYear;
 const overlaps = (a: { start: number; end: number }, start: number, end: number) => a.start < end && a.end > start;
@@ -50,9 +54,9 @@ export function effortLimit(data: Pick<Data, 'days' | 'profile' | 'effortRules'>
  * above, with at least half of its readings taken and half of those there, outside workouts and sleep; overlapping half hours
  * joined, the ends trimmed to a reading at the limit, at least 30 minutes long. An effort still going on (its last reading within
  * 15 minutes of `now`) is left for later, and so is one the owner answered with "no" or whose workout they deleted. Hours of
- * steps with most of the heart rate missing (longMoves) are asked about too.
+ * steps with most of the heart rate missing (longMoves) are asked about too, and time without the band (bandOff).
  */
-export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'> & Partial<Pick<Data, 'band'>>, key: string, now: number): Effort[] {
+export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'profile' | 'removed' | 'dismissed' | 'effortRules'> & Partial<Pick<Data, 'band' | 'moves'>>, key: string, now: number): Effort[] {
   const d = data.days[key];
   if (!d) return [];
   const to = dayEnd(key);
@@ -111,6 +115,7 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
     });
   }
   out.push(...longMoves(data, key, now).filter((e) => !out.some((x) => overlaps(x, e.start, e.end))));
+  out.push(...bandOff(data, key).filter((e) => !out.some((x) => overlaps(x, e.start, e.end))));
   return out.sort((x, y) => x.start - y.start);
 }
 
@@ -142,6 +147,32 @@ function longMoves(data: Parameters<typeof findEfforts>[0], key: string, now: nu
     if (walked * 2 >= end - start || !sparse(slotReadings(data, start, end), start, end, data.band)) continue;
     const w = slotWorkout(data, 0, start, end);
     out.push({ start, end, avgHr: w.avgHr ?? null, maxHr: w.avgHr ? Math.max(...w.hr) : null, steps: w.steps, kcal: w.kcal, guess: guessSport(data.workouts, start) });
+  }
+  return out;
+}
+
+/**
+ * Time of the day `key` in which the band was off the wrist and not charging, by its recorded minutes (MOOP firmware): between two
+ * worn stretches, OFF long, begun by day, outside workouts. A heart rate inside means that it was worn after all.
+ */
+function bandOff(data: Parameters<typeof findEfforts>[0], key: string): Effort[] {
+  const { from, marks } = data.moves ?? { from: 0, marks: '' };
+  const minute = (i: number) => from + i * 60_000;
+  const hr = (i: number) => slotReadings(data, minute(i), minute(i) + 1).some((v) => v > 0);
+  const out: Effort[] = [];
+  for (const m of marks.matchAll(/_+/g)) {
+    const b = m.index + m[0].length;
+    let a = m.index;
+    if (m[0].length < 5 || !a || b === marks.length || marks[a - 1] === 'c' || marks[b] === 'c') continue;
+    while (a > 1 && m.index - a < OFF_LATE && marks[a - 1] === '.' && !hr(a - 1)) a--;
+    const start = minute(a);
+    const end = minute(b);
+    const hour = new Date(start).getHours();
+    if (dayKey(start) !== key || hour < 6 || hour >= 22 || b - a < OFF.from || b - a > OFF.to) continue;
+    if (data.workouts.some((w) => overlaps(w, start, end)) || data.removed?.includes(start) || data.dismissed?.some((x) => overlaps(x, start, end))) continue;
+    // the slots at both ends may hold a reading from before and after
+    if (slotReadings(data, start + SLOT, end - SLOT).some((v) => v > 0)) continue;
+    out.push({ start, end, avgHr: null, maxHr: null, steps: 0, kcal: 0, guess: guessSport(data.workouts, start), off: true });
   }
   return out;
 }
@@ -203,7 +234,9 @@ export function ownSports(workouts: readonly Workout[], now: number, count = 6):
 
 /** The workout an effort becomes once the owner says what it was: its heart rate readings, zones and steps. */
 export function effortWorkout(data: Parameters<typeof slotWorkout>[0], e: Effort, type: number): Workout {
-  return { ...slotWorkout(data, type, e.start, e.end), fromHeartRate: true };
+  const w = { ...slotWorkout(data, type, e.start, e.end), fromHeartRate: true };
+  // the readings and steps of the slots at its ends are from before and after it
+  return e.off ? { ...w, steps: 0, kcal: 0, hr: w.hr.map(() => 0), zones: w.zones?.map(() => 0), avgHr: null } : w;
 }
 
 /**
@@ -320,7 +353,7 @@ export function heartRateText(data: Pick<Data, 'days' | 'sleep' | 'workouts' | '
     const no = (data.dismissed ?? []).filter((x) => x.start < to && x.end > from);
     if (no.length) lines.push(`answered "not a workout": ${no.map((x) => `${hhmm(x.start)}–${hhmm(x.end)}`).join(' · ')}`);
     const asked = findEfforts(data, key, now);
-    lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} ${e.avgHr === null ? `${e.steps} steps, no heart rate` : `avg ${e.avgHr} max ${e.maxHr}`}${e.guess !== null && withWorkouts ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
+    lines.push(`asked about: ${asked.length ? asked.map((e) => `${hhmm(e.start)}–${hhmm(e.end)} ${e.off ? 'band off' : e.avgHr === null ? `${e.steps} steps, no heart rate` : `avg ${e.avgHr} max ${e.maxHr}`}${e.guess !== null && withWorkouts ? ` guess ${meta.sport(e.guess)}` : ''}`).join(' · ') : 'none'}`);
   }
   if (meta.band) lines.push(...batteryText(data.band, now));
   if (meta.band) lines.push(...recordingsText(data.recordings, now));

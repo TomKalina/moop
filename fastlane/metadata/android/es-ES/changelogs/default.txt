@@ -5,4 +5,4 @@ Novedades:
 • Al iniciar solo se leen los días nuevos; una siesta falsa se puede borrar
 • Sin nuevo emparejamiento tras actualizar
 • Pulsera → Probar todas las funciones
-• Un entrenamiento se propone sin pulso, tras horas de movimiento
+• Un entrenamiento se propone sin pulso y tras un rato sin pulsera

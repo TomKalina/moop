@@ -5,4 +5,4 @@ Neu:
 • Nach dem Start nur neue Tage; falsche Nickerchen löschbar
 • Kein neues Koppeln nach einem Firmware-Update
 • Armband → Alle Funktionen testen
-• Training wird auch ohne Puls vorgeschlagen, nach Stunden Bewegung
+• Training wird auch ohne Puls und ohne Armband vorgeschlagen
