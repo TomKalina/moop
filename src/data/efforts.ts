@@ -2,7 +2,7 @@
 // itself; a hockey match, a gym hour or a bike ride without a started workout only shows as a raised heart rate, and a match whose
 // heart rate the band could not take only as hours of steps, and a swim not at all, the band being off. The app asks about them; it never files one by itself. Pure, so
 // efforts.test.mjs runs it under node.
-import { addDays, type BandInfo, type Data, dayEnd, dayKey, dayStart, type Moves, type Recording, slotAt, slotOfTime, type Workout } from './model.ts';
+import { addDays, type BandInfo, type Data, dayEnd, dayKey, dayStart, isBandGuess, type Moves, type Recording, slotAt, slotOfTime, type Workout } from './model.ts';
 import { hrMax, hrZones } from './scores.ts';
 import { readingMinutes } from './strain.ts';
 
@@ -22,8 +22,6 @@ const MOVE = { halves: 5, steps: 500 };
 const OFF = { from: 30, to: 240 };
 /** How long the band may take to notice that it was taken off: still minutes without a heart rate before that belong to it. */
 const OFF_LATE = 60;
-/** The band's own guesses (running, walking, activity) say nothing about what the owner does. */
-const DETECTED = new Set([251, 252, 255]);
 
 /**
  * `avgHr`, `maxHr`: null for a long movement the band could not take the heart rate of. `workoutStart`: an activity the band
@@ -93,7 +91,7 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
   const out: Effort[] = [];
   // a walk or run the band recognised, at a heart rate well above the effort limit: most likely a training it took for walking
   for (const w of data.workouts) {
-    if (!w.detected || !DETECTED.has(w.type) || w.start < dayStart(key) || w.start >= to || w.end > now - 15 * 60_000) continue;
+    if (!w.detected || !isBandGuess(w.type) || w.start < dayStart(key) || w.start >= to || w.end > now - 15 * 60_000) continue;
     const hr = w.avgHr ?? (w.hr.some(Boolean) ? Math.round(w.hr.filter(Boolean).reduce((n, v) => n + v, 0) / w.hr.filter(Boolean).length) : null);
     if (hr === null || hr < limit + WALK_MARGIN) continue;
     if (data.dismissed?.some((x) => overlaps(x, w.start, w.end))) continue;
@@ -126,7 +124,7 @@ export function findEfforts(data: Pick<Data, 'days' | 'sleep' | 'workouts' | 'pr
  */
 function longMoves(data: Parameters<typeof findEfforts>[0], key: string, now: number): Effort[] {
   const { steps } = data.days[key];
-  const known = data.workouts.filter((w) => !w.detected || !DETECTED.has(w.type));
+  const known = data.workouts.filter((w) => !w.detected || !isBandGuess(w.type));
   const moving = steps.map((n, i) => {
     const a = slotAt(key, i, 30);
     const b = slotAt(key, i + 1, 30);
@@ -215,7 +213,7 @@ export function guessSport(workouts: readonly Workout[], start: number): number 
   const day = new Date(start).getDay();
   for (const w of workouts) {
     const apart = Math.abs(start - w.start);
-    if (DETECTED.has(w.type) || apart < 6 * 3_600_000 || apart > 56 * 86_400_000) continue;
+    if (isBandGuess(w.type) || apart < 6 * 3_600_000 || apart > 56 * 86_400_000) continue;
     const gap = Math.abs(minuteOfDay(w.start) - minuteOfDay(start));
     if (Math.min(gap, 1440 - gap) > 90) continue;
     score.set(w.type, (score.get(w.type) ?? 0) + (new Date(w.start).getDay() === day ? 3 : 1));
@@ -228,7 +226,7 @@ export function guessSport(workouts: readonly Workout[], start: number): number 
 /** The owner's own sports, most used first (the band's guesses left out), for the choice "something else". */
 export function ownSports(workouts: readonly Workout[], now: number, count = 6): number[] {
   const n = new Map<number, number>();
-  for (const w of workouts) if (!DETECTED.has(w.type) && now - w.start < 120 * 86_400_000) n.set(w.type, (n.get(w.type) ?? 0) + 1);
+  for (const w of workouts) if (!isBandGuess(w.type) && now - w.start < 120 * 86_400_000) n.set(w.type, (n.get(w.type) ?? 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, count).map(([type]) => type);
 }
 

@@ -2,7 +2,7 @@
 // workouts, the days' activity, sleep, detected activities, the all-day values, single measurements, resting heart rate, battery,
 // then the band's settings. Unlike Da Halo every question waits for its reply (crp/band.ts). What the band leaves unanswered is
 // remembered and not asked again for a week.
-import { type Data, dayAgo, dayComplete, detectedWorkout, fold, markSynced, type Moves, onlyListed, putRecording, putSleep, putWorkout, type Sleep, withoutCopies } from '../data/model.ts';
+import { type Data, dayAgo, dayComplete, detectedWorkout, fold, isBandGuess, markSynced, type Moves, onlyListed, putRecording, putSleep, putWorkout, setWorkoutSport, type Sleep, withoutCopies } from '../data/model.ts';
 import type { Band, Reply } from './band.ts';
 import { type BandEvent, cmd, sleepDetailsMore } from './extra.ts';
 import { CRP, type HistoryKind, nearSleepRollover, queryFirmware, queryHistory, queryTimingState, querySleep, querySleepDetails, querySleepSessions, querySleepStages, querySpo2Support, querySteps, sessionSleep, setTime, setUserInfo } from './protocol.ts';
@@ -256,7 +256,14 @@ export async function syncBand(band: Band, ctx: SyncContext, mode: SyncMode = 'f
       for (const id of list?.ids ?? []) {
         if (!live()) return;
         const a = find(await must(cmd.detected(id), [id]), 'detected')?.activity;
-        if (!a || ctx.data().workouts.some((w) => w.detected && w.start === a.start) || ctx.data().removed?.includes(a.start)) continue;
+        if (!a || ctx.data().removed?.includes(a.start)) continue;
+        const known = ctx.data().workouts.find((w) => w.detected && w.start === a.start);
+        if (known) {
+          // another firmware may tell a run from a walk better; a sport the owner picked stays
+          const { type } = detectedWorkout(a, [], undefined);
+          if (isBandGuess(known.type) && known.type !== type) ctx.put((d) => setWorkoutSport(d, a.start, type));
+          continue;
+        }
         const zones = find(await optional(cmd.detectedZones(id), [id]), 'detectedZones')?.minutes;
         const hr: number[] = [];
         for (let offset = 0, n = 0; offset <= 255 && n < 64; n++) {

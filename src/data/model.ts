@@ -430,6 +430,10 @@ export function putWorkout(data: Data, w: Workout): Data {
   return { ...data, workouts: [...data.workouts.filter((x) => x.start !== w.start), w].sort((a, b) => a.start - b.start) };
 }
 
+/** The kinds the band gives what it recognised by itself (running, walking, activity): they say nothing about what the owner does. */
+const BAND_GUESSES = new Set([251, 252, 255]);
+export const isBandGuess = (type: number) => BAND_GUESSES.has(type);
+
 export function detectedWorkout(a: DetectedActivity, hr: number[], zones: number[] | undefined): Workout {
   return {
     start: a.start, end: a.end, seconds: Math.max(0, Math.round((a.end - a.start) / 1000)), type: a.type === 1 ? 252 : a.type === 2 ? 251 : 255,

@@ -85,6 +85,21 @@ test('a second sync skips the past days; a silent command is not asked again', a
   assert.ok(second.length < first / 2);
 });
 
+test('a recognised activity whose kind the band changed is changed here too, one the owner named is not', async () => {
+  const c = await connect();
+  await syncBand(c.band, c.ctx, 'full');
+  const i = c.data.workouts.findIndex((w) => w.detected);
+  const kept = c.data.workouts[i];
+  assert.equal(kept.type, 252, 'the band says walking');
+  const again = async (type) => {
+    c.ctx.put((d) => ({ ...d, workouts: d.workouts.map((w) => (w.start === kept.start ? { ...w, type } : w)) }));
+    await syncBand(c.band, c.ctx, 'full');
+    return c.data.workouts.filter((w) => w.start === kept.start);
+  };
+  assert.deepEqual(await again(251), [kept]);
+  assert.deepEqual(await again(8), [{ ...kept, type: 8 }]);
+});
+
 test('a link that dies in the middle of a read: nothing is taken for unknown, the read is not counted as done', async () => {
   for (const from of [5, 20, 40, 60]) {
     const c = await connect();
