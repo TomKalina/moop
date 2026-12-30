@@ -15,7 +15,7 @@ import { centreFor, dayAdvice, strainTarget } from '@/src/data/day';
 import { sleepNeed, strainOf } from '@/src/data/strain';
 import { Bars, Line, Rings, Shares } from '@/src/ui/charts';
 import { LOCALE, t } from '@/src/ui/i18n';
-import { AiCard, BatteryCard, EffortCard, QuestionCard, FirmwareCard, JournalCard, LicenceCard, RelaxCard, StrainCard, SupportCard, WeekStrip } from '@/src/ui/dayCards';
+import { AiCard, BatteryCard, EffortCard, QuestionCard, FirmwareCard, JournalCard, LicenceCard, RelaxCard, StrainCard, SupportCard, WeekStrip, WordsCard, HeartCard } from '@/src/ui/dayCards';
 import { ShareDay } from '@/src/ui/shareDay';
 import { ago, Btn, Card, clock, ConnectionPill, CountUp, hm, Kicker, km, num, Screen, sport, Step, stepDay, TextLink } from '@/src/ui/kit';
 import { useClock, useToday } from '@/src/ui/clock';
@@ -121,6 +121,7 @@ export default function Today() {
   const cards: Record<TodayCard, ReactNode> = {
     question: <QuestionCard data={data} day={day} today={today} />,
     effort: <EffortCard data={data} day={day} today={today} />,
+    words: <WordsCard data={data} day={day} today={today} />,
     strain: <StrainCard data={data} day={day} today={today} />,
     activity: (
       <Card onPress={go('/activity')} label={t('Activity')}>
@@ -217,6 +218,7 @@ export default function Today() {
       ) : null}
       {hasBand || Object.keys(data.days).length ? <GestureTip /> : null}
       <BatteryCard data={data} demo={demo} />
+      <HeartCard data={data} demo={demo} />
       <LicenceCard data={data} />
       <FirmwareCard data={data} />
       {rec ? (

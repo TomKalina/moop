@@ -1,8 +1,2 @@
-Novedades:
-• El firmware MOOP puede actualizarse solo, si lo permites
-• Los últimos 7 días pueden enviarse solos a tu propio servidor (desactivado hasta que pegues la dirección)
-• Conexión rehecha: la pulsera perdida se encuentra sola, sin reinicios
-• Al iniciar solo se leen los días nuevos; una siesta falsa se puede borrar
-• Sin nuevo emparejamiento tras actualizar
-• Pulsera → Probar todas las funciones
-• Un entrenamiento se propone sin pulso y tras un rato sin pulsera
+Hoy tiene una tarjeta nueva, El día en palabras: unas frases sobre tu sueño, frecuencia cardíaca, recuperación, esfuerzo y pasos en tu idioma. Se crea en el teléfono, sin IA ni internet.
+Si la pulsera deja de medir sola la frecuencia cardíaca, por ejemplo tras actualizar el firmware, MOOP te avisa y la activa de nuevo con un toque.

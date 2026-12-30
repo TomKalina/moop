@@ -1,8 +1,2 @@
-Neu:
-• MOOP-Firmware kann sich selbst aktualisieren, wenn Sie es erlauben
-• Die letzten 7 Tage können von selbst an Ihren eigenen Server gehen (aus, bis Sie die Adresse einfügen)
-• Neue Verbindungslogik: ein verlorenes Armband wird ohne Neustart wiedergefunden
-• Nach dem Start nur neue Tage; falsche Nickerchen löschbar
-• Kein neues Koppeln nach einem Firmware-Update
-• Armband → Alle Funktionen testen
-• Training wird auch ohne Puls und ohne Armband vorgeschlagen
+Heute hat eine neue Karte, Der Tag in Worten: ein paar Sätze zu Schlaf, Puls, Erholung, Belastung und Schritten in Ihrer Sprache. Auf dem Telefon erstellt, ohne KI und Internet.
+Misst das Armband die Herzfrequenz nicht mehr von selbst, etwa nach einem Firmware-Update, meldet MOOP das und schaltet die Messung mit einem Tippen wieder ein.

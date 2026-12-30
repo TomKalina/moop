@@ -1,8 +1,2 @@
-New:
-• MOOP firmware can update by itself, once you allow it
-• The last 7 days can go to a server of your own by themselves (off until you paste its address)
-• Reworked connection: a lost band is found again without restarts
-• After a start only new days are read; a false nap can be deleted
-• No new pairing after a firmware update
-• Band → Test all functions: one tap, the result can be shared
-• A workout is offered without a heart rate too, and after time without the band, as at a pool
+Today has a new card, The day in words: a few sentences about your sleep, heart rate, recovery, strain and steps in your language. Made on the phone, without AI or the internet. Hide it in Edit Today.
+When the band stops measuring heart rate by itself, for example after a firmware update, MOOP tells you and turns it on again with one tap.

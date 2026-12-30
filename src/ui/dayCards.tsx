@@ -10,13 +10,15 @@ import { type Effort, findEfforts, ownSports } from '../data/efforts.ts';
 import { HABITS } from '../data/habits.ts';
 import { addDays, type Data } from '../data/model.ts';
 import { recoveryTone, weekOf } from '../data/day.ts';
+import { dayWords } from '../data/dayWords.ts';
+import { heartProblem } from '../data/heartWatch.ts';
 import { recoveryOf } from '../data/scores.ts';
 import { firmwareUpdate, parseFirmware } from '../data/firmware.ts';
 import { sleepNeed, strainOf, type StrainLevel } from '../data/strain.ts';
 import { loadAi } from '../state/ai.ts';
 import { backgroundWanted } from '../state/background';
 import { batteryGuide, openBatterySettings } from '../state/battery';
-import { answerQuestion, setMigraine, setNoneOfThem, changeWorkoutSport, confirmEffort, dismissEffort, logNoHabits, putOffQuestion, questionShown, setHabit } from '../state/store.ts';
+import { answerQuestion, setMigraine, setNoneOfThem, changeWorkoutSport, confirmEffort, dismissEffort, keepHrOff, logNoHabits, putOffQuestion, questionShown, setHabit, setTiming, useApp } from '../state/store.ts';
 import { success, tick } from './haptics.ts';
 import { LANG, LOCALE, t } from './i18n.ts';
 import { Btn, Card, clock, hm, Kicker, num, sport, SportPicker } from './kit.tsx';
@@ -300,6 +302,50 @@ export function BatteryCard({ data, demo }: { data: Data; demo: boolean }) {
         <Btn small primary style={{ flex: 1 }} label={t('Open battery settings')} onPress={() => void openBatterySettings()} />
         <Btn small style={{ flex: 1 }} label={t('Not now')} onPress={later} />
       </View>
+    </Card>
+  );
+}
+
+const HEART_KEY = 'moop-heart-hidden-until';
+/** The interval heart rate is turned on with, in units of 5 minutes: every 10 minutes, as the Balanced profile has it. */
+const HEART_ON = 2;
+
+/** Heart rate the band no longer measures by itself (data/heartWatch.ts), with the button that turns it on again. */
+export function HeartCard({ data, demo }: { data: Data; demo: boolean }) {
+  const { C, S } = useTheme();
+  const conn = useApp((s) => s.conn);
+  const now = useClock('hour');
+  const [hiddenUntil, setHiddenUntil] = useState<number | null>(null);
+  useEffect(() => { void AsyncStorage.getItem(HEART_KEY).then((v) => setHiddenUntil(Number(v) || 0)).catch(() => setHiddenUntil(0)); }, []);
+  const problem = useMemo(() => (demo ? null : heartProblem(data)), [data, demo]);
+  if (!problem || hiddenUntil === null || (problem === 'silent' && now < hiddenUntil)) return null;
+  const n = data.band.timing.hr;
+  const later = () => { const until = Date.now() + 3 * 86_400_000; setHiddenUntil(until); void AsyncStorage.setItem(HEART_KEY, String(until)).catch(() => {}); };
+  return (
+    <Card style={{ borderColor: C.warn }}>
+      <Kicker>{t(problem === 'off' ? 'Heart rate is not measured' : 'Heart rate is missing')}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{problem === 'off'
+        ? t('Automatic heart rate is switched off on the band, so there is no resting heart rate, recovery or strain.')
+        : t('The band counts steps but has sent no heart rate for over 12 hours. Wear it a finger above the wrist bone, snug, with the sensor clean, or turn the measuring on again.')}</Text>
+      {conn !== 'on' && n !== 255 ? <Text style={[S.dim, { marginTop: 6 }]}>{t('Can be changed only with the band connected.')}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {n !== 255 ? <Btn small primary disabled={conn !== 'on'} label={t('Turn on measuring')} onPress={() => void setTiming('hr', n || HEART_ON)} /> : null}
+        <Btn small label={problem === 'off' ? t('Keep it off') : t('Not now')} onPress={problem === 'off' ? keepHrOff : later} />
+      </View>
+    </Card>
+  );
+}
+
+/** The day in a few sentences made on the phone (data/dayWords.ts); left out when there is hardly anything to say. */
+export function WordsCard({ data, day, today }: { data: Data; day: string; today: string }) {
+  const { S } = useTheme();
+  const words = useMemo(() => dayWords(data, day, today), [data, day, today]);
+  if (words.length < 2) return null;
+  return (
+    <Card>
+      <Kicker>{t('The day in words')}</Kicker>
+      <Text style={[S.text, { marginTop: 4 }]}>{words.map((w) => t(w.text, Object.fromEntries(Object.entries(w.vars).map(([k, v]) => [k, typeof v === 'number' ? num(v) : v])))).join(' ')}</Text>
+      <Text style={[S.dim, { marginTop: 6, fontSize: 11 }]}>{t('Put together on this device from your numbers, without AI.')}</Text>
     </Card>
   );
 }

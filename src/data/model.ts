@@ -80,6 +80,8 @@ export type BandInfo = {
   /** The intervals the owner chose (setTiming): sent again when the band reports others, as after a firmware update that erased
    * its settings. */
   timingWanted?: Partial<Record<TimingKind, number>>;
+  /** When this app set the heart rate interval last (data/heartWatch.ts gives the band time to measure). */
+  hrSetAt?: number;
   spo2Mode?: 0 | 1 | 2;
   tempMode?: number;
   restingHr?: boolean;

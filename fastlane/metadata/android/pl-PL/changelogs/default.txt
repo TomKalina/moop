@@ -1,8 +1,2 @@
-Nowości:
-• Firmware MOOP może aktualizować się sam, jeśli na to pozwolisz
-• Ostatnie 7 dni może samo trafiać na twój własny serwer (wyłączone, dopóki nie wkleisz adresu)
-• Nowe łączenie: zgubiona opaska odnajduje się sama, bez restartów
-• Po starcie tylko nowe dni; fałszywą drzemkę można usunąć
-• Bez ponownego parowania po aktualizacji
-• Opaska → Przetestuj wszystkie funkcje: wynik można udostępnić
-• Trening jest proponowany też bez tętna i po czasie bez opaski
+Na ekranie Dziś jest nowa karta Dzień w słowach: kilka zdań o śnie, tętnie, regeneracji, obciążeniu i krokach w Twoim języku. Powstaje w telefonie, bez AI i internetu.
+Gdy opaska przestanie sama mierzyć tętno, na przykład po aktualizacji oprogramowania, MOOP o tym powie i włączy pomiar jednym dotknięciem.

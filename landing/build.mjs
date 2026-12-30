@@ -48,9 +48,17 @@ const T = {
       ['Health data sent to a server', 'only if you turn it on: to your own AI provider when you tap, or to a server of your own', 'a summary of sleep, heart rate and HRV with age, sex, height and weight goes to an AI service'],
       ['Permissions on Android', 'nearby devices; optional: notifications, Health Connect (write only)', 'SMS, contacts, call log, background location, all notifications'],
       ['Skin temperature on the Vital', 'shown', 'hidden'],
+      ['The day summed up', 'in your language, put together on the phone, without AI', 'by an AI service; buyers on Alza say it comes in Chinese or broken'],
       ['Source code', 'open (MIT)', 'closed'],
     ],
     privNote: 'Observed in Da Halo 2.0.2 for Android. Details are in the project\'s privacy notes.',
+    faq: 'Questions people ask', faqs: [
+      ['Da Halo or Da Fit?', 'The WOWME Vital belongs to Da Halo. Da Fit is a different app from the same maker. MOOP works instead of Da Halo: only one app can hold the band at a time, so force-stop the other one first.'],
+      ['Heart rate stopped being measured. What now?', 'The band can lose its automatic measuring, for example after a firmware update. MOOP notices, tells you and turns it on again with one tap; an interval you chose in MOOP is set again by itself.'],
+      ['Can I change how often it measures?', 'Yes: from every 5 minutes to every hour, or off, for each value your band lets an app set. A shorter interval drains the battery faster.'],
+      ['Do I need AI for a summary?', 'No. A few sentences about your sleep, heart, strain and steps are put together on the phone. The AI assistant is an extra with your own key.'],
+    ],
+    faqNote: 'The summary in words and the heart rate notice are in the web app now; Google Play gets them with the next version.',
     bands: 'Which bands', bandsText: 'MOOP is developed and tested with the <b>WOWME Vital</b> sold by Alza. The same hardware is sold under more than a hundred names (Zebronics Zeb-Fit S3 and S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band and others). They speak the same protocol, so MOOP should work with them, but none has been tested yet. If you own one, run the survey and tell us.',
     bandsLink: 'List of 143 devices',
     start: 'How to start', steps: [
@@ -98,9 +106,17 @@ const T = {
       ['Zdravotní data na server', 'jen když to zapnete: vašemu poskytovateli AI po klepnutí, nebo na váš vlastní server', 'souhrn spánku, tepu a HRV s věkem, pohlavím, výškou a hmotností jde do AI služby'],
       ['Oprávnění na Androidu', 'zařízení v okolí; volitelně oznámení a Health Connect (jen zápis)', 'SMS, kontakty, výpis hovorů, poloha na pozadí, všechna oznámení'],
       ['Teplota kůže u Vitalu', 'ukazuje', 'skrývá'],
+      ['Shrnutí dne', 'česky, sestavené v telefonu, bez AI', 'přes službu AI; kupující na Alze píšou, že chodí čínsky nebo rozbité'],
       ['Zdrojový kód', 'otevřený (MIT)', 'uzavřený'],
     ],
     privNote: 'Zjištěno v aplikaci Da Halo 2.0.2 pro Android. Podrobnosti jsou v poznámkách projektu k soukromí.',
+    faq: 'Na co se lidé ptají', faqs: [
+      ['Da Halo, nebo Da Fit?', 'K WOWME Vital patří Da Halo. Da Fit je jiná aplikace stejného výrobce. MOOP funguje místo Da Halo: náramek může držet jen jedna aplikace, tu druhou proto nejdřív vynuceně ukončete.'],
+      ['Přestal se měřit tep. Co s tím?', 'Náramek může o automatické měření přijít, třeba po aktualizaci firmwaru. MOOP si toho všimne, řekne vám to a jedním klepnutím měření zapne. Interval, který jste si v MOOP zvolili, nastaví znovu sám.'],
+      ['Dá se změnit, jak často měří?', 'Ano: od 5 minut po hodinu, nebo vypnout, u každé hodnoty, kterou náramek dovolí nastavit. Kratší interval víc vybíjí baterii.'],
+      ['Potřebuju na shrnutí dne AI?', 'Ne. Pár vět o spánku, tepu, zátěži a krocích se sestaví přímo v telefonu. AI asistent je navíc, s vaším vlastním klíčem.'],
+    ],
+    faqNote: 'Shrnutí slovy a upozornění na chybějící tep už umí webová aplikace, na Google Play přijdou s příští verzí.',
     bands: 'Pro které náramky', bandsText: 'MOOP vzniká a zkouší se s náramkem <b>WOWME Vital</b> z Alzy. Stejný hardware se prodává pod více než stovkou názvů (Zebronics Zeb-Fit S3 a S4, URBAN ARC, Pebble Qore, Ice-Watch ICE smart band a další). Mluví stejným protokolem, takže by s nimi MOOP měl fungovat, žádný z nich ale zatím nikdo nevyzkoušel. Máte-li takový, spusťte průzkum a dejte nám vědět.',
     bandsLink: 'Seznam 143 zařízení',
     start: 'Jak začít', steps: [
@@ -159,6 +175,9 @@ ${alternates('')}
   <div class="card table"><table><thead><tr>${t.privHead.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
   <tbody>${t.privRows.map(([a, b, c]) => `<tr><th scope="row">${esc(a)}</th><td class="good">${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">${esc(t.privNote)}</p>
+</section>
+<section class="wrap" id="faq"><h2>${esc(t.faq)}</h2><div class="two">${t.faqs.map(([a, b]) => `<article class="card"><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div>
+  <p class="note">${esc(t.faqNote)}</p>
 </section>
 <section class="wrap two">
   <article class="card"><h2>${esc(t.bands)}</h2><p>${t.bandsText}</p><p><a href="/${prefix(t.lang)}devices/">${esc(t.bandsLink)} →</a></p></article>

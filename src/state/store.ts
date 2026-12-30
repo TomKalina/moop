@@ -962,11 +962,14 @@ const TIMING_STATE: Record<TimingKind, number> = { hr: CRP.STATE_HR, hrv: CRP.ST
 /** All-day measuring: `n` is the interval in units of 5 minutes (6 = every 30 minutes), 0 turns it off. */
 export const setTiming = (kind: TimingKind, n: number) =>
   act(async (b) => {
-    update((d) => ({ ...d, band: { ...d.band, timingWanted: { ...d.band.timingWanted, [kind]: n } } }));
+    update((d) => ({ ...d, band: { ...d.band, timingWanted: { ...d.band.timingWanted, [kind]: n }, ...(kind === 'hr' ? { hrSetAt: Date.now() } : {}) } }));
     await b.tell(timing(TIMING_SET[kind] as Parameters<typeof timing>[0], n));
     const r = await b.ask(queryTimingState(TIMING_STATE[kind] as Parameters<typeof queryTimingState>[0]), { tries: 1 });
     if (!r) update((d) => ({ ...d, band: { ...d.band, timing: { ...d.band.timing, [kind]: n } } }));
   });
+
+/** Automatic heart rate stays off because the owner says so: not asked about again (data/heartWatch.ts). Nothing goes to the band. */
+export const keepHrOff = () => update((d) => ({ ...d, band: { ...d.band, timingWanted: { ...d.band.timingWanted, hr: 0 } } }));
 
 /** Skin temperature measured through the day (on) or only in sleep / not at all, as the band allows. */
 export const setTempTiming = (on: boolean) =>

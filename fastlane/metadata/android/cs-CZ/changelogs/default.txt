@@ -1,8 +1,2 @@
-Novinky:
-• Firmware MOOP se může aktualizovat sám, když to povolíte
-• Posledních 7 dní se může samo posílat na váš vlastní server (vypnuté, dokud nevložíte adresu)
-• Nové připojení: ztracený náramek se najde sám, bez restartů
-• Po startu se čtou jen nové dny; falešné zdřímnutí jde smazat
-• Po aktualizaci firmwaru bez nového párování
-• Náramek → Otestovat všechny funkce: výsledek jde sdílet
-• Cvičení se nabídne i bez tepu a po čase bez náramku, třeba v bazénu
+Dnes má novou kartu Den slovy: pár vět o spánku, tepu, zotavení, zátěži a krocích ve vašem jazyce. Sestaví se v telefonu, bez AI a bez internetu. Skrýt ji můžete v Upravit Dnes.
+Když náramek přestane sám měřit tep, třeba po aktualizaci firmwaru, MOOP to řekne a jedním klepnutím měření zapne.
